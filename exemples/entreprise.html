@@ -5,82 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nordet Chauffage &amp; Plomberie — Exemple du forfait Entreprise | Studio Atlas Rimouski</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{--navy:#13294B;--blue:#1F4E8C;--amber:#F2A541;--ice:#EEF3F9;--line:#D5DFEB;--mute:#4A5A73}
+  @font-face{font-family:"Nordet";src:url(fonts/heros.woff) format("woff");font-weight:400;font-display:swap}
+  @font-face{font-family:"Nordet";src:url(fonts/heros-gras.woff) format("woff");font-weight:700;font-display:swap}
+  :root{--acier:#232B35;--acier2:#36414E;--chaud:#C63E0E;--chaud2:#A5330B;--glace:#EDF2F6;--line:#D3DCE5;--mute:#4D5A69;--blanc:#fff}
   *{box-sizing:border-box}
-  body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;color:var(--navy);background:#fff}
+  body{margin:0;font:400 17px/1.55 "Nordet",Helvetica,Arial,sans-serif;color:var(--acier);background:var(--blanc)}
   a{color:inherit}
-  .demo{background:#0B1B33;color:#EAF4F9;font-size:14px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;text-align:center}
-  .demo a{color:#A9D9EC;font-weight:600}
-  .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
-  .top{background:var(--navy);color:#fff;font-size:14px}
-  .top .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:8px;padding-bottom:8px}
-  header{border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
-  header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding-top:12px;padding-bottom:12px}
-  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Manrope,sans-serif;font-weight:800;font-size:20px}
+  .demo{background:#0B1B33;color:#EAF4F9;font-size:13px;padding:9px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;text-align:center}
+  .demo a{color:#A9D9EC;font-weight:700}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  .top{background:var(--chaud);color:#fff;font-size:14px;font-weight:700}
+  .top .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding-top:8px;padding-bottom:8px}
+  .top a{color:#fff}
+  header{border-bottom:2px solid var(--acier);position:sticky;top:0;background:var(--blanc);z-index:5}
+  header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 22px;padding-top:12px;padding-bottom:12px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:22px;letter-spacing:-.02em;line-height:1}
+  .logo small{display:block;font-size:12px;font-weight:400;color:var(--mute);letter-spacing:0;margin-top:3px}
   .logo svg{flex:0 0 auto}
-  nav{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
-  nav a{text-decoration:none;padding:10px 12px;font-weight:500;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
-  nav a[aria-current="page"]{background:var(--ice);color:var(--blue);font-weight:600}
-  .lang{display:inline-flex;border:1.5px solid var(--navy);border-radius:999px;overflow:hidden;margin-left:6px}
-  .lang button{font:inherit;font-weight:600;border:0;background:none;padding:8px 12px;cursor:pointer;color:var(--navy);min-height:40px;min-width:44px}
-  .lang button[aria-pressed="true"]{background:var(--navy);color:#fff}
+  nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center}
+  nav a{text-decoration:none;padding:10px 0 7px;font-weight:700;font-size:15px;border-bottom:3px solid transparent;min-height:44px;display:inline-flex;align-items:flex-end}
+  nav a[aria-current="page"]{border-bottom-color:var(--chaud)}
+  .lang{display:inline-flex;border:1.5px solid var(--acier);overflow:hidden;margin-left:4px}
+  .lang button{font:inherit;font-weight:700;border:0;background:none;padding:8px 11px;cursor:pointer;color:var(--acier);min-height:40px;min-width:44px}
+  .lang button[aria-pressed="true"]{background:var(--acier);color:#fff}
   .page{display:none}.page.on{display:block}
-  h1,h2,h3{font-family:Manrope,sans-serif;margin:0}
-  h1{font-size:clamp(40px,6.5vw,72px);line-height:1.02;font-weight:800;letter-spacing:-.02em}
-  h2{font-size:clamp(30px,4.5vw,46px);font-weight:800;margin-bottom:22px}
-  h3{font-size:20px;font-weight:700}
-  .hero{background:var(--ice)}
-  .hero .wrap{display:flex;flex-wrap:wrap;gap:40px;align-items:center;padding-top:64px;padding-bottom:64px}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.025em}
+  h1{font-size:clamp(40px,5.8vw,70px);line-height:1}
+  h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin-bottom:24px}
+  h3{font-size:20px;letter-spacing:-.01em}
+  .hero{background:var(--glace);border-bottom:1px solid var(--line)}
+  .hero .wrap{display:flex;flex-wrap:wrap;gap:44px;align-items:center;padding-top:56px;padding-bottom:56px}
   .hero .wrap>div{flex:1 1 420px;min-width:0}
-  .lead{font-size:19px;line-height:1.6;color:var(--mute);margin:18px 0 0;max-width:560px}
-  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-  .btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:10px;font:inherit;font-weight:600;text-decoration:none;border:2px solid var(--navy);background:none;color:var(--navy);cursor:pointer}
-  .btn.full{background:var(--amber);border-color:var(--amber);color:var(--navy)}
-  .urg{display:flex;align-items:center;gap:12px;margin-top:22px;font-weight:600}
-  .urg span{background:var(--amber);border-radius:6px;padding:4px 8px;font-size:13px}
+  .lead{font-size:19px;line-height:1.6;color:var(--mute);margin:18px 0 0;max-width:34em}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:3px;font:inherit;font-weight:700;text-decoration:none;border:2px solid var(--acier);background:none;color:var(--acier);cursor:pointer}
+  .btn.full{background:var(--chaud);border-color:var(--chaud);color:#fff}
+  .btn.full:hover{background:var(--chaud2);border-color:var(--chaud2)}
+  .btn:focus-visible,nav a:focus-visible,.filters button:focus-visible{outline:3px solid #F59E0B;outline-offset:3px}
+  .urg{display:flex;align-items:flex-start;gap:12px;margin-top:24px;font-weight:700;border-left:4px solid var(--chaud);padding:4px 0 4px 14px}
+  .urg span:first-child{color:var(--chaud)}
   section.pad{padding:64px 0}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-  .card{border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:10px}
+  /* la plaque signalétique */
+  .plate{border:2px solid var(--acier);background:var(--blanc);position:relative;max-width:820px}
+  .plate::before,.plate::after{content:"";position:absolute;top:10px;width:8px;height:8px;border-radius:50%;background:#9AA6B3}
+  .plate::before{left:10px}.plate::after{right:10px}
+  .plate h2{font-size:22px;letter-spacing:-.01em;margin:0;padding:14px 32px;background:var(--acier);color:#fff}
+  .plate dl{margin:0;display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr)}
+  .plate dt,.plate dd{margin:0;padding:14px 32px 14px 32px;border-top:1px solid var(--line)}
+  .plate dt{font-weight:700}
+  .plate dd{color:var(--mute);padding-left:0}
+  @media (max-width:640px){.plate dl{grid-template-columns:1fr}.plate dd{border-top:0;padding:0 20px 14px}.plate dt{padding:14px 20px 4px}.plate h2{padding:14px 20px}}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+  @media (max-width:760px){.cards{grid-template-columns:1fr}}
+  .card{border-top:2px solid var(--acier);padding:20px 0 26px;display:flex;flex-direction:column;gap:8px}
   .card p{margin:0;color:var(--mute);line-height:1.55}
-  .ico{width:44px;height:44px;border-radius:10px;background:var(--ice);display:flex;align-items:center;justify-content:center}
-  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
-  .filters button{font:inherit;font-weight:500;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer;color:var(--navy);min-height:44px}
-  .filters button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
-  .news{display:flex;flex-direction:column;gap:12px}
-  .news article{border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
+  .ico{width:auto;height:auto;display:block}
+  .ico svg{stroke:var(--chaud)}
+  .filters{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+  .filters button{font:inherit;font-weight:700;padding:9px 0 8px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;color:var(--mute);min-height:44px}
+  .filters button[aria-pressed="true"]{border-bottom-color:var(--chaud);color:var(--acier)}
+  .news{display:flex;flex-direction:column}
+  .news article{border-bottom:1px solid var(--line);padding:18px 0;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
   .news time{font-size:14px;color:var(--mute);min-width:110px}
-  .news .k{font-size:12px;font-weight:600;background:var(--ice);color:var(--blue);padding:3px 8px;border-radius:999px}
+  .news .k{font-size:13px;font-weight:700;color:var(--chaud)}
   .news p{flex:1 1 100%;margin:4px 0 0;color:var(--mute);line-height:1.55}
-  .proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-  .proj figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
-  .proj .ph{aspect-ratio:16/10;background:var(--ice);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;padding:12px;text-align:center}
-  .proj figcaption{padding:16px}
-  .jobs{display:flex;flex-direction:column;gap:12px}
-  details{border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-  summary{cursor:pointer;font-family:Manrope,sans-serif;font-weight:700;font-size:19px}
+  .proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+  .proj figure{margin:0}
+  .proj .ph{aspect-ratio:16/10;background:var(--glace);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;padding:12px;text-align:center}
+  .proj figcaption{padding:14px 0 0}
+  .jobs{display:flex;flex-direction:column}
+  details{border-top:1px solid var(--line);padding:18px 0}
+  details:last-child{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;font-weight:700;font-size:20px;letter-spacing:-.01em}
   details p{color:var(--mute);line-height:1.6}
   form{display:flex;flex-direction:column;gap:14px;max-width:620px}
-  label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
-  input,textarea,select{font:inherit;font-weight:400;padding:13px 14px;border-radius:10px;border:1.5px solid var(--line)}
-  .ok{display:none;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:620px;background:var(--ice)}
-  footer{background:var(--navy);color:#C7D2E3;font-size:14px;padding:32px 0;margin-top:40px}
+  label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+  input,textarea,select{font:inherit;font-weight:400;padding:12px 13px;border-radius:2px;border:1.5px solid #B9C4D0}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--chaud);outline-offset:1px}
+  .ok{display:none;border-left:4px solid var(--chaud);padding:14px 18px;max-width:620px;background:var(--glace)}
+  footer{background:var(--acier);color:#C5CED8;font-size:14px;padding:30px 0;margin-top:40px}
   footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
   footer a{color:#fff}
-
-  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#E8E2D8}
+  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#DCE3EA}
   .gal .ph-img{height:100%}
   .proj .ph-img{aspect-ratio:16/10}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("apercu")</script><style>.apercu .demo{display:none!important}.apercu body{overflow:hidden}</style>
 </head>
 <body>
-<div class="demo"><span data-i="demo">Exemple fictif du forfait <strong>Entreprise · 75 $/mois</strong> — plusieurs pages, bilingue, nouvelles et carrières.</span> <span>Photos générées par IA pour l'exemple.</span> <a href="index.html" data-i="demoOthers">Voir les autres exemples</a> <a href="../forfaits.html" data-i="demoPlans">Voir les forfaits</a></div>
-<div class="top"><div class="wrap"><span data-i="topLeft">Urgences 24/7 · 418 555-0177</span><span data-i="topRight">Service au Bas-Saint-Laurent</span></div></div>
+<div class="demo"><span data-i="demo">Exemple fictif du forfait <strong>Entreprise, 75 $ par mois</strong> : plusieurs pages, bilingue, nouvelles et carrières.</span> <span>Photos générées par IA pour l’exemple.</span> <a href="index.html" data-i="demoOthers">Voir les autres exemples</a> <a href="../forfaits.html" data-i="demoPlans">Voir les forfaits</a></div>
+<div class="top"><div class="wrap"><span data-i="topLeft">Urgences jour et nuit : 418 555-0177</span><span data-i="topRight">Licence RBQ 0000-0000-00 (numéro d’exemple)</span></div></div>
 <header><div class="wrap">
-  <a class="logo" href="#accueil"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#13294B"/><path d="M8 22 Q17 6 26 22" stroke="#F2A541" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="17" cy="23" r="3.5" fill="#fff"/></svg>Nordet</a>
+  <a class="logo" href="#accueil"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#232B35"/><path d="M8 25 C12 19 14 13 18 9 C22 13 24 19 28 25" stroke="#C63E0E" stroke-width="3.4" fill="none" stroke-linejoin="round"/><path d="M8 29 H28" stroke="#fff" stroke-width="2.4"/></svg><span>Nordet<small>Chauffage et plomberie</small></span></a>
   <nav aria-label="Pages">
     <a href="#accueil" data-i="nHome">Accueil</a><a href="#services" data-i="nServ">Services</a><a href="#realisations" data-i="nProj">Réalisations</a><a href="#nouvelles" data-i="nNews">Nouvelles</a><a href="#carrieres" data-i="nJobs">Carrières</a><a href="#contact" data-i="nCont">Contact</a>
     <span class="lang" role="group" aria-label="Langue"><button type="button" data-l="fr">FR</button><button type="button" data-l="en">EN</button></span>
@@ -94,29 +111,31 @@
         <h1 data-i="hTitle">Chauffage et plomberie, faits comme il faut.</h1>
         <p class="lead" data-i="hLead">Installation, entretien et réparation pour les maisons et les commerces de la région. Une équipe d'ici, des soumissions claires.</p>
         <div class="btns"><a class="btn full" href="#contact" data-i="hCta">Demander une soumission</a><a class="btn" href="#services" data-i="hCta2">Nos services</a></div>
-        <div class="urg"><span data-i="urgTag">URGENCE</span><span data-i="urgTxt">Bris de tuyau ou pas de chauffage ? Appelez, jour et nuit.</span></div>
+        <div class="urg"><span data-i="urgTag">Urgence</span><span data-i="urgTxt">Bris de tuyau ou pas de chauffage ? Appelez, jour et nuit.</span></div>
       </div>
       <div aria-hidden="true" style="flex:0 1 360px">
-        <img class="ph-img" src="/img/nordet/hero.jpg?w=960" srcset="/img/nordet/hero.jpg?w=480 480w, /img/nordet/hero.jpg?w=960 960w, /img/nordet/hero.jpg?w=1600 1600w" sizes="(max-width:760px) 94vw, 55vw" alt="Une thermopompe installée près d’une maison, en hiver" loading="lazy" decoding="async" style="aspect-ratio:360/300;border-radius:20px">
+        <img class="ph-img" src="/img/nordet/hero.jpg?w=960" srcset="/img/nordet/hero.jpg?w=480 480w, /img/nordet/hero.jpg?w=960 960w, /img/nordet/hero.jpg?w=1600 1600w" sizes="(max-width:760px) 94vw, 55vw" alt="Une thermopompe installée près d’une maison, en hiver" loading="lazy" decoding="async" style="aspect-ratio:360/300">
       </div>
     </div></div>
     <section class="pad"><div class="wrap">
-      <h2 data-i="whyT">Pourquoi Nordet</h2>
-      <div class="cards">
-        <div class="card"><h3 data-i="w1t">Soumission écrite</h3><p data-i="w1p">Le prix est écrit avant les travaux. Pas de surprise sur la facture.</p></div>
-        <div class="card"><h3 data-i="w2t">Techniciens certifiés</h3><p data-i="w2p">Ici, la liste réelle de vos certifications et licences.</p></div>
-        <div class="card"><h3 data-i="w3t">Urgences 24/7</h3><p data-i="w3p">Un vrai numéro, une vraie personne, même la nuit.</p></div>
-      </div>
-    </div></section>
+      <div class="plate">
+        <h2 data-i="whyT">Pourquoi Nordet</h2>
+        <dl>
+          <dt data-i="w1t">Soumission écrite</dt><dd data-i="w1p">Le prix est écrit avant les travaux. Pas de surprise sur la facture.</dd>
+          <dt data-i="w2t">Techniciens certifiés</dt><dd data-i="w2p">Ici, la liste réelle de vos certifications et licences.</dd>
+          <dt data-i="w3t">Urgences jour et nuit</dt><dd data-i="w3p">Un vrai numéro, une vraie personne, même la nuit.</dd>
+          <dt data-i="w4t">Licence RBQ</dt><dd data-i="w4p">0000-0000-00. Sur votre site : votre vrai numéro, bien en vue.</dd>
+        </dl>
+      </div>    </div></section>
   </section>
 
   <section class="page pad" id="p-services"><div class="wrap">
     <h2 data-i="nServ">Services</h2>
     <div class="cards">
-      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-3-1-4 0-6z"/></svg></div><h3 data-i="s1t">Thermopompes</h3><p data-i="s1p">Conseil, installation et entretien annuel.</p></div>
-      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></div><h3 data-i="s2t">Plomberie résidentielle</h3><p data-i="s2p">Salles de bain, chauffe-eau, réparations de fuites.</p></div>
-      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg></div><h3 data-i="s3t">Commercial</h3><p data-i="s3p">Contrats d'entretien pour commerces et immeubles.</p></div>
-      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg></div><h3 data-i="s4t">Urgences</h3><p data-i="s4p">Dégât d'eau, panne de chauffage : intervention rapide.</p></div>
+      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C63E0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-3-1-4 0-6z"/></svg></div><h3 data-i="s1t">Thermopompes</h3><p data-i="s1p">Conseil, installation et entretien annuel.</p></div>
+      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C63E0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></div><h3 data-i="s2t">Plomberie résidentielle</h3><p data-i="s2p">Salles de bain, chauffe-eau, réparations de fuites.</p></div>
+      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C63E0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg></div><h3 data-i="s3t">Commercial</h3><p data-i="s3p">Contrats d'entretien pour commerces et immeubles.</p></div>
+      <div class="card"><div class="ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C63E0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg></div><h3 data-i="s4t">Urgences</h3><p data-i="s4p">Dégât d'eau, panne de chauffage : intervention rapide.</p></div>
     </div>
   </div></section>
 
@@ -158,22 +177,22 @@
 </main>
 
 <footer><div class="wrap">
-  <span data-i="foot">Nordet Chauffage &amp; Plomberie · entreprise fictive · Rimouski</span>
+  <span data-i="foot">Nordet Chauffage et plomberie, entreprise fictive, Rimouski</span>
   <span><span data-i="made">Site créé par</span> <a href="../index.html">Studio Atlas Rimouski</a></span>
 </div></footer>
 
 <script>
 (function(){
-  var EN={demo:'Fictional example of the <strong>Entreprise plan · $75/month</strong> — several pages, bilingual, news and careers.',demoOthers:'See the other examples',demoPlans:'See the plans',
-  topLeft:'24/7 emergencies · 418 555-0177',topRight:'Serving the Lower St. Lawrence',nHome:'Home',nServ:'Services',nProj:'Projects',nNews:'News',nJobs:'Careers',nCont:'Contact',
+  var EN={demo:'Fictional example of the <strong>Entreprise plan, $75 a month</strong>: several pages, bilingual, news and careers.',demoOthers:'See the other examples',demoPlans:'See the plans',
+  topLeft:'Emergencies day and night: 418 555-0177',topRight:'RBQ licence 0000-0000-00 (sample number)',nHome:'Home',nServ:'Services',nProj:'Projects',nNews:'News',nJobs:'Careers',nCont:'Contact',
   hTitle:'Heating and plumbing, done right.',hLead:'Installation, maintenance and repairs for homes and businesses in the region. A local team, clear quotes.',hCta:'Get a quote',hCta2:'Our services',
-  urgTag:'EMERGENCY',urgTxt:'Burst pipe or no heat? Call us, day or night.',whyT:'Why Nordet',w1t:'Written quote',w1p:'The price is in writing before the work starts. No surprises on the bill.',
-  w2t:'Certified technicians',w2p:'Here: your real list of certifications and licences.',w3t:'24/7 emergencies',w3p:'A real number, a real person, even at night.',
+  urgTag:'Emergency',urgTxt:'Burst pipe or no heat? Call us, day or night.',whyT:'Why Nordet',w1t:'Written quote',w1p:'The price is in writing before the work starts. No surprises on the bill.',
+  w2t:'Certified technicians',w2p:'Here: your real list of certifications and licences.',w3t:'Emergencies day and night',w3p:'A real number, a real person, even at night.',w4t:'RBQ licence',w4p:'0000-0000-00. On your site: your real number, in plain view.',
   s1t:'Heat pumps',s1p:'Advice, installation and yearly maintenance.',s2t:'Residential plumbing',s2p:'Bathrooms, water heaters, leak repairs.',s3t:'Commercial',s3p:'Maintenance contracts for businesses and buildings.',s4t:'Emergencies',s4p:'Water damage, heating failure: fast response.',
   ph:'Here: the real photo of the job',r1t:'Heat pump, 1950 house',r1p:'Replacing an oil furnace.',r2t:'Full bathroom',r2p:'New plumbing and curbless shower.',r3t:'6-unit building',r3p:'Water heaters and maintenance contract.',
   jLead:'We’re looking for local people. Tap a job for details.',j1t:'Plumber',j1p:'Full time, days. Here: the real conditions, pay and benefits.',j2t:'Refrigeration apprentice',j2p:'On-the-job training. Here: the real conditions.',jApply:'Apply',
   cT:'Get a quote',fName:'Name',fPhone:'Phone',fType:'Type of request',o1:'Heating',o2:'Plumbing',o3:'Commercial',o4:'Job application',fMsg:'Describe your project',fSend:'Send',
-  fOk:'Thank you! Demo: nothing was sent. On a real site, the request goes to the company by email.',foot:'Nordet Heating & Plumbing · fictional company · Rimouski',made:'Website by'};
+  fOk:'Thank you! Demo: nothing was sent. On a real site, the request goes to the company by email.',foot:'Nordet Heating and Plumbing, fictional company, Rimouski',made:'Website by'};
   var NEWS=[['2026-11-03','conseils','Préparer sa thermopompe pour l’hiver','Getting your heat pump ready for winter','Trois vérifications simples à faire avant les grands froids.','Three simple checks before the deep cold.'],
             ['2026-10-15','equipe','Bienvenue à notre nouvel apprenti','Welcome to our new apprentice','Ici : une vraie nouvelle de votre équipe.','Here: real news about your team.'],
             ['2026-09-22','promos','Entretien d’automne','Fall maintenance','Ici : votre vraie promotion du moment.','Here: your real current promotion.']];

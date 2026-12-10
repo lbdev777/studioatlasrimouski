@@ -5,105 +5,112 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Salon Marée — Exemple du forfait Rendez-vous | Studio Atlas Rimouski</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{--blush:#F8E9E3;--rose:#EBC6B9;--clay:#C9775F;--forest:#1F3B33;--moss:#3F6B5B;--cream:#FFFBF8;--mute:#5E6B66;--gold:#C9A14A}
+  @font-face{font-family:"Salon Titre";src:url(fonts/pagella.woff) format("woff");font-weight:400;font-display:swap}
+  @font-face{font-family:"Salon Titre";src:url(fonts/pagella-italique.woff) format("woff");font-weight:400;font-style:italic;font-display:swap}
+  @font-face{font-family:"Salon Titre";src:url(fonts/pagella-gras.woff) format("woff");font-weight:700;font-display:swap}
+  @font-face{font-family:"Salon Texte";src:url(fonts/heros.woff) format("woff");font-weight:400;font-display:swap}
+  @font-face{font-family:"Salon Texte";src:url(fonts/heros-gras.woff) format("woff");font-weight:700;font-display:swap}
+  :root{--fond:#F3F4F5;--blanc:#FFFFFF;--encre:#1C2230;--prune:#5B2245;--prune2:#45193A;--rose:#EAD9E2;--gris:#5C6370;--filet:#D6D9DE}
   *{box-sizing:border-box}
-  body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--forest);background:var(--cream)}
+  body{margin:0;font:400 17px/1.55 "Salon Texte",Helvetica,Arial,sans-serif;color:var(--encre);background:var(--fond)}
   a{color:inherit}
   button{font:inherit;color:inherit}
   .demo{background:#0B1B33;color:#EAF4F9;font-size:13px;padding:9px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;text-align:center}
-  .demo a{color:#A9D9EC;font-weight:600}
-  .wrap{max-width:1160px;margin:0 auto;padding:0 22px}
-  .serif{font-family:Fraunces,serif}
-  header{position:sticky;top:0;z-index:10;background:rgba(255,251,248,.94);backdrop-filter:blur(8px);border-bottom:1px solid #F0DDD5}
-  header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:72px}
-  .logo{font-family:Fraunces,serif;font-size:28px;font-weight:600;text-decoration:none}
-  .logo i{font-weight:400;color:var(--clay)}
-  header nav{display:flex;align-items:center;gap:6px}
-  header nav a{text-decoration:none;padding:10px 12px;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
-  .cta{background:var(--forest);color:var(--cream)!important;border-radius:999px;padding:12px 20px!important;font-weight:600}
+  .demo a{color:#A9D9EC;font-weight:700}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{position:sticky;top:0;z-index:10;background:var(--blanc);border-bottom:1px solid var(--filet)}
+  header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:74px}
+  .logo{text-decoration:none;line-height:1}
+  .logo b{display:block;font:italic 400 34px/1 "Salon Titre",Palatino,Georgia,serif;color:var(--prune);letter-spacing:-.01em}
+  .logo small{display:block;font-size:12px;color:var(--gris);margin-top:4px}
+  header nav{display:flex;align-items:center;gap:22px}
+  header nav a{text-decoration:none;font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+  header nav a:not(.cta):hover{color:var(--prune)}
+  .cta{background:var(--prune);color:#fff!important;border-radius:2px;padding:0 18px}
+  .cta:hover{background:var(--prune2)}
   @media (max-width:700px){header nav a:not(.cta){display:none}}
-  .hero{background:var(--blush);overflow:hidden}
-  .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:56px;padding-bottom:0}
-  .hero-t{padding-bottom:56px}
-  .eyebrow{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);font-weight:600}
-  h1{font-family:Fraunces,serif;font-weight:400;font-size:clamp(46px,6.6vw,84px);line-height:1;margin:16px 0 20px;letter-spacing:-.02em}
-  h1 i{color:var(--clay)}
-  .lead{font-size:19px;line-height:1.65;color:var(--mute);max-width:480px;margin:0}
-  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-  .b{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;border:1.5px solid var(--forest);cursor:pointer;background:none}
-  .b.full{background:var(--forest);color:var(--cream)}
-  .hero-art{align-self:end}
-  .hero-art svg{display:block;width:100%;height:auto}
-  @media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero-t{padding-bottom:0}}
-  section{padding:84px 0}
-  h2{font-family:Fraunces,serif;font-weight:400;font-size:clamp(36px,5vw,58px);margin:10px 0 30px;line-height:1.02;letter-spacing:-.01em}
-  .svcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-  .svc{background:#fff;border:1px solid #F0DDD5;border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
-  .svc svg{display:block;width:100%;height:auto}
-  .svc .in{padding:18px 20px 22px;display:flex;flex-direction:column;gap:6px}
-  .svc .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .svc h3{font-family:Fraunces,serif;font-weight:600;font-size:22px;margin:0}
-  .svc .pr{font-weight:600;color:var(--clay)}
-  .svc p{margin:0;color:var(--mute);font-size:15px;line-height:1.5}
-  .svc .dur{font-size:13px;color:var(--mute)}
-  .gal{background:var(--forest);color:var(--cream)}
-  .gal .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .gal figure{margin:0;border-radius:18px;overflow:hidden;aspect-ratio:3/4}
+  .hero{background:var(--blanc);border-bottom:1px solid var(--filet)}
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding-top:52px;padding-bottom:52px}
+  @media (max-width:860px){.hero .wrap{grid-template-columns:1fr;gap:28px;padding-top:30px}}
+  h1,h2,.step h3,.done h3,.info h3,.svc h3{font-family:"Salon Titre",Palatino,Georgia,serif;font-weight:400;letter-spacing:-.01em;color:var(--encre)}
+  h1{font-size:clamp(44px,6vw,78px);line-height:1.02;margin:0 0 20px}
+  .lead{font-size:19px;line-height:1.6;color:var(--gris);max-width:30em;margin:0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+  .b{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:2px;font-weight:700;text-decoration:none;border:2px solid var(--prune);color:var(--prune);cursor:pointer;background:none}
+  .b.full{background:var(--prune);color:#fff}
+  .b:focus-visible,.opt:focus-visible,.day:focus-visible,.moments button:focus-visible,.tabs button:focus-visible{outline:3px solid #B98AA6;outline-offset:2px}
+  .hero-art img,.hero-art svg{display:block;width:100%;height:auto}
+  section{padding:76px 0}
+  h2{font-size:clamp(34px,4.6vw,56px);margin:0 0 30px;line-height:1.04}
+  /* services : la liste de prix du salon */
+  .svcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 28px}
+  @media (max-width:900px){.svcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){.svcs{grid-template-columns:1fr}}
+  .svc{display:flex;flex-direction:column}
+  .svc img,.svc svg{display:block;width:100%;height:auto}
+  .svc .in{padding:14px 0 0;display:flex;flex-direction:column;gap:4px;border-top:0}
+  .svc .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--filet);padding-bottom:8px}
+  .svc h3{font-size:24px;margin:0}
+  .svc .pr{font-weight:700;color:var(--prune);white-space:nowrap}
+  .svc p{margin:4px 0 0;color:var(--gris);font-size:15px;line-height:1.5}
+  .svc .dur{font-size:14px;color:var(--gris)}
+  .gal{background:var(--prune);color:#fff}
+  .gal h2{color:#fff}
+  .gal .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .gal figure{margin:0;overflow:hidden;aspect-ratio:3/4}
   .gal svg{display:block;width:100%;height:100%}
-  .gal p{color:#C6D3CD;margin:20px 0 0;font-size:14px}
+  .gal p{color:#E7CFDD;margin:20px 0 0;font-size:14px}
   @media (max-width:760px){.gal .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .book{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:start}
-  @media (max-width:900px){.book{grid-template-columns:1fr}}
-  .how{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column;gap:16px}
-  .how li{display:flex;gap:14px;align-items:flex-start;font-size:17px;line-height:1.5}
-  .how span{flex:0 0 34px;height:34px;border-radius:50%;background:var(--blush);color:var(--clay);display:flex;align-items:center;justify-content:center;font-weight:600}
-  .card{background:#fff;border:1px solid #F0DDD5;border-radius:26px;padding:28px;box-shadow:0 20px 50px rgba(31,59,51,.08)}
-  .tabs{display:flex;gap:6px;background:var(--blush);padding:5px;border-radius:999px;margin-bottom:22px}
-  .tabs button{flex:1;border:0;background:none;padding:12px;border-radius:999px;cursor:pointer;font-weight:600;min-height:46px}
-  .tabs button[aria-selected="true"]{background:var(--forest);color:var(--cream)}
+  .book{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:52px;align-items:start}
+  @media (max-width:900px){.book{grid-template-columns:1fr;gap:30px}}
+  .how{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column}
+  .how li{display:flex;gap:16px;align-items:baseline;font-size:17px;line-height:1.5;padding:12px 0;border-top:1px solid var(--filet)}
+  .how span{flex:0 0 22px;font:italic 400 26px/1 "Salon Titre",Palatino,Georgia,serif;color:var(--prune)}
+  /* la carte de rendez-vous */
+  .card{background:var(--blanc);border:1px solid var(--filet);border-top:6px solid var(--prune);padding:26px 28px 28px}
+  .tabs{display:flex;gap:24px;border-bottom:1px solid var(--filet);margin-bottom:22px}
+  .tabs button{border:0;border-bottom:3px solid transparent;background:none;padding:8px 0 10px;cursor:pointer;font-weight:700;min-height:44px;color:var(--gris)}
+  .tabs button[aria-selected="true"]{border-bottom-color:var(--prune);color:var(--prune)}
   .prog{display:flex;gap:6px;margin-bottom:20px}
-  .prog span{flex:1;height:4px;border-radius:2px;background:#F0DDD5}
-  .prog span.on{background:var(--clay)}
-  .step h3{font-family:Fraunces,serif;font-weight:600;font-size:24px;margin:0 0 14px}
-  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-  .opt{border:1.5px solid #F0DDD5;background:var(--cream);border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:56px}
-  .opt small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
-  .opt[aria-pressed="true"]{border-color:var(--forest);background:#fff;box-shadow:inset 0 0 0 1px var(--forest)}
-  .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-  .day{flex:0 0 72px;border:1.5px solid #F0DDD5;background:var(--cream);border-radius:14px;padding:10px 0;text-align:center;cursor:pointer}
-  .day b{display:block;font-family:Fraunces,serif;font-size:24px;font-weight:600}
-  .day small{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-  .day[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--cream)}
-  .day[aria-pressed="true"] small{color:#C6D3CD}
-  .lbl{font-weight:600;font-size:14px;margin:18px 0 8px;display:block}
-  .moments{display:flex;gap:8px;flex-wrap:wrap}
-  .moments button{border:1.5px solid #F0DDD5;background:var(--cream);border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px}
-  .moments button[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--cream)}
+  .prog span{flex:1;height:3px;background:var(--filet)}
+  .prog span.on{background:var(--prune)}
+  .step h3{font-size:26px;margin:0 0 14px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+  .opt{border:1.5px solid var(--filet);background:var(--blanc);border-radius:2px;padding:13px 15px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:56px}
+  .opt small{display:block;color:var(--gris);font-size:13px;margin-top:2px}
+  .opt[aria-pressed="true"]{border-color:var(--prune);box-shadow:inset 0 0 0 1px var(--prune);background:#FBF7F9}
+  .days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+  .day{flex:0 0 70px;border:1.5px solid var(--filet);background:var(--blanc);border-radius:2px;padding:9px 0;text-align:center;cursor:pointer}
+  .day b{display:block;font:400 26px/1.1 "Salon Titre",Palatino,Georgia,serif}
+  .day small{font-size:12px;color:var(--gris)}
+  .day[aria-pressed="true"]{background:var(--prune);border-color:var(--prune);color:#fff}
+  .day[aria-pressed="true"] small{color:#F0DCE7}
+  .lbl{font-weight:700;font-size:14px;margin:18px 0 8px;display:block}
+  .moments{display:flex;gap:6px;flex-wrap:wrap}
+  .moments button{border:1.5px solid var(--filet);background:var(--blanc);border-radius:2px;padding:10px 16px;cursor:pointer;min-height:44px}
+  .moments button[aria-pressed="true"]{background:var(--prune);border-color:var(--prune);color:#fff}
   form{display:flex;flex-direction:column;gap:14px}
-  label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
-  input,select,textarea{font:inherit;font-weight:400;font-size:16px;padding:13px 14px;border:1.5px solid #EBC6B9;border-radius:12px;background:#fff;color:var(--forest)}
-  input:focus,select:focus,textarea:focus{outline:2px solid var(--forest);outline-offset:1px}
+  label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+  input,select,textarea{font:inherit;font-weight:400;font-size:16px;padding:12px 13px;border:1.5px solid #C4C8CF;border-radius:2px;background:#fff;color:var(--encre)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--prune);outline-offset:1px}
   .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media (max-width:520px){.two{grid-template-columns:1fr}}
   .nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
   .err{color:#A3271A;font-size:14px;min-height:1.2em;margin-top:10px}
-  .sum{background:var(--blush);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6}
+  .sum{border-left:4px solid var(--prune);background:#FBF7F9;padding:12px 16px;font-size:15px;line-height:1.6}
   .done{text-align:center;padding:10px 6px}
-  .done h3{font-family:Fraunces,serif;font-weight:600;font-size:32px;margin:10px 0}
-  .done p{color:var(--mute);line-height:1.6}
+  .done h3{font-size:34px;margin:10px 0}
+  .done p{color:var(--gris);line-height:1.6}
   [hidden]{display:none!important}
-  .info{background:var(--blush)}
-  .info .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-top:56px;padding-bottom:56px}
-  .info h3{font-family:Fraunces,serif;font-weight:600;font-size:22px;margin:0 0 8px}
-  .info p{margin:0;color:var(--mute);line-height:1.7}
+  .info{background:var(--blanc);border-top:1px solid var(--filet)}
+  .info .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-top:52px;padding-bottom:52px}
+  .info h3{font-size:24px;margin:0 0 8px}
+  .info p{margin:0;color:var(--gris);line-height:1.7}
   @media (max-width:760px){.info .wrap{grid-template-columns:1fr}}
-  footer{padding:30px 0;font-size:14px;color:var(--mute)}
+  footer{padding:28px 0;font-size:14px;color:var(--gris);border-top:1px solid var(--filet)}
   footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
-
-  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#E8E2D8}
+  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#DADDE2}
   .gal .ph-img{height:100%}
 </style>
 <script>
@@ -111,17 +118,16 @@ function ph(src,alt,ratio,extra){ var b='/img/'+src+'?w=', g=/hero|story|\/s-|ga
 if(window.self!==window.top)document.documentElement.classList.add("apercu")</script><style>.apercu .demo{display:none!important}.apercu body{overflow:hidden}</style>
 </head>
 <body>
-<div class="demo">Exemple fictif du forfait <strong>Rendez-vous · 45 $/mois</strong> — les clients demandent un rendez-vous, le salon rappelle pour confirmer. <span>Photos générées par IA pour l'exemple.</span> <a href="index.html">Voir les autres exemples</a> <a href="../forfaits.html">Voir les forfaits</a></div>
+<div class="demo"><span>Exemple fictif du forfait <strong>Rendez-vous, 45 $ par mois</strong> : les clients demandent un rendez-vous, le salon rappelle pour confirmer.</span> <span>Photos générées par IA pour l’exemple.</span> <a href="index.html">Voir les autres exemples</a> <a href="../forfaits.html">Voir les forfaits</a></div>
 
 <header><div class="wrap">
-  <a class="logo" href="#">Salon <i>Marée</i></a>
+  <a class="logo" href="#"><b>Marée</b><small>salon de coiffure, Rimouski</small></a>
   <nav><a href="#services">Services</a><a href="#realisations">Réalisations</a><a href="#infos">Infos</a><a class="cta" href="#rdv">Rendez-vous</a></nav>
 </div></header>
 
 <div class="hero"><div class="wrap">
   <div class="hero-t">
-    <span class="eyebrow">Coiffure · Rimouski</span>
-    <h1>Coupe, couleur et <i>un vrai moment</i> pour vous.</h1>
+    <h1>Coupe, couleur et un vrai moment pour vous.</h1>
     <p class="lead">Un petit salon lumineux, à deux pas du fleuve. Demandez votre rendez-vous en ligne en une minute ; on vous rappelle dans la journée pour confirmer.</p>
     <div class="btns"><a class="b full" href="#rdv">Demander un rendez-vous</a><a class="b" href="#services">Voir les services</a></div>
   </div>
@@ -130,14 +136,12 @@ if(window.self!==window.top)document.documentElement.classList.add("apercu")</sc
 </div></div>
 
 <section id="services"><div class="wrap">
-  <span class="eyebrow">Services et prix</span>
   <h2>Ce qu'on fait, et combien ça coûte.</h2>
   <div class="svcs" id="svcs"></div>
   <p style="color:var(--mute);font-size:14px;margin-top:18px">Prix d'exemple pour cette démo. Les prix peuvent varier selon la longueur et l'épaisseur des cheveux.</p>
 </div></section>
 
 <section class="gal" id="realisations"><div class="wrap">
-  <span class="eyebrow" style="color:#EBC6B9">Réalisations</span>
   <h2>Quelques coupes et couleurs.</h2>
   <div class="grid" id="gal"></div>
   <p>Sur votre vrai site : les vraies photos de vos clients (avec leur permission) ou de votre salon.</p>
@@ -145,7 +149,6 @@ if(window.self!==window.top)document.documentElement.classList.add("apercu")</sc
 
 <section id="rdv"><div class="wrap book">
   <div>
-    <span class="eyebrow">Rendez-vous</span>
     <h2>Demandez votre place.</h2>
     <p class="lead">Ce n'est pas une réservation automatique : c'est une demande. Le salon vous rappelle pour confirmer l'heure exacte.</p>
     <ol class="how">
@@ -173,7 +176,7 @@ if(window.self!==window.top)document.documentElement.classList.add("apercu")</sc
         <div class="sum" id="sum"></div>
       </div>
       <div class="step done" data-s="3" hidden>
-        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#1F3B33"/><path d="M19 33 L28 42 L46 23" stroke="#F8E9E3" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#5B2245"/><path d="M19 33 L28 42 L46 23" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h3>Merci, c'est reçu !</h3>
         <p id="doneTxt"></p>
         <p style="font-size:13px">Démo : rien n'a été envoyé. Sur un vrai site, la demande arrive dans le Google Sheets du salon, avec un courriel.</p>
@@ -189,7 +192,7 @@ if(window.self!==window.top)document.documentElement.classList.add("apercu")</sc
       <label>Parlez-nous de vous<textarea name="msg" rows="4" required></textarea></label>
       <div class="err" id="err2" aria-live="assertive"></div>
       <button class="b full" type="submit" style="align-self:flex-start">Envoyer ma candidature</button>
-      <p id="jobDone" hidden style="background:var(--blush);border-radius:14px;padding:14px">Merci ! On lit votre candidature et on vous appelle. (Démo : rien n'a été envoyé.)</p>
+      <p id="jobDone" hidden style="border-left:4px solid var(--prune);background:#FBF7F9;padding:12px 16px">Merci ! On lit votre candidature et on vous appelle. (Démo : rien n'a été envoyé.)</p>
     </form>
   </div>
 </div></section>
@@ -201,7 +204,7 @@ if(window.self!==window.top)document.documentElement.classList.add("apercu")</sc
 </div></div>
 
 <footer><div class="wrap">
-  <span>Salon Marée · commerce fictif · Rimouski</span>
+  <span>Salon Marée, commerce fictif, Rimouski</span>
   <span>Site créé par <a href="../index.html">Studio Atlas Rimouski</a></span>
 </div></footer>
 
@@ -249,7 +252,7 @@ if(window.self!==window.top)document.documentElement.classList.add("apercu")</sc
     [].forEach.call(document.querySelectorAll('.prog span'),function(e,i){ e.className=i<=Math.min(st.s,2)?'on':''; });
     $('prev').style.visibility=st.s>0&&st.s<3?'visible':'hidden'; $('navBtns').hidden=st.s===3;
     $('next').textContent=st.s===2?'Envoyer ma demande':'Continuer';
-    if(st.s===2){ var s=S[st.svc]; $('sum').innerHTML='<b>'+s[0]+'</b> · environ '+s[1]+' · '+s[2]+' $<br>'+st.days.join(', ')+' · '+st.mom.toLowerCase(); }
+    if(st.s===2){ var s=S[st.svc]; $('sum').innerHTML='<b>'+s[0]+'</b>, environ '+s[1]+', '+s[2]+' $<br>'+st.days.join(', ')+', '+st.mom.toLowerCase(); }
   }
   $('next').onclick=function(){
     var e=$('err');
