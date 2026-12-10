@@ -5,30 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atelier Fjord — Exemple du forfait Boutique | Studio Atlas Rimouski</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#F4F1EA;--card:#EAE5DA;--ink:#171614;--mute:#6B675E;--line:#D9D3C6;--rust:#9A4A2F;--sage:#6F7B62;--white:#FBFAF7}
+  @font-face{font-family:"Fjord Titre";src:url(fonts/adventor-gras.woff) format("woff");font-weight:700;font-display:swap}
+  @font-face{font-family:"Fjord Texte";src:url(fonts/heros.woff) format("woff");font-weight:400;font-display:swap}
+  @font-face{font-family:"Fjord Texte";src:url(fonts/heros-gras.woff) format("woff");font-weight:700;font-display:swap}
+  :root{--bg:#F1F2F0;--card:#E1E4E0;--ink:#1A1C1E;--mute:#5A605C;--line:#D2D6D1;--rust:#28477F;--sage:#7C9A8C;--white:#FBFBFA}
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;-webkit-font-smoothing:antialiased}
+  body{margin:0;font-family:"Fjord Texte",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;-webkit-font-smoothing:antialiased}
   a{color:inherit}
   button{font:inherit;color:inherit}
   .demo{background:#0B1B33;color:#EAF4F9;font-size:13px;padding:9px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;text-align:center}
   .demo a{color:#A9D9EC;font-weight:600}
-  .ann{background:var(--rust);color:var(--bg);font-size:13px;letter-spacing:.04em;text-align:center;padding:9px 16px}
+  .ann{background:var(--rust);color:#fff;font-size:13px;text-align:center;padding:9px 16px}
   .wrap{max-width:1280px;margin:0 auto;padding:0 24px}
-  header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
   .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:68px}
   .hd nav{display:flex;gap:4px;flex-wrap:wrap}
   .hd nav a{text-decoration:none;font-size:14px;padding:10px 10px;min-height:44px;display:inline-flex;align-items:center}
   .hd nav a:hover{text-decoration:underline;text-underline-offset:5px}
-  .brand{font-family:"Instrument Serif",serif;font-size:30px;letter-spacing:.02em;text-decoration:none;line-height:1}
-  .brand i{font-style:italic}
+  .brand{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;font-size:27px;letter-spacing:-.04em;text-decoration:none;line-height:1}
+  .brand i{font-style:normal;color:var(--rust)}
   .tools{display:flex;justify-content:flex-end;gap:6px}
   .icon{width:44px;height:44px;border:0;background:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
   .icon:hover{background:var(--card)}
-  .badge{position:absolute;top:4px;right:2px;background:var(--rust);color:var(--bg);font-size:11px;font-weight:600;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .badge{position:absolute;top:4px;right:2px;background:var(--rust);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;padding:0 5px}
   .badge[data-n="0"]{display:none}
   @media (max-width:760px){.hd{grid-template-columns:auto 1fr auto}.hd nav{display:none}.brand{font-size:26px}}
   .search{display:none;border-top:1px solid var(--line)}
@@ -36,11 +37,11 @@
   .search input{width:100%;border:0;background:transparent;font:inherit;font-size:20px;padding:18px 0;outline:none}
   .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:620px;border-bottom:1px solid var(--line)}
   .hero-txt{padding:72px 48px 56px 0;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
-  .kick{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
-  .hero h1{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(54px,7.4vw,112px);line-height:.92;margin:18px 0 0;letter-spacing:-.01em}
-  .hero h1 i{color:var(--rust)}
+  .kick{font-size:14px;color:var(--mute)}
+  .hero h1{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;font-size:clamp(44px,5.6vw,86px);line-height:.98;margin:14px 0 0;letter-spacing:-.045em}
+  .hero h1 i{font-style:normal}
   .hero p{max-width:420px;font-size:17px;line-height:1.6;color:var(--mute);margin:0}
-  .cta{display:inline-flex;align-items:center;gap:12px;align-self:flex-start;background:var(--ink);color:var(--bg);text-decoration:none;padding:17px 26px;font-weight:500;min-height:54px;border:0;cursor:pointer}
+  .cta{display:inline-flex;align-items:center;gap:12px;align-self:flex-start;background:var(--ink);color:var(--bg);text-decoration:none;padding:17px 26px;font-weight:700;min-height:54px;border:0;cursor:pointer}
   .cta:hover{background:var(--rust)}
   .hero-art{background:var(--card);position:relative;overflow:hidden}
   .hero-art svg{position:absolute;inset:0;width:100%;height:100%}
@@ -48,14 +49,14 @@
   .vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
   .vals div{padding:22px 0;font-size:14px;color:var(--mute)}
   .vals div+div{padding-left:24px;border-left:1px solid var(--line)}
-  .vals b{color:var(--ink);font-weight:500}
+  .vals b{color:var(--ink);font-weight:700}
   @media (max-width:760px){.vals{grid-template-columns:1fr}.vals div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}}
   .shop{padding:80px 0 40px}
   .shop-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:28px}
-  .shop-h h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(40px,5vw,64px);margin:0;line-height:1}
+  .shop-h h2{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:clamp(40px,5vw,64px);margin:0;line-height:1}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:32px}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chips button{border:1px solid var(--line);background:none;padding:9px 16px;border-radius:999px;cursor:pointer;font-size:14px;min-height:42px}
+  .chips button{border:1px solid var(--line);background:none;padding:9px 16px;border-radius:2px;cursor:pointer;font-size:14px;min-height:42px}
   .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .sort{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
   .sort select{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);padding:9px 12px;min-height:42px}
@@ -67,31 +68,31 @@
   .p .ph .v2{opacity:0}
   .p:hover .ph .v1{opacity:0}.p:hover .ph .v2{opacity:1;transform:scale(1.02)}
   .p .tag{position:absolute;top:12px;left:12px;background:var(--white);font-size:12px;padding:5px 9px;letter-spacing:.04em}
-  .p .quick{position:absolute;left:12px;right:12px;bottom:12px;background:var(--white);border:0;padding:13px;font-weight:500;cursor:pointer;opacity:0;transform:translateY(8px);transition:.25s;min-height:46px}
+  .p .quick{position:absolute;left:12px;right:12px;bottom:12px;background:var(--white);border:0;padding:13px;font-weight:700;cursor:pointer;opacity:0;transform:translateY(8px);transition:.25s;min-height:46px}
   .p:hover .quick,.p:focus-within .quick{opacity:1;transform:none}
   @media (hover:none){.p .quick{opacity:1;transform:none}}
   .p .meta{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-  .p h3{font-weight:500;font-size:16px;margin:0}
+  .p h3{font-weight:700;font-size:16px;margin:0}
   .p .sub{color:var(--mute);font-size:14px}
   .dots{display:flex;gap:6px}
-  .dots span{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+  .dots span{width:14px;height:14px;border-radius:2px;border:1px solid rgba(0,0,0,.18)}
   .empty{grid-column:1/-1;padding:60px 0;text-align:center;color:var(--mute)}
   .story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;padding:96px 0;border-top:1px solid var(--line);margin-top:72px}
-  .story h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(40px,5vw,66px);line-height:1;margin:14px 0 22px}
+  .story h2{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:clamp(40px,5vw,66px);line-height:1;margin:14px 0 22px}
   .story p{color:var(--mute);line-height:1.7;font-size:17px;max-width:520px}
   .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
   .steps div{border-top:1px solid var(--ink);padding-top:12px;font-size:14px;line-height:1.5}
-  .steps b{display:block;font-family:"Instrument Serif",serif;font-size:26px;font-weight:400;margin-bottom:4px}
+  .steps b{display:block;font-family:"Fjord Titre",sans-serif;font-size:22px;font-weight:700;letter-spacing:-.03em;margin-bottom:4px}
   .story-art{aspect-ratio:1;background:var(--sage);position:relative;overflow:hidden}
   .story-art svg{position:absolute;inset:0;width:100%;height:100%}
   @media (max-width:860px){.story{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
   .nl{background:var(--ink);color:var(--bg);padding:72px 0}
   .nl .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center}
-  .nl h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(34px,4vw,52px);margin:0;max-width:560px;line-height:1.05}
+  .nl h2{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:clamp(34px,4vw,52px);margin:0;max-width:560px;line-height:1.05}
   .nl form{display:flex;flex:1 1 360px;max-width:480px;border-bottom:1px solid var(--bg)}
   .nl input{flex:1;background:none;border:0;color:var(--bg);font:inherit;font-size:17px;padding:16px 0;outline:none}
   .nl input::placeholder{color:var(--mute)}
-  .nl button{background:none;border:0;color:var(--bg);font-weight:500;cursor:pointer;padding:0 6px;min-height:52px}
+  .nl button{background:none;border:0;color:var(--bg);font-weight:700;cursor:pointer;padding:0 6px;min-height:52px}
   footer{padding:40px 0 48px;font-size:14px;color:var(--mute)}
   footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
   .pv{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;display:none}
@@ -107,10 +108,10 @@
   .thumbs svg,.main svg{width:100%;height:100%;display:block}
   .main{aspect-ratio:4/5}
   .info{display:flex;flex-direction:column;gap:22px;position:sticky;top:90px;align-self:start}
-  .info h1{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(40px,4.4vw,60px);line-height:1;margin:6px 0 0}
+  .info h1{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:clamp(40px,4.4vw,60px);line-height:1;margin:6px 0 0}
   .price{font-size:22px}
   .desc{color:var(--mute);line-height:1.7;margin:0}
-  .opt-l{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+  .opt-l{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:10px}
   .sizes{display:flex;flex-wrap:wrap;gap:8px}
   .sizes button{border:1px solid var(--line);background:var(--white);padding:12px 18px;cursor:pointer;min-height:48px;text-align:left}
   .sizes button small{display:block;color:var(--mute);font-size:12px}
@@ -119,25 +120,25 @@
   .qty{display:flex;align-items:center;border:1px solid var(--line);background:var(--white)}
   .qty button{width:46px;height:54px;border:0;background:none;cursor:pointer;font-size:18px}
   .qty span{min-width:28px;text-align:center}
-  .add{flex:1;border:0;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer;min-height:54px}
+  .add{flex:1;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;min-height:54px}
   .add:hover{background:var(--rust)}
   .add:disabled{background:var(--mute);cursor:not-allowed}
   .acc details{border-top:1px solid var(--line);padding:16px 0}
   .acc details:last-child{border-bottom:1px solid var(--line)}
-  .acc summary{cursor:pointer;font-weight:500;list-style:none;display:flex;justify-content:space-between}
+  .acc summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
   .acc summary::-webkit-details-marker{display:none}
   .acc summary::after{content:"+";font-size:20px;line-height:1}
   .acc details[open] summary::after{content:"−"}
   .acc p{color:var(--mute);line-height:1.7;margin:10px 0 0}
   .also{border-top:1px solid var(--line);padding:56px 0 80px}
-  .also h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:40px;margin:0 0 26px}
+  .also h2{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:40px;margin:0 0 26px}
   @media (max-width:860px){.pv-grid{grid-template-columns:1fr;gap:28px}.gal{grid-template-columns:1fr}.thumbs{flex-direction:row;order:2}.thumbs button{width:64px}.info{position:static}}
   .shade{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
   .shade.open{opacity:1;pointer-events:auto}
   .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--white);z-index:51;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
   .drawer.open{transform:none}
   .dh{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
-  .dh h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:30px;margin:0}
+  .dh h2{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:30px;margin:0}
   .ship{padding:16px 24px;border-bottom:1px solid var(--line);font-size:14px}
   .prog{height:4px;background:var(--line);margin-top:10px;overflow:hidden}
   .prog span{display:block;height:100%;background:var(--sage);transition:width .4s}
@@ -145,7 +146,7 @@
   .line{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;padding:18px 0;border-bottom:1px solid var(--line);align-items:center}
   .line .th{aspect-ratio:4/5}
   .line .th svg{width:100%;height:100%;display:block}
-  .line b{font-weight:500;display:block}
+  .line b{font-weight:700;display:block}
   .line small{color:var(--mute)}
   .line .qty button{width:34px;height:36px}
   .rm{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:13px;padding:6px 0;margin-top:4px}
@@ -156,14 +157,14 @@
   .mode{display:flex;gap:8px;margin-bottom:6px}
   .mode label{flex:1;border:1px solid var(--line);padding:10px 12px;cursor:pointer;font-size:13px;display:flex;gap:8px;align-items:flex-start;line-height:1.35}
   .mode label:has(input:checked){border-color:var(--ink)}
-  .pay{border:0;background:var(--ink);color:var(--bg);font-weight:500;min-height:56px;cursor:pointer;margin-top:6px}
+  .pay{border:0;background:var(--ink);color:var(--bg);font-weight:700;min-height:56px;cursor:pointer;margin-top:6px}
   .pay:disabled{opacity:.4;cursor:not-allowed}
   .note{font-size:13px;color:var(--mute);line-height:1.5;display:none;background:var(--bg);padding:12px}
   .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:14px 20px;font-size:14px;z-index:60;opacity:0;transition:.3s;pointer-events:none;max-width:90vw}
   .toast.on{opacity:1;transform:translate(-50%,0)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#E8E2D8}
+  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#DCDFDB}
   .gal .ph-img{height:100%}
   .p .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .45s ease,transform .6s ease}
   .thumbs .ph-img,.main .ph-img,.line .th .ph-img{width:100%;height:100%}
@@ -174,13 +175,13 @@
 <script>if(window.self!==window.top)document.documentElement.classList.add("apercu")</script><style>.apercu .demo{display:none!important}.apercu body{overflow:hidden}</style>
 </head>
 <body>
-<div class="demo">Exemple fictif du forfait <strong>Boutique · 89 $/mois</strong> — produits, formats, panier et paiement. Produits et prix d'exemple. <span>Photos générées par IA pour l'exemple.</span> <a href="index.html">Voir les autres exemples</a> <a href="../forfaits.html">Voir les forfaits</a></div>
-<div class="ann">Cueillette gratuite à l'atelier · Livraison gratuite au Québec dès 75 $</div>
+<div class="demo"><span>Exemple fictif du forfait <strong>Boutique, 89 $ par mois</strong> : produits, formats, panier et paiement. Produits et prix d’exemple.</span> <span>Photos générées par IA pour l’exemple.</span> <a href="index.html">Voir les autres exemples</a> <a href="../forfaits.html">Voir les forfaits</a></div>
+<div class="ann">Cueillette gratuite à l'atelier, Livraison gratuite au Québec dès 75 $</div>
 
 <header>
   <div class="wrap hd">
     <nav aria-label="Principal"><a href="#boutique">Boutique</a><a href="#atelier">L'atelier</a><a href="#lettre">Nouvelles</a></nav>
-    <a class="brand" href="#">Atelier <i>Fjord</i></a>
+    <a class="brand" href="#">atelier <i>fjord</i></a>
     <div class="tools">
       <button class="icon" type="button" id="sBtn" aria-label="Rechercher" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
       <button class="icon" type="button" id="cBtn" aria-label="Ouvrir le panier"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="badge" data-n="0">0</span></button>
@@ -194,8 +195,8 @@
     <section class="hero">
       <div class="hero-txt">
         <div>
-          <span class="kick">Collection hiver · fait à Rimouski</span>
-          <h1>La lumière lente <i>du fleuve</i>, à la maison.</h1>
+          <span class="kick">Collection d’hiver, faite à Rimouski</span>
+          <h1>La lumière lente du fleuve, à la maison.</h1>
         </div>
         <div style="display:flex;flex-direction:column;gap:26px">
           <p>Chandelles coulées à la main en petites séries, céramique tournée à l'atelier. Des objets simples, faits pour durer.</p>
@@ -241,8 +242,8 @@
 </main>
 
 <footer><div class="wrap">
-  <span>Atelier Fjord · boutique fictive · Rimouski</span>
-  <span>Paiement sécurisé · Livraison et retours · Nous joindre</span>
+  <span>Atelier Fjord, boutique fictive, Rimouski</span>
+  <span>Paiement sécurisé, Livraison et retours, Nous joindre</span>
   <span>Site créé par <a href="../index.html">Studio Atlas Rimouski</a></span>
 </div></footer>
 
@@ -276,7 +277,7 @@
   <div class="tot">
     <div class="mode" role="radiogroup" aria-label="Réception">
       <label><input type="radio" name="mode" value="pick" checked> <span>Cueillette à l'atelier<br><small>Gratuit</small></span></label>
-      <label><input type="radio" name="mode" value="ship"> <span>Livraison au Québec<br><small>12 $ · gratuit dès 75 $</small></span></label>
+      <label><input type="radio" name="mode" value="ship"> <span>Livraison au Québec<br><small>12 $, gratuit dès 75 $</small></span></label>
     </div>
     <div class="r"><span>Sous-total</span><span id="tSub"></span></div>
     <div class="r"><span>Livraison</span><span id="tShip"></span></div>
@@ -292,6 +293,8 @@
 <script>
 (function(){
   var THEMES={
+    gres:{bg:'#F1F2F0',card:'#E1E4E0',ink:'#1A1C1E',mute:'#5A605C',line:'#D2D6D1',accent:'#28477F',sage:'#7C9A8C',white:'#FBFBFA',
+      tiles:['#DCE3EA','#E4E1D8','#D9E2DC','#E6E2EA','#DFE6E4','#E9E3DC','#DDE2E8','#E4E6DE'],sky:'#C9D6E2',sun:'#28477F',floor:'#1A1C1E',edge:'#0E1012',story:'#7C9A8C',storyFloor:'#5F7C6E'},
     nuit:{bg:'#14120F',card:'#211E19',ink:'#F4EEE3',mute:'#A79F90',line:'#34302A',accent:'#E9B44C',sage:'#9CC5A1',white:'#1B1915',
       tiles:['#3B2A22','#1F3A38','#3A3320','#22304A','#2E2742','#43262C','#24392A','#3A2E22'],sky:'#2B2545',sun:'#E9B44C',floor:'#0B0A08',edge:'#000000',story:'#1F3A38',storyFloor:'#152A28'},
     sauge:{bg:'#EEF1E8',card:'#E1E7D7',ink:'#1C2B22',mute:'#56655A',line:'#D1D9C5',accent:'#2F6B4A',sage:'#C9A227',white:'#FAFBF6',
@@ -299,7 +302,7 @@
     lilas:{bg:'#F5F1FA',card:'#EAE3F4',ink:'#1F1535',mute:'#655A7C',line:'#DED5EC',accent:'#D93B73',sage:'#6B4FD8',white:'#FFFFFF',
       tiles:['#E5DAFA','#FFD6E4','#D8ECF7','#FFF0C9','#E2F3E3','#F7DDF2','#DDE3FF','#FBE4D6'],sky:'#D9CCF5',sun:'#D93B73',floor:'#1F1535',edge:'#120C22',story:'#6B4FD8',storyFloor:'#5338B5'}
   };
-  var tn=(location.search.match(/theme=(\w+)/)||[])[1]; var T=THEMES[tn]||THEMES.nuit;
+  var tn=(location.search.match(/theme=(\w+)/)||[])[1]; var T=THEMES[tn]||THEMES.gres;
   ['bg','card','ink','mute','line','white'].forEach(function(k){ document.documentElement.style.setProperty('--'+k,T[k]); });
   document.documentElement.style.setProperty('--rust',T.accent); document.documentElement.style.setProperty('--sage',T.sage);
   var BG=T.tiles;
@@ -375,13 +378,13 @@
       v:[['Petit','180 g',28],['Grand','320 g',42]],dots:['#C2452D'],art:function(k){return k===1?jar(F,true):k===2?jar(ext(F,'bg',BG[2]),false):jar(F,false);}},
     {id:'brume',cat:'Chandelles',name:'Brume',sub:'Lavande & sapin baumier',care:CARE_C,desc:'Les matins gris qui sentent bon. Lavande douce et sapin baumier, pour les soirées tranquilles.',det:'Cire de soya, mèche de coton. Petit : environ 50 h. Grand : environ 90 h.',
       v:[['Petit','180 g',28],['Grand','320 g',42]],dots:['#6E5BB8'],art:function(k){return k===1?jar(B,true):k===2?jar(ext(B,'bg',BG[5]),false):jar(B,false);}},
-    {id:'tasse-fleuve',cat:'Céramique',name:'Tasse Fleuve',sub:'Grès émaillé · 350 ml',care:CARE_K,desc:'Une tasse lourde et douce dans la main, émail bleu profond qui coule sur l’argile brute.',det:'Grès tourné à la main, émail sans plomb, 350 ml.',
+    {id:'tasse-fleuve',cat:'Céramique',name:'Tasse Fleuve',sub:'Grès émaillé, 350 ml',care:CARE_K,desc:'Une tasse lourde et douce dans la main, émail bleu profond qui coule sur l’argile brute.',det:'Grès tourné à la main, émail sans plomb, 350 ml.',
       v:[['À l’unité','350 ml',34],['La paire','2 × 350 ml',62]],dots:['#2A4FD6','#D9B98C'],art:function(k){return k===1?mug(TF,true):mug(k===2?ext(TF,'bg',BG[2]):TF,false);}},
-    {id:'tasse-sable',cat:'Céramique',name:'Tasse Sable',sub:'Grès émaillé · 350 ml',care:CARE_K,desc:'Émail crème mat, pied d’argile brute. La tasse du matin, tous les matins.',det:'Grès tourné à la main, émail sans plomb, 350 ml.',
+    {id:'tasse-sable',cat:'Céramique',name:'Tasse Sable',sub:'Grès émaillé, 350 ml',care:CARE_K,desc:'Émail crème mat, pied d’argile brute. La tasse du matin, tous les matins.',det:'Grès tourné à la main, émail sans plomb, 350 ml.',
       v:[['À l’unité','350 ml',34],['La paire','2 × 350 ml',62]],dots:['#F2B63A','#B48A5E'],art:function(k){return k===1?mug(TS,true):mug(k===2?ext(TS,'bg',BG[3]):TS,false);}},
     {id:'bol-goemon',cat:'Céramique',name:'Bol Goémon',sub:'Grès moucheté',care:CARE_K,desc:'Vert algue moucheté, assez grand pour la soupe du dimanche. Joli vide aussi, sur une tablette.',det:'Grès tourné à la main. Petit : 14 cm. Grand : 20 cm.',
       v:[['Petit','14 cm',32],['Grand','20 cm',48]],dots:['#2E8B6B'],art:function(k){return k===1?bowl(BG1,true):bowl(k===2?ext(BG1,'bg',BG[7]):BG1,false);}},
-    {id:'vase-anse',cat:'Céramique',name:'Vase Anse',sub:'Grès émaillé · 22 cm',care:CARE_K,out:true,desc:'Une forme ronde et calme, pour trois branches ramassées en revenant de marcher.',det:'Grès émaillé à l’intérieur, étanche. Hauteur 22 cm.',
+    {id:'vase-anse',cat:'Céramique',name:'Vase Anse',sub:'Grès émaillé, 22 cm',care:CARE_K,out:true,desc:'Une forme ronde et calme, pour trois branches ramassées en revenant de marcher.',det:'Grès émaillé à l’intérieur, étanche. Hauteur 22 cm.',
       v:[['Pièce unique','22 cm',58]],dots:['#EF8A7A'],art:function(k){return vase(k===2?ext(VA,'bg',BG[1]):VA,k===1);}},
     {id:'coffret',cat:'Coffrets',name:'Coffret Grève',sub:'Chandelle + tasse',care:CARE_C,desc:'Le cadeau tout fait : une chandelle Marée petit format et une tasse Fleuve, emballées dans une boîte kraft.',det:'Contient : 1 chandelle Marée 180 g et 1 tasse Fleuve 350 ml. Carte écrite à la main sur demande.',
       v:[['Coffret','2 pièces',56]],dots:['#1F7A78','#2A4FD6'],art:function(k){
@@ -411,7 +414,7 @@
 
   function card(p){
     var b=document.createElement('article'); b.className='p'; b.tabIndex=0; b.setAttribute('role','link'); b.setAttribute('aria-label',p.name+', '+(p.v.length>1?'dès ':'')+money(from(p))+(p.out?', épuisé':''));
-    b.innerHTML='<div class="ph">'+svg(p.art(0),'v1')+svg(p.art(1),'v2')+(p.out?'<span class="tag">Épuisé</span>':p.tag?'<span class="tag">'+p.tag+'</span>':'')+(p.out?'':'<button class="quick" type="button">Ajout rapide · '+p.v[0][0]+'</button>')+'</div>'+
+    b.innerHTML='<div class="ph">'+svg(p.art(0),'v1')+svg(p.art(1),'v2')+(p.out?'<span class="tag">Épuisé</span>':p.tag?'<span class="tag">'+p.tag+'</span>':'')+(p.out?'':'<button class="quick" type="button">Ajout rapide, '+p.v[0][0]+'</button>')+'</div>'+
       '<div class="meta"><h3>'+p.name+'</h3><span>'+(p.v.length>1?'dès ':'')+money(from(p))+'</span></div><div class="meta"><span class="sub">'+p.sub+'</span><span class="dots">'+p.dots.map(function(c){return '<span style="background:'+c+'"></span>'}).join('')+'</span></div>';
     b.onclick=function(e){ if(e.target.classList.contains('quick')){ e.stopPropagation(); add(p.id,0,1); return; } openP(p.id); };
     b.onkeydown=function(e){ if(e.key==='Enter'&&e.target===b) openP(p.id); };
@@ -447,7 +450,7 @@
     [].forEach.call($('pvSizes').children,function(b,i){b.setAttribute('aria-pressed',i===vSel)});
     [].forEach.call($('thumbs').children,function(b,i){b.setAttribute('aria-current',i===view)});
     $('mainImg').innerHTML=svg(p.art(view)); $('qv').textContent=qty;
-    var a=$('pvAdd'); a.disabled=!!p.out; a.textContent=p.out?'Épuisé · de retour bientôt':'Ajouter au panier · '+money(p.v[vSel][2]*qty);
+    var a=$('pvAdd'); a.disabled=!!p.out; a.textContent=p.out?'Épuisé, de retour bientôt':'Ajouter au panier, '+money(p.v[vSel][2]*qty);
   }
   function closeP(){ $('pv').classList.remove('open'); document.body.style.overflow=''; }
   $('qm').onclick=function(){ if(qty>1){qty--;upd();} }; $('qp').onclick=function(){ qty++; upd(); };
@@ -462,7 +465,7 @@
     var n=0, sub=0, box=$('lines'); box.innerHTML='';
     cart.forEach(function(l,idx){ var a=l.k.split('|'), p=byId(a[0]), v=p.v[+a[1]]; n+=l.q; sub+=l.q*v[2];
       var d=document.createElement('div'); d.className='line';
-      d.innerHTML='<div class="th">'+svg(p.art(0))+'</div><div><b>'+p.name+'</b><small>'+v[0]+' · '+v[1]+'</small><br><button class="rm" type="button">Retirer</button></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span>'+money(v[2]*l.q)+'</span><div class="qty"><button type="button" aria-label="Diminuer">−</button><span>'+l.q+'</span><button type="button" aria-label="Augmenter">+</button></div></div>';
+      d.innerHTML='<div class="th">'+svg(p.art(0))+'</div><div><b>'+p.name+'</b><small>'+v[0]+', '+v[1]+'</small><br><button class="rm" type="button">Retirer</button></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span>'+money(v[2]*l.q)+'</span><div class="qty"><button type="button" aria-label="Diminuer">−</button><span>'+l.q+'</span><button type="button" aria-label="Augmenter">+</button></div></div>';
       var q=d.querySelectorAll('.qty button');
       q[0].onclick=function(){ l.q--; if(l.q<1) cart.splice(idx,1); save(); renderCart(); };
       q[1].onclick=function(){ l.q++; save(); renderCart(); };
