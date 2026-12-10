@@ -5,95 +5,112 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bistro du Havre — Exemple du forfait Professionnel | Studio Atlas Rimouski</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{--cream:#FBF4E8;--paper:#FFFDF8;--tomato:#C43D1F;--ink:#2B1A12;--sand:#EFDDC3;--mute:#6B5547;--olive:#5B6B2F;--navy:#1E3348}
+  @font-face{font-family:"Bistro Titre";src:url(fonts/bistro-titre.woff) format("woff");font-weight:700;font-display:swap}
+  @font-face{font-family:"Bistro Titre";src:url(fonts/bistro-titre-italique.woff) format("woff");font-weight:400;font-style:italic;font-display:swap}
+  @font-face{font-family:"Bistro Texte";src:url(fonts/bistro-texte.woff) format("woff");font-weight:400;font-display:swap}
+  @font-face{font-family:"Bistro Texte";src:url(fonts/bistro-texte-gras.woff) format("woff");font-weight:700;font-display:swap}
+  :root{--vert:#1F4A3A;--vert2:#2C6450;--laiton:#A88433;--fond:#F6F5F1;--blanc:#FFFFFF;--encre:#17201C;--gris:#58625D;--filet:#D8D7CE;--ardoise:#262B29}
   *{box-sizing:border-box}
-  body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+  body{margin:0;font:400 17px/1.55 "Bistro Texte",Helvetica,Arial,sans-serif;background:var(--fond);color:var(--encre)}
   a{color:inherit}
   button{font:inherit;color:inherit}
   .demo{background:#0B1B33;color:#EAF4F9;font-size:13px;padding:9px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;text-align:center}
-  .demo a{color:#A9D9EC;font-weight:600}
-  .wrap{max-width:1160px;margin:0 auto;padding:0 22px}
-  header{background:var(--cream);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--sand)}
-  header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;min-height:70px;padding-top:8px;padding-bottom:8px}
-  .logo{font-family:"DM Serif Display",serif;font-size:28px;color:var(--tomato);text-decoration:none;line-height:1}
-  .logo small{display:block;font-family:Inter,sans-serif;font-size:10px;letter-spacing:.3em;color:var(--mute);margin-top:4px}
-  nav{display:flex;flex-wrap:wrap;gap:2px}
-  nav a{text-decoration:none;padding:10px 13px;border-radius:999px;font-weight:500;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
-  nav a[aria-current="page"]{background:var(--tomato);color:var(--cream)}
+  .demo a{color:#A9D9EC;font-weight:700}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  /* auvent */
+  header{position:sticky;top:0;z-index:10;background:var(--fond)}
+  .auvent{height:34px;background:repeating-linear-gradient(90deg,var(--vert) 0 26px,#ECEAE2 26px 52px);
+    -webkit-mask:linear-gradient(#000 0 0) top/100% 21px no-repeat,radial-gradient(13px at 50% 0,#000 97%,#0000) bottom/26px 13px repeat-x;
+    mask:linear-gradient(#000 0 0) top/100% 21px no-repeat,radial-gradient(13px at 50% 0,#000 97%,#0000) bottom/26px 13px repeat-x}
+  header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 28px;padding-top:10px;padding-bottom:12px;border-bottom:1px solid var(--filet)}
+  .logo{text-decoration:none;line-height:1}
+  .logo b{display:block;font:700 30px/1 "Bistro Titre",Georgia,serif;color:var(--vert);letter-spacing:-.01em}
+  .logo small{display:block;font:italic 400 15px/1.2 "Bistro Titre",Georgia,serif;color:var(--gris);margin-top:5px}
+  nav{display:flex;gap:2px 20px;flex-wrap:wrap}
+  nav a{text-decoration:none;font-weight:700;font-size:15px;padding:10px 0 6px;border-bottom:3px solid transparent;min-height:44px;display:inline-flex;align-items:flex-end}
+  nav a[aria-current="page"]{border-bottom-color:var(--laiton);color:var(--vert)}
+  @media (max-width:640px){header .wrap{flex-direction:column;align-items:flex-start}nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;gap:18px}nav a{white-space:nowrap;padding-top:4px}.logo b{font-size:26px}}
   .page{display:none}.page.on{display:block}
-  h1,h2,h3{font-family:"DM Serif Display",serif;font-weight:400;margin:0;line-height:1.02}
-  h1{font-size:clamp(48px,7.6vw,96px)}
-  h1 i,h2 i{color:var(--tomato)}
-  h2{font-size:clamp(38px,5.4vw,62px);margin-bottom:22px}
-  .lead{font-size:19px;line-height:1.65;color:var(--mute);max-width:560px}
-  .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--tomato);font-weight:600}
-  .btn{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;border:2px solid var(--tomato);cursor:pointer;background:none;color:var(--tomato)}
-  .btn.full{background:var(--tomato);color:var(--cream)}
-  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;align-items:center;padding:52px 0 64px}
-  @media (max-width:880px){.hero{grid-template-columns:1fr}}
-  .scene{border-radius:26px;overflow:hidden;box-shadow:0 30px 60px rgba(43,26,18,.15)}
-  .scene svg{display:block;width:100%;height:auto}
-  .today{margin-top:26px;background:var(--paper);border:1px solid var(--sand);border-radius:16px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
-  .today b{font-family:"DM Serif Display",serif;font-size:22px;font-weight:400}
-  .pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
-  .pill.on{background:#E3F1D6;color:#3E5A1C}.pill.off{background:#F7DCD3;color:#8A2A12}
-  .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:0 0 80px}
-  @media (max-width:760px){.feat{grid-template-columns:1fr}}
-  .feat a{text-decoration:none;background:var(--paper);border:1px solid var(--sand);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
-  .feat svg{display:block;width:100%;height:auto}
-  .feat div{padding:18px 20px 22px}
-  .feat h3{font-size:26px;margin-bottom:6px}
-  .feat p{margin:0;color:var(--mute)}
-  .pad{padding:52px 0 80px}
-  .cats{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 30px}
-  .cats button{padding:10px 18px;border-radius:999px;border:1.5px solid var(--tomato);background:none;color:var(--tomato);cursor:pointer;min-height:44px;font-weight:500}
-  .cats button[aria-pressed="true"]{background:var(--tomato);color:var(--cream)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
-  .item{background:var(--paper);border:1px solid var(--sand);border-radius:22px;overflow:hidden;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column}
-  .item:hover{box-shadow:0 14px 30px rgba(43,26,18,.12)}
-  .item:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
-  .item svg{display:block;width:100%;height:auto}
-  .item .t{padding:16px 18px 6px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-  .item .t b{font-family:"DM Serif Display",serif;font-weight:400;font-size:23px}
-  .item .t span{color:var(--tomato);font-weight:600;white-space:nowrap}
-  .item small{display:block;padding:0 18px 18px;color:var(--mute);line-height:1.5;font-size:14px}
-  .tagv{display:inline-block;font-family:Inter,sans-serif;font-size:12px;font-weight:600;background:#E3F1D6;color:#3E5A1C;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
-  .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .gal button{border:0;padding:0;cursor:pointer;border-radius:18px;overflow:hidden;background:var(--sand);aspect-ratio:4/3}
+  h1,h2,h3{font-family:"Bistro Titre",Georgia,serif;font-weight:700;margin:0;line-height:1.05;letter-spacing:-.015em;color:var(--encre)}
+  h1{font-size:clamp(40px,6.4vw,78px)}
+  h2{font-size:clamp(32px,4.4vw,52px);margin-bottom:22px}
+  .lead{font-size:19px;line-height:1.6;color:var(--gris);max-width:34em}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:3px;font-weight:700;text-decoration:none;border:2px solid var(--vert);cursor:pointer;background:transparent;color:var(--vert)}
+  .btn.full{background:var(--vert);color:#fff}
+  .btn:focus-visible,.item:focus-visible,.gal button:focus-visible,.cats button:focus-visible{outline:3px solid var(--laiton);outline-offset:3px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  /* accueil */
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:center;padding:44px 0 56px}
+  @media (max-width:880px){.hero{grid-template-columns:1fr;gap:28px;padding-top:28px}}
+  .scene img,.scene svg{display:block;width:100%;height:auto}
+  .scene{border-radius:2px;overflow:hidden}
+  /* l'enseigne de porte : ouvert / fermé */
+  .today{margin-top:28px;display:inline-grid;grid-template-columns:auto auto;gap:2px 16px;align-items:baseline;border:2px solid var(--encre);padding:12px 18px 13px;background:var(--blanc)}
+  .today .etat{font:700 26px/1 "Bistro Titre",Georgia,serif;grid-row:span 2}
+  .today .etat.on{color:var(--vert2)}.today .etat.off{color:#9A3324}
+  .today small{font-size:14px;color:var(--gris)}
+  .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding:8px 0 84px;border-top:1px solid var(--filet)}
+  @media (max-width:760px){.feat{grid-template-columns:1fr;gap:22px}}
+  .feat a{text-decoration:none;display:flex;flex-direction:column;padding-top:24px}
+  .feat img,.feat svg{display:block;width:100%;height:auto;border-radius:2px}
+  .feat div{padding:14px 0 0}
+  .feat h3{font-size:25px;margin-bottom:4px}
+  .feat p{margin:0;color:var(--gris)}
+  .feat a:hover h3{text-decoration:underline;text-decoration-color:var(--laiton);text-underline-offset:4px}
+  .pad{padding:44px 0 84px}
+  .sous{font:italic 400 19px/1.4 "Bistro Titre",Georgia,serif;color:var(--gris);margin:-10px 0 24px}
+  /* la carte */
+  .cats{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 18px;border-bottom:1px solid var(--filet)}
+  .cats button{padding:10px 0 8px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;min-height:44px;font-weight:700;color:var(--gris)}
+  .cats button[aria-pressed="true"]{border-bottom-color:var(--laiton);color:var(--vert)}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .item{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start;padding:18px 0;border:0;border-bottom:1px solid var(--filet);background:none;text-align:left;cursor:pointer;width:100%}
+  .item img,.item svg{width:96px;height:96px;object-fit:cover;border-radius:2px;aspect-ratio:1/1!important}
+  .item .t{display:flex;align-items:baseline;gap:8px}
+  .item .t b{font:700 21px/1.2 "Bistro Titre",Georgia,serif}
+  .item .t i{flex:1;border-bottom:2px dotted #B9B8AE;transform:translateY(-5px);min-width:16px}
+  .item .t span{font-weight:700;white-space:nowrap;color:var(--vert)}
+  .item small{display:block;color:var(--gris);line-height:1.5;font-size:15px;margin-top:4px}
+  .item:hover .t b{color:var(--vert)}
+  .tagv{font:italic 400 15px "Bistro Titre",Georgia,serif;color:var(--vert2);margin-left:6px}
+  /* galerie */
+  .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .gal button{border:0;padding:0;cursor:pointer;border-radius:2px;overflow:hidden;background:var(--filet);aspect-ratio:4/3}
   .gal button:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
-  .gal button:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
   .gal svg{display:block;width:100%;height:100%}
   @media (max-width:700px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}.gal button:first-child{grid-column:span 2;grid-row:auto;aspect-ratio:4/3}}
-  dialog{border:0;border-radius:24px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--cream);color:var(--ink);overflow:hidden}
-  dialog::backdrop{background:rgba(43,26,18,.7)}
-  .dlg-m svg{display:block;width:100%;height:auto}
+  dialog{border:0;border-radius:3px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--fond);color:var(--encre);overflow:hidden}
+  dialog::backdrop{background:rgba(23,32,28,.72)}
+  .dlg-m img,.dlg-m svg{display:block;width:100%;height:auto}
   .dlg-b{padding:20px 24px 24px;display:flex;flex-direction:column;gap:10px}
-  .dlg-b h3{font-size:34px}
-  .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--cream);font-size:22px;cursor:pointer;z-index:2}
+  .dlg-b h3{font-size:32px}
+  .dlg-b .cat{font:italic 400 17px "Bistro Titre",Georgia,serif;color:var(--gris)}
+  .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:2px;border:0;background:var(--fond);font-size:22px;cursor:pointer;z-index:2}
   .nav2{display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .hours{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
-  @media (max-width:820px){.hours{grid-template-columns:1fr}}
+  /* horaire */
+  .hours{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}
+  @media (max-width:820px){.hours{grid-template-columns:1fr;gap:30px}}
   table{width:100%;border-collapse:collapse;font-size:18px}
-  td{padding:13px 0;border-bottom:1px solid var(--sand)}
+  td{padding:13px 0;border-bottom:1px solid var(--filet)}
   td:last-child{text-align:right}
-  tr.now td{font-weight:600;color:var(--tomato)}
-  .box{background:var(--paper);border:1px solid var(--sand);border-radius:18px;padding:20px 22px;line-height:1.7}
-  .box b{font-family:"DM Serif Display",serif;font-weight:400;font-size:22px}
-  .contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
-  @media (max-width:820px){.contact{grid-template-columns:1fr}}
+  tr.now td{font-weight:700;color:var(--vert)}
+  tr.now td:first-child{box-shadow:inset 4px 0 0 var(--laiton);padding-left:14px}
+  .box{border-top:2px solid var(--encre);padding:14px 0 4px;line-height:1.7}
+  .box b{font:700 21px "Bistro Titre",Georgia,serif}
+  .contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+  @media (max-width:820px){.contact{grid-template-columns:1fr;gap:24px}}
   form{display:flex;flex-direction:column;gap:14px}
-  label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
-  input,textarea,select{font:inherit;font-weight:400;padding:13px 14px;border-radius:12px;border:1.5px solid var(--sand);background:#fff}
-  .ok{background:var(--paper);border:1px solid var(--sand);border-radius:16px;padding:18px 20px}
-  footer{background:var(--ink);color:#D9C7B4;padding:34px 0;font-size:14px}
+  label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+  input,textarea,select{font:inherit;font-weight:400;padding:12px 13px;border-radius:2px;border:1.5px solid #BDBCB2;background:#fff}
+  input:focus,textarea:focus,select:focus{outline:3px solid var(--laiton);outline-offset:1px}
+  .ok{border-top:2px solid var(--vert);padding:14px 0}
+  footer{background:var(--vert);color:#DCE6E0;padding:30px 0;font-size:14px}
   footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+  footer a{color:#fff}
   [hidden]{display:none!important}
-
-  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#E8E2D8}
+  .ph-img{display:block;width:100%;height:auto;object-fit:cover;background:#E4E3DB}
   .gal .ph-img{height:100%}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("apercu")</script><style>.apercu .demo{display:none!important}.apercu body{overflow:hidden}</style>
@@ -101,8 +118,8 @@
 <body>
 <div class="demo">Exemple fictif du forfait <strong>Professionnel · 60 $/mois</strong> — 5 pages, un menu cliquable, une galerie, l'horaire. <span>Photos générées par IA pour l'exemple.</span> <a href="index.html">Voir les autres exemples</a> <a href="../forfaits.html">Voir les forfaits</a></div>
 
-<header><div class="wrap">
-  <a class="logo" href="#accueil">Bistro du Havre<small>CUISINE DU MARCHÉ · RIMOUSKI</small></a>
+<header><div class="auvent" aria-hidden="true"></div><div class="wrap">
+  <a class="logo" href="#accueil"><b>Bistro du Havre</b><small>cuisine du marché, sur le quai de Rimouski</small></a>
   <nav aria-label="Pages"><a href="#accueil">Accueil</a><a href="#menu">Menu</a><a href="#galerie">Galerie</a><a href="#horaire">Horaire</a><a href="#contact">Contact</a></nav>
 </div></header>
 
@@ -110,8 +127,7 @@
   <section class="page" id="p-accueil"><div class="wrap">
     <div class="hero">
       <div>
-        <span class="eyebrow">Ouvert du mardi au dimanche</span>
-        <h1 style="margin-top:14px">Cuisine du marché, <i>vue sur le quai.</i></h1>
+        <h1>Cuisine du marché, vue sur le quai.</h1>
         <p class="lead" style="margin-top:20px">Un petit bistro de quartier. Le menu suit les arrivages ; ce qui ne change pas, c'est l'accueil.</p>
         <div class="btns"><a class="btn full" href="#menu">Voir le menu</a><a class="btn" href="tel:+14185550145">Réserver une table</a></div>
         <div class="today" id="todayBox"></div>
@@ -122,37 +138,34 @@
   </div></section>
 
   <section class="page pad" id="p-menu"><div class="wrap">
-    <span class="eyebrow">Le menu</span>
-    <h2 style="margin-top:12px">Ce qu'on sert <i>cette semaine</i></h2>
+    <h2>La carte de la semaine</h2>
+    <p class="sous">Elle change avec les arrivages du marché.</p>
     <div class="cats" id="cats" role="group" aria-label="Catégories"></div>
     <div class="grid" id="grid"></div>
     <p class="lead" style="margin-top:26px;font-size:15px">Menu et prix d'exemple. Touchez un plat pour le voir en grand.</p>
   </div></section>
 
   <section class="page pad" id="p-galerie"><div class="wrap">
-    <span class="eyebrow">Galerie</span>
-    <h2 style="margin-top:12px">La salle, la terrasse, <i>la cuisine</i></h2>
+    <h2>La salle, la terrasse, la cuisine</h2>
     <div class="gal" id="gal"></div>
     <p class="lead" style="margin-top:20px;font-size:15px">Touchez une image pour l'agrandir ; flèches du clavier pour défiler. Sur votre site : vos vraies photos.</p>
   </div></section>
 
   <section class="page pad" id="p-horaire"><div class="wrap">
-    <span class="eyebrow">Horaire et adresse</span>
-    <h2 style="margin-top:12px">Quand passer nous voir</h2>
+    <h2>Quand passer nous voir</h2>
     <div class="hours">
       <div><table id="htable"></table></div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="box"><b>Horaire des Fêtes</b><br>24 décembre : 11 h – 15 h<br>25 et 26 décembre : fermé<br>31 décembre : 17 h – 23 h<br>1er janvier : fermé</div>
         <div class="box"><b>123, rue du Quai, Rimouski</b><br>Stationnement gratuit derrière le bistro. Terrasse ouverte de juin à septembre.</div>
-        <div class="btns" style="margin-top:0"><a class="btn full" href="tel:+14185550145">Appeler · 418 555-0145</a><a class="btn" href="https://www.google.com/maps/search/Rimouski" target="_blank" rel="noopener">Itinéraire</a></div>
+        <div class="btns" style="margin-top:0"><a class="btn full" href="tel:+14185550145">Appeler le 418 555-0145</a><a class="btn" href="https://www.google.com/maps/search/Rimouski" target="_blank" rel="noopener">Itinéraire</a></div>
       </div>
     </div>
   </div></section>
 
   <section class="page pad" id="p-contact"><div class="wrap contact">
     <div>
-      <span class="eyebrow">Contact</span>
-      <h2 style="margin-top:12px">Un groupe, une allergie, <i>un party de bureau ?</i></h2>
+      <h2>Un groupe, une allergie, un party de bureau ?</h2>
       <p class="lead">Écrivez-nous, on répond dans la journée. Pour réserver une table ce soir, appelez : c'est plus rapide.</p>
     </div>
     <div>
@@ -171,7 +184,7 @@
 <dialog id="dlg"><button class="x" type="button" aria-label="Fermer" id="xbtn">×</button><div class="dlg-m" id="dlgMedia"></div><div class="dlg-b" id="dlgBody"></div></dialog>
 
 <footer><div class="wrap">
-  <span>Bistro du Havre · commerce fictif · 123, rue du Quai, Rimouski</span>
+  <span>Bistro du Havre, commerce fictif, 123, rue du Quai, Rimouski</span>
   <span>Site créé par <a href="../index.html">Studio Atlas Rimouski</a></span>
 </div></footer>
 
@@ -225,8 +238,8 @@
     var g=$('grid'); g.innerHTML='';
     M.forEach(function(m){ if(cur!=='Tout'&&m[0]!==cur) return;
       var b=document.createElement('button'); b.type='button'; b.className='item';
-      b.innerHTML=svgD(m[5],m[1])+'<div class="t"><b>'+m[1]+(m[4]?'<span class="tagv">Végé</span>':'')+'</b><span>'+m[3]+' $</span></div><small>'+m[2]+'</small>';
-      b.onclick=function(){ openDlg(svgD(m[5],m[1]),'<span class="eyebrow">'+m[0]+'</span><h3>'+m[1]+'</h3><p style="margin:0;line-height:1.6">'+m[2]+'</p><b style="color:#C43D1F;font-size:22px">'+m[3]+' $</b>'); };
+      b.innerHTML=svgD(m[5],m[1])+'<div><div class="t"><b>'+m[1]+'</b><i aria-hidden="true"></i><span>'+m[3]+' $</span></div><small>'+m[2]+(m[4]?' <span class="tagv">végé</span>':'')+'</small></div>';
+      b.onclick=function(){ openDlg(svgD(m[5],m[1]),'<span class="cat">'+m[0]+'</span><h3>'+m[1]+'</h3><p style="margin:0;line-height:1.6">'+m[2]+'</p><b style="color:#1F4A3A;font-size:22px">'+m[3]+' $</b>'); };
       g.appendChild(b); });
   }
   drawMenu();
@@ -238,7 +251,7 @@
   /* ---- galerie ---- */
   var G=[['salle','La salle au coucher du soleil'],['terrasse','La terrasse'],['cuisine','La cuisine'],['comptoir','Le comptoir'],['__poisson','Le poisson du jour'],['__burger','Le burger du Havre']], gi=0;
   function gImg(k){ return k.indexOf('__')===0?svgD(k.slice(2),''):scene(k); }
-  function showG(){ openDlg(gImg(G[gi][0]),'<div class="nav2"><button class="btn" type="button" id="gp">←</button><span>'+G[gi][1]+' · '+(gi+1)+' / '+G.length+'</span><button class="btn" type="button" id="gn">→</button></div>');
+  function showG(){ openDlg(gImg(G[gi][0]),'<div class="nav2"><button class="btn" type="button" id="gp" aria-label="Photo précédente">←</button><span>'+G[gi][1]+', '+(gi+1)+' sur '+G.length+'</span><button class="btn" type="button" id="gn" aria-label="Photo suivante">→</button></div>');
     $('gp').onclick=function(){gi=(gi+G.length-1)%G.length;showG()}; $('gn').onclick=function(){gi=(gi+1)%G.length;showG()}; }
   G.forEach(function(g,k){ var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Agrandir : '+g[1]); b.innerHTML=gImg(g[0]); b.onclick=function(){gi=k;showG()}; $('gal').appendChild(b); });
   dlg.addEventListener('keydown',function(e){ var gp=$('gp'); if(!gp) return; if(e.key==='ArrowLeft') gp.click(); if(e.key==='ArrowRight') $('gn').click(); });
@@ -247,7 +260,7 @@
   var now=new Date(), d=now.getDay(), h=now.getHours()+now.getMinutes()/60, t=$('htable');
   [1,2,3,4,5,6,0].forEach(function(k){ var r=t.insertRow(); if(k===d) r.className='now'; r.insertCell().textContent=H[k][0]; r.insertCell().textContent=H[k][1]? H[k][1][0]+' h – '+H[k][1][1]+' h':'Fermé'; });
   var x=H[d][1], op=x&&h>=x[0]&&h<x[1];
-  $('todayBox').innerHTML='<span class="pill '+(op?'on':'off')+'">'+(op?'Ouvert maintenant':'Fermé en ce moment')+'</span><b>Aujourd’hui</b><span>'+(x?x[0]+' h – '+x[1]+' h':'fermé')+'</span>';
+  $('todayBox').innerHTML='<span class="etat '+(op?'on':'off')+'">'+(op?'Ouvert':'Fermé')+'</span><small>Aujourd’hui</small><span>'+(x?x[0]+' h – '+x[1]+' h':'fermé toute la journée')+'</span>';
   /* ---- contact ---- */
   $('cform').addEventListener('submit',function(e){ e.preventDefault(); var f=this, bad=[].filter.call(f.querySelectorAll('[required]'),function(i){return !i.value.trim()}); if(bad.length){bad[0].focus();return;} f.hidden=true; $('ok').hidden=false; });
   /* ---- pages ---- */
