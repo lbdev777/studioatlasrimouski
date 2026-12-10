@@ -528,3 +528,9 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .legal h2:first-child{margin-top:0}
 .legal p{font-size:19px;line-height:1.6;margin:0 0 16px}
 .ph .ph-offer{font:400 16px/1.45 var(--sans);margin-top:18px}
+/* Pages par métier */
+.m-opts{margin:0;padding-left:20px;font:400 17px/1.7 var(--sans)}
+.sec-ink .m-opts{color:#DCE9F2}
+.m-autres{font:400 19px/1.6 var(--sans);margin:0;max-width:44em}
+.ft-metiers p{margin:0 0 26px;font:400 14px/1.6 var(--sans);color:#9FB8CC;max-width:62em}
+.ft-metiers a{color:#C9DCEA;text-decoration:underline;text-underline-offset:3px}

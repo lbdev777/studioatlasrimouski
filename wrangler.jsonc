@@ -9,7 +9,9 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/img/*"]
+    // Toutes les requêtes passent d'abord par le Worker : il sert aussi les aperçus (/apercu/…)
+    // et les sites des clients sur leur propre domaine. Le reste est servi tel quel depuis les fichiers.
+    "run_worker_first": true
   },
   // Formulaire de contact : envoi au Gmail de l'entreprise (adresse vérifiée dans Email Routing).
   "send_email": [
