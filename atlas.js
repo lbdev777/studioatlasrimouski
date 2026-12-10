@@ -284,6 +284,10 @@
       if (q.get('erreur')) show(false, "Le message n'est pas parti. Vérifiez votre nom, votre courriel et votre message, ou écrivez à studioatlasrimouski@gmail.com.");
       var plan = q.get('forfait'), m = $('textarea[name=message]', form);
       if (plan && m && !m.value) m.value = 'Bonjour, le forfait ' + plan.slice(0, 40) + ' m\'intéresse' + (q.get('options') ? ', avec : ' + q.get('options').slice(0, 200) : '') + (q.get('annuel') ? ', payé à l\'année' : '') + '.\n\nMon commerce : ';
+      var ap = q.get('apercu'), met = q.get('metier'), ent = $('input[name=entreprise]', form);
+      if (ap && m && !m.value) m.value = 'Bonjour, j\'ai vu l\'aperçu préparé pour mon commerce et j\'aimerais le mettre en ligne.\n\n(Aperçu : ' + ap.slice(0, 60) + ')';
+      if (ap && ent && !ent.value && q.get('entreprise')) ent.value = q.get('entreprise').slice(0, 120);
+      if (met && m && !m.value) m.value = 'Bonjour, j\'aimerais recevoir un aperçu gratuit pour mon ' + met.slice(0, 40) + ', à Rimouski.\n\nMon commerce : ';
     }
     var started = false;
     form.addEventListener('focusin', function () { if (!started) { started = true; evt('formulaire', 'Commencé', 'apercu'); } });

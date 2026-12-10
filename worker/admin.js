@@ -1,4 +1,5 @@
 import { genererVoix, voixBody } from "./voix.js";
+import { sitesAdmin, apercusRecents } from "./sites.js";
 // Tableau de bord privé de Studio Atlas Rimouski : /admin
 // Visites, messages du formulaire et clients. Protégé par le mot de passe ADMIN_PASSWORD (secret Cloudflare).
 
@@ -116,7 +117,7 @@ function page(title, current, body, counts = {}) {
 <title>${esc(title)} · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
 <header class="top"><a class="brand" href="/admin">${LOGO}<span>Studio Atlas · Admin</span></a>
 <div class="right"><a href="/" target="_blank" rel="noopener">Voir le site</a><a href="/admin/logout">Se déconnecter</a></div></header>
-<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/clients", "Clients", "clients")}${item("/admin/voix", "Voix", "voix")}</nav>
+<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/clients", "Clients", "clients")}${item("/admin/voix", "Voix", "voix")}</nav>
 <main>${body}</main></div></body></html>`);
 }
 
@@ -130,7 +131,7 @@ ${error ? `<div class="err">${esc(error)}</div>` : ""}
 }
 
 // ---------- pages ----------
-const PAGE_NAMES = { "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/exemples": "Exemples", "/exemples/essentiel": "Exemple Essentiel (garage)", "/exemples/rendez-vous": "Exemple Rendez-vous (salon)", "/exemples/professionnel": "Exemple Professionnel (bistro)", "/exemples/entreprise": "Exemple Entreprise", "/exemples/boutique": "Exemple Boutique" };
+const PAGE_NAMES = { "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/exemples": "Exemples", "/exemples/essentiel": "Exemple Essentiel (garage)", "/exemples/rendez-vous": "Exemple Rendez-vous (salon)", "/exemples/professionnel": "Exemple Professionnel (bistro)", "/exemples/entreprise": "Exemple Entreprise", "/exemples/boutique": "Exemple Boutique", "/site-web-restaurant-rimouski": "Page Restaurants", "/site-web-salon-coiffure-rimouski": "Page Salons", "/site-web-garage-rimouski": "Page Garages", "/site-web-entrepreneur-construction-rimouski": "Page Construction", "/site-web-boutique-rimouski": "Page Boutiques", "/confidentialite": "Confidentialité" };
 const pageName = (p) => PAGE_NAMES[p] || p;
 
 async function counts(env) {
@@ -213,6 +214,7 @@ async function home(env) {
   <div class="kpi"><div class="l">Messages à traiter</div><div class="v">${num(c.nouveaux)}</div><div class="s"><a href="/admin/messages">Voir les messages</a></div></div>
   <div class="kpi"><div class="l">Revenu mensuel</div><div class="v">${money(clientsRow?.mrr)}</div><div class="s">${num(clientsRow?.n)} client${(clientsRow?.n || 0) > 1 ? "s" : ""} actif${(clientsRow?.n || 0) > 1 ? "s" : ""}</div></div>
 </section>
+${await apercusRecents(env)}
 <section class="card"><h2>En direct sur le site</h2><div id="live-table">${live.liveHtml}</div></section>
 <section class="card"><h2>Ce que les visiteurs font (7 jours)</h2>
 <p class="muted" style="margin:-4px 0 10px">Temps moyen par page : <strong>${dureeCourte(moy?.d)}</strong> · défilement moyen : <strong>${moy?.sc != null ? Math.round(moy.sc) + " %" : "—"}</strong></p>
@@ -433,6 +435,7 @@ export async function handleAdmin(request, env, url) {
 
   if (p === "/admin/voix/generer" && request.method === "POST") return genererVoix(request, env);
   if (p === "/admin/voix") return page("Voix", "voix", voixBody(esc));
+  { const rs = await sitesAdmin(request, env, p, { page, redirect, counts }); if (rs) return rs; }
 
   if (request.method === "POST") {
     let m;

@@ -3,6 +3,10 @@
 
 import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
+import { handleApercu, handleClientDomain } from "./sites.js";
+
+// Hôtes de Studio Atlas. Tout autre domaine qui arrive ici est le domaine d'un client (site en ligne).
+const ATLAS_HOST = /(^|\.)studioatlasrimouski\.ca$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/;
 
 const MAX = { nom: 120, entreprise: 160, courriel: 200, telephone: 40, message: 5000 };
 
@@ -54,6 +58,11 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);
+    if (!ATLAS_HOST.test(url.hostname)) {
+      if (url.pathname.startsWith("/exemples/fonts/")) return env.ASSETS.fetch(request);
+      return handleClientDomain(request, env, ctx, url, url.hostname);
+    }
+    if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
     if (url.pathname === "/api/v" && request.method === "POST") {
