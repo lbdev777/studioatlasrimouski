@@ -599,6 +599,11 @@ export async function recordVisit(request, env) {
   const robot = !moi && (isDatacenter(fai) || (nav === "Autre" && os === "Autre")) ? 1 : 0;
 
   if (t === "v") {
+    // Politique de confidentialité : les statistiques de plus de 24 mois sont effacées (vérifié environ une visite sur 50).
+    if (Math.random() < 0.02) {
+      const limite = now - 730 * 864e5;
+      try { await DB.batch([DB.prepare("DELETE FROM visites WHERE ts < ?").bind(limite), DB.prepare("DELETE FROM evenements WHERE ts < ?").bind(limite)]); } catch {}
+    }
     await DB.prepare("INSERT INTO visites (ts, jour, page, source, visiteur, appareil, session, ip_h, moi, navigateur, os, ville, region, pays, pv, duree_ms, scroll, cp, fai, lat, lon, nb_visites, robot) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .bind(now, jour, page, source, visiteur, appareil, session, ip_h, moi, nav, os, ville, region, pays, pv, 0, sc, cp, fai, lat, lon, nb, robot).run();
   }
