@@ -48,7 +48,7 @@ const SECURITY = {
   "x-frame-options": "DENY",
   "x-content-type-options": "nosniff",
   "strict-transport-security": "max-age=31536000",
-  "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+  "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
 };
 const html = (body, status = 200, headers = {}) =>
   new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "same-origin", ...SECURITY, ...headers } });
@@ -56,8 +56,8 @@ const redirect = (to, headers = {}) => new Response(null, { status: 303, headers
 
 // ---------- gabarit ----------
 const CSS = `
-*{box-sizing:border-box}body{margin:0;font-family:"Instrument Sans",system-ui,sans-serif;background:#F0F6F9;color:#0B1B33;font-size:15px;line-height:1.5}
-a{color:inherit}h1,h2{font-family:Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+*{box-sizing:border-box}body{margin:0;font-family:"Atlas Sans",system-ui,sans-serif;background:#F0F6F9;color:#0B1B33;font-size:15px;line-height:1.5}
+a{color:inherit}h1,h2{font-family:"Atlas Serif",Georgia,serif;letter-spacing:-.02em;margin:0}
 .top{background:#0B1B33;color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px}
 .top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700}
 .top .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px}.top .right a{color:#C2DCE8;text-decoration:none}.top .right a:hover{color:#A9D9EC}
@@ -74,7 +74,7 @@ main{padding:24px clamp(16px,3vw,40px);max-width:1180px;width:100%}
 .card h2{font-size:15px;margin-bottom:12px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0}
 .kpi{padding:16px 20px;border-right:1px solid #E9F2F7}.kpi:last-child{border:0}
-.kpi .l{color:#475B70;font-size:13px;font-weight:600}.kpi .v{font-family:Unbounded,system-ui;font-size:26px;margin-top:4px}.kpi .s{font-size:13px;color:#475B70}
+.kpi .l{color:#475B70;font-size:13px;font-weight:600}.kpi .v{font-family:"Atlas Serif",Georgia;font-size:26px;margin-top:4px}.kpi .s{font-size:13px;color:#475B70}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}
 .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
@@ -101,14 +101,15 @@ form.inline{display:inline}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
 input,select,textarea{font:inherit;font-weight:400;padding:9px 11px;border:1.5px solid #C2DCE8;border-radius:10px;background:#fff}
-.money{font-family:Unbounded,system-ui;font-size:30px}
+.money{font-family:"Atlas Serif",Georgia;font-size:30px}
 .login{min-height:100vh;display:grid;place-items:center;background:#123A6B}
 .login form{background:#fff;border-radius:20px;padding:30px;width:min(360px,92vw);display:flex;flex-direction:column;gap:14px}
 .err{background:#FDE8E8;color:#7F1D1D;border-radius:10px;padding:10px 12px;font-weight:600}
 @media(max-width:860px){.layout{grid-template-columns:1fr}nav.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #D2E5EE}.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.grid2,.fgrid{grid-template-columns:1fr}}
 `;
-const FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">';
-const LOGO = '<svg width="34" height="30" viewBox="0 0 46 40" aria-hidden="true"><path d="M6 6h32a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H20l-8 7v-7H6a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="22" y="25" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="17" fill="#0B1B33">a</text></svg>';
+// Polices hébergées sur le site (aucun appel à Google Fonts).
+const FONTS = '<style>@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-regular.woff) format("woff");font-weight:400;font-display:swap}@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-bold.woff) format("woff");font-weight:600 800;font-display:swap}@font-face{font-family:"Atlas Serif";src:url(/fonts/atlas-serif-bold.woff) format("woff");font-weight:600 800;font-display:swap}</style>';
+const LOGO = '<svg width="34" height="30" viewBox="0 0 46 40" aria-hidden="true"><path d="M6 6h32a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H20l-8 7v-7H6a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="22" y="25" text-anchor="middle" font-family="Georgia" font-weight="800" font-size="17" fill="#0B1B33">a</text></svg>';
 
 function page(title, current, body, counts = {}) {
   const item = (href, label, key, badge) =>
@@ -312,16 +313,17 @@ async function messagesPage(env) {
   const c = await counts(env);
   const one = (m) => `
 <div class="msg${m.traite ? " done" : ""}">
-  <div><span class="who">${esc(m.nom)}</span>${m.entreprise ? ` · ${esc(m.entreprise)}` : ""} ${m.spam ? `<span class="tag bot">Pourriel</span>` : m.traite ? '<span class="tag ok">Traité</span>' : '<span class="tag">Nouveau</span>'}</div>
+  <div><span class="who">${esc(m.nom)}</span>${m.entreprise ? ` · ${esc(m.entreprise)}` : ""} ${m.config ? '<span class="tag ok">Composition</span> ' : ""}${m.spam ? `<span class="tag bot">Pourriel</span>` : m.traite ? '<span class="tag ok">Traité</span>' : '<span class="tag">Nouveau</span>'}</div>
   <div class="meta">${esc(dateHeure(m.ts))} · ${esc(m.courriel)}${m.telephone ? ` · ${esc(m.telephone)}` : ""}${m.infolettre ? " · veut l'infolettre" : ""}${m.raison ? ` · <b>${esc(m.raison)}</b>` : ""}</div>
-  <p>${esc(m.message)}</p>
+  <p style="white-space:pre-line">${esc(m.message)}</p>
+  ${m.config && !m.spam ? `<form class="inline" method="post" action="/admin/sites/depuis-message/${m.id}"><button type="submit">Créer l'aperçu à partir de cette composition</button></form>` : ""}
   ${m.spam
     ? `<form class="inline" method="post" action="/admin/messages/${m.id}/passpam"><button class="light" type="submit">Ce n'est pas du pourriel</button></form>`
     : `<form class="inline" method="post" action="/admin/messages/${m.id}/${m.traite ? "rouvrir" : "traite"}"><button class="light" type="submit">${m.traite ? "Remettre à traiter" : "Marquer traité"}</button></form>
   <form class="inline" method="post" action="/admin/messages/${m.id}/spam"><button class="light" type="submit">C'est du pourriel</button></form>`}
   <form class="inline" method="post" action="/admin/messages/${m.id}/supprimer" onsubmit="return confirm('Supprimer ce message?')"><button class="danger" type="submit">Supprimer</button></form>
 </div>`;
-  const body = `<div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par le formulaire de contact</span></div>
+  const body = `<div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par le formulaire de contact et par Composer mon site</span></div>
 <section class="card">${rows.length ? rows.map(one).join("") : `<p class="empty">Aucun message pour l'instant. Ceux envoyés par le formulaire apparaîtront ici (et dans votre Gmail).</p>`}</section>
 <section class="card"><details><summary><strong>Pourriel filtré (${num(spam.length)})</strong></summary>
 <p class="muted" style="font-size:13px">Messages publicitaires envoyés par des robots. Ils ne vous sont pas envoyés par courriel. Si un vrai client s'y trouve, cliquez « Ce n'est pas du pourriel ».</p>

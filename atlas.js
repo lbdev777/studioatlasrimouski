@@ -23,11 +23,12 @@
   /* En-tête : se cache quand on descend, revient quand on remonte */
   (function () {
     var hd = $('.hd'); if (!hd) return;
+    var fixe = !!document.getElementById('composer'); // Composer : l'en-tête reste en place, l'aperçu se cale dessous
     var last = scrollY, ticking = false;
     function upd() {
       var y = scrollY;
       hd.classList.toggle('scrolled', y > 8);
-      if (!reduce) hd.classList.toggle('hide', y > 240 && y > last && !document.body.classList.contains('sheet-open'));
+      if (!reduce && !fixe) hd.classList.toggle('hide', y > 240 && y > last && !document.body.classList.contains('sheet-open'));
       last = y; ticking = false;
     }
     addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
