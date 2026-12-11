@@ -49,8 +49,8 @@
     var md = MODELES[theme];
     return { v: 1, nom: '', metier: '', ville: 'Rimouski', telephone: '', adresse: '', accroche: '', apropos: '', theme: theme, themeChoisi: false,
       services: copie(md.services), svcTouche: false, horaire: copie(md.horaire), hTouche: false, faq: [{ q: '', a: '' }],
-      annonce: '', emb_poste: '', emb_texte: '',
-      m: { services: true, horaire: true, galerie: true, apropos: false, faq: false, annonce: false, embauche: false, formRdv: false, formSoumission: false, formContact: false, reservation: false, commande: false, anglais: false, sansMention: false, domaine: false, courrielNom: false, google: false, rapport: false },
+      annonce: '', emb_poste: '', emb_texte: '', infos: [], infoPerso: '',
+      m: { services: true, horaire: true, galerie: true, apropos: false, faq: false, infos: false, avis: false, annonce: false, embauche: false, formRdv: false, formSoumission: false, formContact: false, reservation: false, commande: false, anglais: false, sansMention: false, domaine: false, courrielNom: false, google: false, rapport: false },
       annuel: false };
   }
   var S = null;
@@ -70,6 +70,7 @@
     if (plan === 'Rendez-vous' && nbF > 2) add('formulaire supplémentaire', 3, 29);
     if (m.annonce) add("bannière d'annonce", 3);
     if (m.embauche) add('On embauche', 3);
+    if (m.avis) add('avis clients', 5);
     if (m.reservation) add('réservations en ligne', 10, 49);
     if (m.commande) add('commandes pour emporter', 15, 99);
     if (m.anglais) { var e = PLANS[plan][0] / 2; lignes.push(['version anglaise', e, 0]); mois += e; creation += PLANS[plan][1] / 2; }
@@ -104,6 +105,7 @@
       faq: m.faq ? S.faq.filter(function (x) { return x.q; }).map(function (x) { return { q: x.q, a: x.a || 'Votre réponse ici.' }; }) : [],
       annonce: m.annonce ? (S.annonce || 'Votre annonce ici : fermeture, promo ou nouveauté.') : '',
       embauche: m.embauche ? { poste: S.emb_poste || 'Le poste à combler', texte: S.emb_texte } : null,
+      infos: m.infos ? (S.infos || []).concat(S.infoPerso ? [S.infoPerso] : []) : [], avis: m.avis,
       formRdv: m.formRdv, formSoumission: m.formSoumission, formContact: m.formContact,
       reservation: m.reservation, commande: m.commande, anglais: m.anglais, mention: !m.sansMention,
       domaine: m.domaine, courrielNom: m.courrielNom, google: m.google, rapport: m.rapport,
@@ -239,13 +241,23 @@
     inp.addEventListener('input', function () {
       S[k] = inp.value;
       if (k === 'metier' && !S.themeChoisi) { var t = themePour(inp.value); if (t && t !== S.theme) appliquerStyle(t, false); }
-      rendre({ annonce: 'haut', emb_poste: 'emploi', emb_texte: 'emploi', apropos: null }[k] || null);
+      rendre({ annonce: 'haut', emb_poste: 'emploi', emb_texte: 'emploi', infoPerso: 'horaire', apropos: null }[k] || null);
     });
   });
   $$('input[name=theme]').forEach(function (r) {
     r.addEventListener('change', function () { if (r.checked) { appliquerStyle(r.value, true); rendre(); evt('style ' + r.value); } });
   });
-  var CIBLE = { services: 'services', horaire: 'horaire', galerie: 'photos', faq: 'faq', annonce: 'haut', embauche: 'emploi', formRdv: 'rdv', formSoumission: 'soumission', formContact: 'ecrire', reservation: 'haut', commande: 'haut', apropos: null };
+  // Infos pratiques : cases à cocher
+  $$('[data-info]').forEach(function (cb) {
+    if (!S.infos) S.infos = [];
+    cb.checked = S.infos.indexOf(cb.dataset.info) >= 0;
+    cb.addEventListener('change', function () {
+      var v = cb.dataset.info, i = S.infos.indexOf(v);
+      if (cb.checked && i < 0) S.infos.push(v); if (!cb.checked && i >= 0) S.infos.splice(i, 1);
+      rendre('horaire');
+    });
+  });
+  var CIBLE = { infos: 'horaire', avis: 'avis', services: 'services', horaire: 'horaire', galerie: 'photos', faq: 'faq', annonce: 'haut', embauche: 'emploi', formRdv: 'rdv', formSoumission: 'soumission', formContact: 'ecrire', reservation: 'haut', commande: 'haut', apropos: null };
   $$('[data-m]').forEach(function (cb) {
     var k = cb.dataset.m, card = cb.closest('.cp-mod');
     cb.checked = !!S.m[k]; card.classList.toggle('cp-on', cb.checked);

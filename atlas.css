@@ -661,3 +661,7 @@ body:has(#cp-bar){padding-bottom:84px}
 .cp-tz-l li.on b{color:#2F5B3F;background:#E3F1E7}
 /* Barre de lancement : lien assez grand pour le pouce */
 .launch a{display:inline-block;padding:6px 2px}
+.cp-chks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cp-chk{display:inline-flex!important;align-items:center;gap:6px!important;margin:0!important;padding:7px 10px;border:1px solid var(--line);border-radius:999px;font:400 13px/1 var(--sans)!important;cursor:pointer;background:var(--paper)}
+.cp-chk input{width:15px;height:15px;accent-color:var(--navy)}
+.cp-chk:has(input:checked){border-color:var(--navy);background:var(--frost);font-weight:700!important}
