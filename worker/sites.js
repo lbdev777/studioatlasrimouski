@@ -52,7 +52,7 @@ export const THEMES = {
 export function themePour(metier) {
   const m = String(metier || "").toLowerCase();
   if (/garage|m[ée]cani|pneu|carross|auto|moto|machin|remorqu|d[ée]bosse/.test(m)) return "atelier";
-  if (/coiff|barbi|esth[ée]ti|ongle|beaut|massoth|spa|cil|tatou/.test(m)) return "salon";
+  if (/coiff|salon|barbi|esth[ée]ti|ongle|beaut|massoth|spa|cil|tatou/.test(m)) return "salon";
   if (/resto|restaurant|caf[ée]|boulang|p[âa]tiss|bar\b|bistro|traiteur|pizz|cantine|cuisine|brasserie|[ée]picerie|boucherie|poissonn/.test(m)) return "bistro";
   if (/boutique|fleur|librair|mode|v[êe]tement|cadeau|quincaill|d[ée]panneur|magasin|bijou|friperie|animal/.test(m)) return "boutique";
   if (/construct|r[ée]nov|plomb|[ée]lectri|toit|couvreur|paysag|d[ée]neig|menuis|charpent|excavat|peintre|chauffage|ventilation|entrepreneur|rbq/.test(m)) return "chantier";
@@ -89,10 +89,40 @@ export function lireData(row) {
   d.services = Array.isArray(d.services) ? d.services : [];
   d.photos = Array.isArray(d.photos) ? d.photos : [];
   d.horaire = d.horaire && typeof d.horaire === "object" ? d.horaire : {};
+  d.faq = Array.isArray(d.faq) ? d.faq.filter((x) => x && x.q) : [];
+  d.embauche = d.embauche && typeof d.embauche === "object" && d.embauche.poste ? d.embauche : null;
   return d;
 }
 
+// Nettoie une composition reçue de l'outil public (ou d'un message) : longueurs, types, photos de la bibliothèque seulement.
+export function nettoyerComposition(c) {
+  c = c && typeof c === "object" ? c : {};
+  const s = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const nom = s(c.nom, 80) || "Votre commerce";
+  const theme = THEMES[c.theme] ? c.theme : themePour(c.metier);
+  const d = { metier: s(c.metier, 60), ville: s(c.ville, 60) || "Rimouski", accroche: s(c.accroche, 170), apropos: s(c.apropos, 1400),
+    telephone: s(c.telephone, 30), courriel: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s(c.courriel, 120)) ? s(c.courriel, 120) : "", adresse: s(c.adresse, 160), codepostal: s(c.codepostal, 10).toUpperCase(),
+    facebook: okUrl(c.facebook) ? s(c.facebook, 300) : "", instagram: okUrl(c.instagram) ? s(c.instagram, 300) : "", rbq: s(c.rbq, 24),
+    horaireNote: s(c.horaireNote, 160), servicesNote: s(c.servicesNote, 200), mention: c.mention !== false };
+  d.services = (Array.isArray(c.services) ? c.services : []).slice(0, 24).map((x) => ({ n: s(x && x.n, 90), d: s(x && x.d, 220), p: s(x && x.p, 30) })).filter((x) => x.n);
+  d.faq = (Array.isArray(c.faq) ? c.faq : []).slice(0, 8).map((x) => ({ q: s(x && x.q, 160), a: s(x && x.a, 600) })).filter((x) => x.q && x.a);
+  d.horaire = {};
+  for (const [k] of JOURS) { const h = c.horaire && c.horaire[k]; if (Array.isArray(h) && okHeure(h[0]) && okHeure(h[1])) d.horaire[k] = [h[0].padStart(5, "0"), h[1].padStart(5, "0")]; }
+  const lib = new Set(PHOTOS.map((x) => x.k));
+  d.photos = (Array.isArray(c.photos) ? c.photos : []).map(String).filter((k) => lib.has(k)).slice(0, 10);
+  d.annonce = s(c.annonce, 120);
+  d.embauche = c.embauche && s(c.embauche.poste, 80) ? { poste: s(c.embauche.poste, 80), texte: s(c.embauche.texte, 600) } : null;
+  d.formRdv = !!c.formRdv; d.formSoumission = !!c.formSoumission; d.formContact = !!c.formContact;
+  d.reservation = !!c.reservation; d.reservationUrl = okUrl(c.reservationUrl) ? s(c.reservationUrl, 300) : "";
+  d.commande = !!c.commande; d.commandeUrl = okUrl(c.commandeUrl) ? s(c.commandeUrl, 300) : "";
+  d.anglais = !!c.anglais;
+  if (!c.apropos) delete d.apropos;
+  return { nom, theme, data: d };
+}
+
 // ---------- rendu d'un site ----------
+// mode : « apercu » (lien privé envoyé au commerce), « composer » (outil public Composer mon site, rien n'est enregistré)
+// ou « enligne » (site d'un client, sur son domaine).
 export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
   const d = lireData(row);
   const t = THEMES[row.theme] || THEMES.cabinet;
@@ -105,10 +135,11 @@ export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
   let gal = photos.slice(1, 10);
   if (gal.length === 7) gal = gal.slice(0, 6);
   const exemples = photos.some(estExemple);
-  const apercu = mode === "apercu";
+  const apercu = mode === "apercu", composer = mode === "composer", enligne = mode === "enligne";
   const desc = d.accroche || `${d.metier || "Commerce"} à ${ville}.`;
   const sousTitre = [d.metier, ville].filter(Boolean).join(" à ");
   const ouvertsJours = JOURS.filter(([k]) => d.horaire[k]);
+  const bistro = row.theme === "bistro";
 
   const font = (fam, file, poids, style = "normal") => file ? `@font-face{font-family:${fam};src:url(/exemples/fonts/${file}.woff) format("woff");font-weight:${poids};font-style:${style};font-display:swap}` : "";
   const fonts = font("T", t.titre, t.titrePoids || 700) + font("TI", t.titreItal, t.titrePoids || 700, "italic") + font("B", t.texte, 400) + font("B", t.texteGras, 700);
@@ -117,17 +148,49 @@ export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
     ? `<span class="plaque"><b>${esc(nom)}</b><small>${esc(ville)}</small></span>`
     : `<span class="nom">${esc(nom)}</span>`;
 
-  const boutons = (cls = "") => `${tel ? `<a class="btn${cls}" href="${tel}">Appeler</a>` : ""}${iti ? `<a class="btn ghost${cls}" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire</a>` : ""}`;
+  // Boutons d'action : réservation ou commande en ligne d'abord (si le module est actif), puis Appeler et Itinéraire.
+  const lienExterne = (u) => okUrl(u) ? esc(u) : "#";
+  const resa = d.reservation ? `<a class="btn" href="${lienExterne(d.reservationUrl)}" target="_blank" rel="noopener">Réserver en ligne</a>` : "";
+  const cmd = d.commande ? `<a class="btn" href="${lienExterne(d.commandeUrl)}" target="_blank" rel="noopener">Commander en ligne</a>` : "";
+  const boutons = (cls = "") => `${tel ? `<a class="btn${cls}${resa || cmd ? " ghost" : ""}" href="${tel}">Appeler</a>` : ""}${iti ? `<a class="btn ghost${cls}" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire</a>` : ""}`;
+  const actsHero = `${resa}${cmd}${boutons()}`;
+
+  const annonce = d.annonce ? `<div class="annonce" role="note"><div class="w">${esc(d.annonce)}</div></div>` : "";
 
   const services = d.services.length ? `<section class="sec svc" id="services" aria-labelledby="h-svc"><div class="w">
-<h2 id="h-svc">${row.theme === "bistro" ? "Au menu" : "Nos services"}</h2>
+<h2 id="h-svc">${bistro ? "Au menu" : "Nos services"}</h2>
 <ul class="svc-list">${d.services.map((s) => `<li><b>${esc(s.n)}</b>${s.p ? `<i>${esc(s.p)}</i>` : ""}${s.d ? `<span>${esc(s.d)}</span>` : ""}</li>`).join("")}</ul>
 ${d.servicesNote ? `<p class="note">${esc(d.servicesNote)}</p>` : ""}</div></section>` : "";
 
   const about = d.apropos ? `<section class="sec about" aria-labelledby="h-about"><div class="w"><h2 id="h-about">${esc(d.aproposTitre || "À propos")}</h2>${d.apropos.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}</div></section>` : "";
 
-  const galerie = gal.length ? `<section class="sec gal" aria-labelledby="h-gal"><div class="w"><h2 id="h-gal">En photos</h2>
+  const galerie = gal.length ? `<section class="sec gal" id="photos" aria-labelledby="h-gal"><div class="w"><h2 id="h-gal">En photos</h2>
 <div class="gal-grid n${gal.length}${gal.length % 2 ? " impair" : ""}">${gal.map((k) => `<figure><img src="${img(k, 960)}" srcset="${srcset(k)}" sizes="(max-width:760px) 50vw, 33vw" alt="" loading="lazy" decoding="async"></figure>`).join("")}</div></div></section>` : "";
+
+  const emb = d.embauche && d.embauche.poste ? `<section class="sec emb" id="emploi" aria-labelledby="h-emb"><div class="w"><div class="emb-box">
+<h2 id="h-emb">On embauche</h2><p class="emb-poste">${esc(d.embauche.poste)}</p>${d.embauche.texte ? `<p>${esc(d.embauche.texte).replace(/\n/g, "<br>")}</p>` : ""}
+<p class="emb-how">${d.telephone ? `Pour postuler, appelez-nous au <a href="${tel}">${esc(d.telephone)}</a>${d.courriel ? ` ou écrivez à ${esc(d.courriel)}` : ""}.` : d.courriel ? `Pour postuler, écrivez à ${esc(d.courriel)}.` : "Pour postuler, passez nous voir."}</p></div></div></section>` : "";
+
+  const faq = d.faq && d.faq.length ? `<section class="sec faq" id="faq" aria-labelledby="h-faq"><div class="w"><h2 id="h-faq">Questions fréquentes</h2>
+<div class="faq-l">${d.faq.map((x) => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("")}</div></div></section>` : "";
+
+  // Formulaires (rendez-vous, soumission, contact). En ligne : envoyés à /api/site-demande. Ailleurs : ils ne partent pas.
+  const champ = (lab, html) => `<label>${lab}${html}</label>`;
+  const optsServices = d.services.length ? `<option value="">Choisir</option>${d.services.slice(0, 30).map((s) => `<option>${esc(s.n)}</option>`).join("")}<option>Autre</option>` : "";
+  const piege = `<label class="hp" aria-hidden="true">Ne pas remplir<input name="site_web" tabindex="-1" autocomplete="off"></label>`;
+  const formBloc = (id, type, titre, texte, champs, bouton) => `<section class="sec frm-sec" id="${id}" aria-labelledby="h-${id}"><div class="w frm-grid">
+<div><h2 id="h-${id}">${titre}</h2><p class="frm-lead">${texte}</p></div>
+<form class="frm" method="post" action="/api/site-demande" data-frm="${type}"><input type="hidden" name="type" value="${type}">${champs}${piege}
+<button class="btn" type="submit">${bouton}</button><p class="frm-note" role="status">Vos renseignements servent seulement à répondre à votre demande.</p></form></div></section>`;
+  const fNom = champ("Votre nom", `<input name="nom" required maxlength="120" autocomplete="name">`);
+  const fTel = champ("Téléphone", `<input name="telephone" required maxlength="40" inputmode="tel" autocomplete="tel">`);
+  const fCourriel = (req) => champ(req ? "Courriel" : "Courriel (facultatif)", `<input name="courriel" type="email" maxlength="200" autocomplete="email"${req ? " required" : ""}>`);
+  const formRdv = d.formRdv ? formBloc("rdv", "rdv", "Demander un rendez-vous", "Laissez vos coordonnées et le moment qui vous convient. On vous rappelle pour confirmer.",
+    `<div class="frm-2">${fNom}${fTel}</div>${optsServices ? champ("Service", `<select name="service">${optsServices}</select>`) : ""}${champ("Moment souhaité", `<input name="moment" maxlength="120" placeholder="Ex. mardi après-midi">`)}${champ("Message (facultatif)", `<textarea name="message" rows="3" maxlength="2000"></textarea>`)}`, "Envoyer la demande") : "";
+  const formSoum = d.formSoumission ? formBloc("soumission", "soumission", "Demander une soumission", "Décrivez vos travaux. On vous rappelle pour en parler et vous donner un prix.",
+    `<div class="frm-2">${fNom}${fTel}</div>${fCourriel(false)}${optsServices ? champ("Type de travaux", `<select name="service">${optsServices}</select>`) : ""}${champ("Adresse des travaux", `<input name="adresse" maxlength="200" autocomplete="street-address">`)}${champ("Vos travaux en quelques mots", `<textarea name="message" rows="4" maxlength="3000" required></textarea>`)}`, "Demander ma soumission") : "";
+  const formContact = d.formContact ? formBloc("ecrire", "contact", "Nous écrire", "Une question? Écrivez-nous, on vous répond rapidement.",
+    `<div class="frm-2">${fNom}${fCourriel(true)}</div>${champ("Message", `<textarea name="message" rows="4" maxlength="3000" required></textarea>`)}`, "Envoyer") : "";
 
   const horaire = ouvertsJours.length || d.horaireNote ? `<div class="hours"><h2 id="horaire">Horaire</h2>
 <table>${JOURS.map(([k, l]) => { const h = d.horaire[k]; return `<tr data-j="${k}"><td>${l}</td><td>${h ? `${heure(h[0])} à ${heure(h[1])}` : "Fermé"}</td></tr>`; }).join("")}</table>
@@ -138,7 +201,7 @@ ${d.horaireNote ? `<p class="note">${esc(d.horaireNote)}</p>` : ""}</div>` : "";
     const lat = +d.lat, lon = +d.lon;
     const bbox = [lon - 0.0065, lat - 0.0032, lon + 0.0065, lat + 0.0032].map((n) => n.toFixed(5)).join(",");
     return `<div class="map"><iframe title="Carte : ${esc(nom)}" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&amp;layer=mapnik&amp;marker=${lat.toFixed(5)},${lon.toFixed(5)}"></iframe></div>`;
-  })() : "";
+  })() : composer && d.adresse ? `<div class="map map-vide"><span>La carte s'affiche ici, à partir de votre adresse.</span></div>` : "";
   const joindre = `<div class="contact"><h2 id="joindre">Nous joindre</h2>
 ${adresse.length ? `<address>${adresse.map(esc).join("<br>")}</address>` : ""}
 ${d.telephone ? `<p class="big"><a href="${tel}">${esc(d.telephone)}</a></p>` : ""}
@@ -148,14 +211,15 @@ ${d.rbq ? `<p class="rbq">Licence RBQ ${esc(d.rbq)}</p>` : ""}
 ${iti ? `<p><a class="btn ghost" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire dans Google Maps</a></p>` : ""}
 ${carte}</div>`;
 
-  const bandeau = apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${encodeURIComponent(row.slug)}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
+  const lienSlug = encodeURIComponent(row.slug || "");
+  const bandeau = apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
   const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre cette semaine.</h2>
 <p>30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en moins de 48 heures. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
-<p><a class="btn" href="${origine}/contact.html?apercu=${encodeURIComponent(row.slug)}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a> <a class="btn ghost" href="${origine}/forfaits.html">Voir les prix</a></p>
+<p><a class="btn" href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a> <a class="btn ghost" href="${origine}/forfaits.html">Voir les prix</a></p>
 <p class="petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
 
   const credit = d.mention !== false ? `<a href="${origine}/" rel="noopener">Site par Studio Atlas Rimouski</a>` : "";
-  const jsonld = !apercu ? `<script type="application/ld+json">${JSON.stringify({
+  const jsonld = enligne ? `<script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org", "@type": "LocalBusiness", name: nom, description: d.accroche || undefined,
     url: row.domaine ? "https://" + row.domaine + "/" : undefined, telephone: d.telephone || undefined, email: d.courriel || undefined,
     image: hero && !estExemple(hero) && row.domaine ? "https://" + row.domaine + img(hero, 1600) : undefined,
@@ -166,33 +230,47 @@ ${carte}</div>`;
   }).replace(/</g, "\\u003c")}</script>` : "";
 
   const heures = Object.fromEntries(ouvertsJours.map(([k]) => [k, d.horaire[k]]));
-  const beacon = apercu ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${encodeURIComponent(row.slug)}/v',b)))fetch('/apercu/${encodeURIComponent(row.slug)}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
+  const beacon = apercu ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${lienSlug}/v',b)))fetch('/apercu/${lienSlug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
+  // Formulaires : vrais envois en ligne ; dans un aperçu ou dans Composer, un message explique qu'ils ne partent pas.
+  const formsJs = d.formRdv || d.formSoumission || d.formContact ? (enligne
+    ? `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note'),b=f.querySelector('button');b.disabled=true;n.textContent='Envoi…';var o={};new FormData(f).forEach(function(v,k){o[k]=v});o.duree=Date.now()-T0;fetch('/api/site-demande',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.reset();n.textContent='Merci! Votre demande est envoyée. On vous répond rapidement.';n.className='frm-note ok';}else{n.textContent=j.error||'L\\'envoi n\\'a pas fonctionné. Appelez-nous.';}b.disabled=false;}).catch(function(){n.textContent='L\\'envoi n\\'a pas fonctionné. Appelez-nous.';b.disabled=false;});});});`
+    : `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note');n.textContent='Ceci est un aperçu : le formulaire ne s\\'envoie pas encore. Une fois le site en ligne, chaque demande arrive par courriel.';n.className='frm-note ok';});});`) : "";
+  // Composer : la page parente garde la position de défilement entre deux rendus.
+  const composerJs = composer ? `addEventListener('message',function(e){var m=e.data||{};if(typeof m.y==='number')scrollTo(0,m.y);if(m.voir){var el=document.getElementById(m.voir);if(el)el.scrollIntoView({block:'start'});}});var sy=0;addEventListener('scroll',function(){clearTimeout(sy);sy=setTimeout(function(){parent.postMessage({atlasY:scrollY},'*')},120)},{passive:true});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&!/^#/.test(a.getAttribute('href')||''))e.preventDefault();});parent.postMessage({atlasPret:1},'*');` : "";
+
+  const navLiens = [
+    d.services.length ? `<a href="#services">${bistro ? "Menu" : "Services"}</a>` : "",
+    d.formRdv ? '<a href="#rdv">Rendez-vous</a>' : d.formSoumission ? '<a href="#soumission">Soumission</a>' : "",
+    horaire ? '<a href="#horaire">Horaire</a>' : "",
+    '<a href="#joindre">Nous joindre</a>',
+    composer && d.anglais ? '<a href="#haut" lang="en" title="Version anglaise, traduite par Studio Atlas">EN</a>' : "",
+  ].join("");
 
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(nom)}${sousTitre ? " | " + esc(sousTitre) : ""}</title>
 <meta name="description" content="${esc(desc)}">
-${apercu ? '<meta name="robots" content="noindex,nofollow">' : row.domaine ? `<link rel="canonical" href="https://${esc(row.domaine)}/">` : ""}
+${enligne ? (row.domaine ? `<link rel="canonical" href="https://${esc(row.domaine)}/">` : "") : '<meta name="robots" content="noindex,nofollow">'}
 <meta property="og:title" content="${esc(nom)}"><meta property="og:description" content="${esc(desc)}">${hero ? `<meta property="og:image" content="${origine}${img(hero, 1600)}">` : ""}
 <meta name="theme-color" content="${/--hd-bg:([^;]+)/.exec(t.vars)[1]}">
 <link rel="preload" href="/exemples/fonts/${t.titre}.woff" as="font" type="font/woff" crossorigin>
 <style>${fonts}:root{${t.vars}}${CSS}${THEME_CSS[row.theme] || ""}</style>${jsonld}</head>
-<body class="t-${esc(row.theme)}">${bandeau}
+<body class="t-${esc(row.theme)}">${bandeau}${annonce}
 <header class="hd"><div class="w"><a class="logo" href="#haut" aria-label="${esc(nom)}, haut de la page">${logo}</a>
-<nav aria-label="Sections">${d.services.length ? `<a href="#services">${row.theme === "bistro" ? "Menu" : "Services"}</a>` : ""}${horaire ? '<a href="#horaire">Horaire</a>' : ""}<a href="#joindre">Nous joindre</a></nav>
+<nav aria-label="Sections">${navLiens}</nav>
 ${tel ? `<a class="btn sm" href="${tel}">Appeler</a>` : ""}</div></header>
 ${row.theme === "chantier" && d.rbq ? `<div class="rbq-bar"><div class="w">Licence RBQ ${esc(d.rbq)}${d.telephone ? ` <a href="${tel}">${esc(d.telephone)}</a>` : ""}</div></div>` : ""}
 <main id="haut">
 <section class="hero${hero ? "" : " sans-photo"}"><div class="w">
 <div class="hero-txt"><h1>${esc(nom)}</h1>${sousTitre ? `<p class="sous">${esc(sousTitre)}</p>` : ""}${d.accroche ? `<p class="lead">${esc(d.accroche)}</p>` : ""}
-<p class="etat" data-etat hidden><i></i><span></span></p><div class="acts">${boutons()}</div></div>
+<p class="etat" data-etat hidden><i></i><span></span></p><div class="acts">${actsHero}</div></div>
 ${hero ? `<figure class="hero-img"><img src="${img(hero, 960)}" srcset="${srcset(hero)}" sizes="(max-width:860px) 100vw, 50vw" alt="" fetchpriority="high"></figure>` : ""}
 </div></section>
-${about}${services}${galerie}
+${about}${services}${formRdv}${formSoum}${galerie}${emb}${faq}
 <section class="sec info" aria-label="Horaire et coordonnées"><div class="w">${horaire}${joindre}</div></section>
-${finApercu}</main>
-<footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${!apercu && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}</p></div></footer>
-${tel || iti ? `<div class="bar">${boutons(" full")}</div>` : ""}
-<script>(function(){var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
+${formContact}${finApercu}</main>
+<footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}</p></div></footer>
+${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
+<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
 function mn(t){var a=t.split(':');return +a[0]*60+(+a[1]);}function f(t){var a=t.split(':'),h=+a[0],m=+a[1];return h+' h'+(m?' '+(m<10?'0':'')+m:'');}
 try{var p={};new Intl.DateTimeFormat('en-CA',{timeZone:'${TZ}',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
 var di={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],m=(+p.hour%24)*60+(+p.minute),k=J[di];
@@ -201,7 +279,7 @@ var el=document.querySelector('[data-etat]'),r=H[k],txt='',o=false;
 if(el&&Object.keys(H).length){if(r&&m>=mn(r[0])&&m<(mn(r[1])||1440)){o=true;txt='Ouvert maintenant, jusqu’à '+f(r[1]);}
 else{for(var i=0;i<8;i++){var dd=J[(di+i)%7],rr=H[dd];if(!rr)continue;if(i===0&&m>=mn(rr[0]))continue;txt='Fermé en ce moment. Ouvre '+(i===0?'aujourd’hui':i===1?'demain':N[dd])+' à '+f(rr[0])+'.';break;}}
 if(txt){el.querySelector('span').textContent=txt;if(o)el.className='etat ouvert';el.hidden=false;}}}catch(e){}
-${beacon}})();</script>
+${formsJs}${composerJs}${beacon}})();</script>
 </body></html>`;
 }
 
@@ -249,11 +327,26 @@ address{font-style:normal;font-size:20px;line-height:1.5}.contact p{margin-top:1
 .map{margin-top:26px;aspect-ratio:16/10;border:1px solid var(--line);border-radius:var(--img-r);overflow:hidden;background:var(--line)}.map iframe{width:100%;height:100%;border:0;display:block}
 footer{padding:44px 0 48px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}footer .w{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}footer strong{color:var(--fg)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bar-bg);border-top:1px solid var(--line)}
-.bar .btn{flex:1;min-height:48px;padding:0 10px}
+.bar .btn{flex:1;min-height:48px;padding:0 10px;font-size:15px}
 @media(max-width:760px){.bar{display:flex}footer{padding-bottom:110px}}
 .apercu{background:#0B1B33;color:#E8F2F8;font:400 14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .apercu .w{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:11px 0}.apercu p{flex:1 1 420px}.apercu strong{color:#fff}
 .apercu a{background:#A9D9EC;color:#0B1B33;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;white-space:nowrap}
+.annonce{background:var(--acc2);color:#fff;font-weight:700;font-size:15px;text-align:center}.annonce .w{padding:10px 0}
+.emb-box{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--img-r);padding:clamp(24px,4vw,44px);max-width:860px}
+.emb-box h2{margin-bottom:10px}.emb-poste{font-size:clamp(20px,2.4vw,26px);font-weight:700;margin-bottom:12px}.emb-box p+p{margin-top:12px}.emb-how{color:var(--muted)}
+.faq-l{max-width:860px;border-top:1px solid var(--line)}.faq-l details{border-bottom:1px solid var(--line)}
+.faq-l summary{cursor:pointer;list-style:none;padding:18px 40px 18px 0;font-weight:700;font-size:18px;position:relative}.faq-l summary::-webkit-details-marker{display:none}
+.faq-l summary::after{content:"+";position:absolute;right:6px;top:14px;font-size:24px;font-weight:400;color:var(--acc)}.faq-l details[open] summary::after{content:"–"}.faq-l details p{padding:0 0 18px;color:var(--muted);max-width:44em}
+.frm-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(28px,5vw,72px);align-items:start}@media(max-width:860px){.frm-grid{grid-template-columns:1fr}}
+.frm-lead{font-size:19px;color:var(--muted);max-width:26em}
+.frm{display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--img-r);padding:clamp(20px,3vw,32px)}
+.frm label{display:grid;gap:6px;font-weight:700;font-size:15px}.frm-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:560px){.frm-2{grid-template-columns:1fr}}
+.frm input,.frm select,.frm textarea{font:400 16px/1.4 B,system-ui,sans-serif;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:min(var(--btn-r),8px);padding:12px 14px;width:100%}
+.frm input:focus,.frm select:focus,.frm textarea:focus{outline:2px solid var(--acc2);outline-offset:1px}
+.frm .btn{justify-self:start}.frm-note{font-size:14px;color:var(--muted)}.frm-note.ok{color:var(--fg);font-weight:700}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.map-vide{display:grid;place-items:center;color:var(--muted);font-size:15px;padding:20px;text-align:center}
 .fin{background:#0B1B33;color:#E8F2F8;padding:clamp(52px,8vw,96px) 0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .fin h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;color:#fff;letter-spacing:-.02em;max-width:18em}
 .fin p{max-width:40em;font-size:18px}.fin p+p{margin-top:22px}.fin .btn{background:#A9D9EC;border-color:#A9D9EC;color:#0B1B33;border-radius:999px;margin:0 8px 8px 0;font-family:inherit}
@@ -378,6 +471,7 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   if (host !== nu) return Response.redirect("https://" + nu + url.pathname + url.search, 301);
   if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${nu}/</loc><lastmod>${new Date(row.modifie).toISOString().slice(0, 10)}</lastmod></url></urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });
+  if (url.pathname === "/api/site-demande") return siteDemande(request, env, row);
   if (url.pathname === "/favicon.ico") return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=86400" } });
   if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect("https://" + nu + "/", 302);
   return new Response(renderSite(row, { mode: "enligne", origine: ORIGINE }), { headers: { ...PUBLIC_HEADERS, "cache-control": "public, max-age=300" } });
@@ -458,6 +552,12 @@ function lireFormulaire(fd, ancien = {}) {
     if (!fd.get("ferme_" + k) && okHeure(o) && okHeure(f)) d.horaire[k] = [o.padStart(5, "0"), f.padStart(5, "0")];
   }
   d.mention = !!fd.get("mention");
+  d.annonce = g("annonce", 120);
+  d.embauche = g("emb_poste", 80) ? { poste: g("emb_poste", 80), texte: g("emb_texte", 600) } : null;
+  d.formRdv = !!fd.get("form_rdv"); d.formSoumission = !!fd.get("form_soumission"); d.formContact = !!fd.get("form_contact");
+  d.reservationUrl = okUrl(g("reservation_url", 300)) ? g("reservation_url", 300) : ""; d.reservation = !!d.reservationUrl;
+  d.commandeUrl = okUrl(g("commande_url", 300)) ? g("commande_url", 300) : ""; d.commande = !!d.commandeUrl;
+  d.faq = g("faq", 6000).split(/\r?\n/).map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0] && x[1]).slice(0, 8).map(([q, ...a]) => ({ q: q.slice(0, 160), a: a.join(" | ").slice(0, 600) }));
   d.etape = ETAPES.some(([k]) => k === fd.get("etape")) ? String(fd.get("etape")) : "envoyer";
   d.relance = /^\d{4}-\d{2}-\d{2}$/.test(g("relance", 10)) ? g("relance", 10) : "";
   return d;
@@ -530,6 +630,17 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <section class="card"><h2>Services ou menu</h2>
 <label>Un par ligne, sous la forme : nom | détail | prix (le détail et le prix sont facultatifs)<textarea name="services" rows="8" maxlength="6000" placeholder="Changement d'huile | Huile et filtre, inspection en 20 points | 69,95 $&#10;Pose de pneus | 4 pneus, balancement compris | 80 $&#10;Freins | Plaquettes et disques">${esc(servicesTexte(d.services))}</textarea></label>
 <label>Note sous les services (facultatif)<input name="services_note" maxlength="200" value="${v("servicesNote")}" placeholder="Ex. Prix avant taxes. Pièces en sus."></label></section>
+<section class="card"><h2>Modules</h2>
+<label>Bannière d'annonce en haut du site (vide = aucune)<input name="annonce" maxlength="120" value="${v("annonce")}" placeholder="Ex. Pneus d'hiver : prenez rendez-vous dès maintenant."></label>
+<div class="fgrid"><label>On embauche : le poste (vide = aucune section)<input name="emb_poste" maxlength="80" value="${esc(d.embauche?.poste || "")}" placeholder="Ex. Mécanicien ou mécanicienne, temps plein"></label>
+<label>On embauche : détails<input name="emb_texte" maxlength="600" value="${esc(d.embauche?.texte || "")}" placeholder="Horaire, conditions, ce qu'on cherche"></label></div>
+<div class="fgrid" style="margin-top:10px"><label class="chk"><input type="checkbox" name="form_rdv"${d.formRdv ? " checked" : ""}> Formulaire de rendez-vous</label>
+<label class="chk"><input type="checkbox" name="form_soumission"${d.formSoumission ? " checked" : ""}> Formulaire de soumission</label>
+<label class="chk"><input type="checkbox" name="form_contact"${d.formContact ? " checked" : ""}> Formulaire de contact</label></div>
+<div class="fgrid" style="margin-top:10px"><label>Lien de réservation en ligne (https://…)<input name="reservation_url" maxlength="300" value="${v("reservationUrl")}" inputmode="url"></label>
+<label>Lien de commande en ligne (https://…)<input name="commande_url" maxlength="300" value="${v("commandeUrl")}" inputmode="url"></label></div>
+<label style="margin-top:10px">Questions fréquentes, une par ligne : question | réponse<textarea name="faq" rows="4" maxlength="6000" placeholder="Faut-il prendre rendez-vous? | Non, on vous prend avec ou sans rendez-vous.">${esc((d.faq || []).map((x) => x.q + " | " + x.a).join("\n"))}</textarea></label>
+<p class="muted" style="font-size:13px;margin:0">Les demandes envoyées par les formulaires d'un site en ligne arrivent par courriel à Studio Atlas et dans la fiche du site, plus bas.</p></section>
 <section class="card"><h2>Suivi et publication</h2><div class="fgrid">
 <label>Étape de vente<select name="etape">${ETAPES.map(([k, l]) => `<option value="${k}"${(d.etape || "envoyer") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 <label>Relancer le<input type="date" name="relance" value="${v("relance")}"></label>
@@ -550,6 +661,7 @@ ${exemple ? `<p class="muted" style="font-size:13px">L'aperçu indique que les p
 ${LIB.map(([pre, l]) => `<fieldset><legend>${l}</legend><div class="row">${PHOTOS.filter((p) => p.k.startsWith(pre)).map((p) => `<label><input type="checkbox" name="k" value="${esc(p.k)}"${photos.includes(p.k) ? " checked disabled" : ""}><img src="${img(p.k, 480)}" alt="" loading="lazy"></label>`).join("")}</div></fieldset>`).join("")}
 <button type="submit">Ajouter les photos cochées</button></form></details></section>
 ${messages}
+${"{{DEMANDES}}"}
 <section class="card"><h2>Ouvertures par le commerce</h2><div id="vues">${"{{VUES}}"}</div></section>
 <form method="post" action="/admin/sites/${id}/supprimer" onsubmit="return confirm('Supprimer ce site, son lien et ses photos ? Impossible d\\'annuler.')"><button class="danger" type="submit">Supprimer ce site et ses photos</button></form>` : ""}
 <script>
@@ -560,7 +672,7 @@ ${messages}
   var m=document.getElementById('metier'),th=document.getElementById('theme'),touche=${row ? "true" : "false"};
   if(th)th.addEventListener('change',function(){touche=true});
   if(m&&th)m.addEventListener('input',function(){if(touche)return;var v=m.value.toLowerCase(),r='cabinet';
-    if(/garage|m[ée]cani|pneu|carross|auto|moto|machin|remorqu/.test(v))r='atelier';else if(/coiff|barbi|esth[ée]ti|ongle|beaut|massoth|spa|cil|tatou/.test(v))r='salon';
+    if(/garage|m[ée]cani|pneu|carross|auto|moto|machin|remorqu/.test(v))r='atelier';else if(/coiff|salon|barbi|esth[ée]ti|ongle|beaut|massoth|spa|cil|tatou/.test(v))r='salon';
     else if(/resto|restaurant|caf[ée]|boulang|p[âa]tiss|bar\\b|bistro|traiteur|pizz|cantine|cuisine|brasserie|[ée]picerie|boucherie|poissonn/.test(v))r='bistro';
     else if(/boutique|fleur|librair|mode|v[êe]tement|cadeau|quincaill|d[ée]panneur|magasin|bijou|friperie|animal/.test(v))r='boutique';
     else if(/construct|r[ée]nov|plomb|[ée]lectri|toit|couvreur|paysag|d[ée]neig|menuis|charpent|excavat|peintre|chauffage|entrepreneur/.test(v))r='chantier';
@@ -653,6 +765,21 @@ export async function sitesAdmin(request, env, p, ui) {
         .bind(slug, nom, theme, "apercu", null, JSON.stringify(d), String(fd.get("notes") || "").slice(0, 2000), now, now).first();
       return redirect(`/admin/sites/${r.id}?ok=cree#photos`);
     }
+    if ((m = p.match(/^\/admin\/sites\/depuis-message\/(\d+)$/))) {
+      const msg = await DB.prepare("SELECT * FROM messages WHERE id = ?").bind(+m[1]).first();
+      if (!msg || !msg.config) return redirect("/admin/messages");
+      let c = {};
+      try { c = JSON.parse(msg.config); } catch {}
+      const { nom, theme, data } = nettoyerComposition(c);
+      data.etape = "envoyer";
+      const geo = await geocoder(data);
+      if (geo) Object.assign(data, geo);
+      const notes = `Composition envoyée par ${msg.nom} (${msg.courriel}${msg.telephone ? ", " + msg.telephone : ""}) le ${new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "long" }).format(new Date(msg.ts))}.${c.prix ? ` Forfait ${c.prix.plan}, ${c.prix.mois} $ par mois.` : ""}`;
+      const r = await DB.prepare("INSERT INTO sites (slug, nom, theme, statut, domaine, data, notes, cree, modifie) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id")
+        .bind(slugifier(nom), nom, theme, "apercu", null, JSON.stringify(data), notes, now, now).first();
+      await DB.prepare("UPDATE messages SET traite = 1 WHERE id = ?").bind(msg.id).run();
+      return redirect(`/admin/sites/${r.id}?ok=compo`);
+    }
     if ((m = p.match(/^\/admin\/sites\/(\d+)(?:\/(photos|photos\/biblio|photos\/premier|photos\/retirer|supprimer))?$/))) {
       const id = +m[1];
       const row = await DB.prepare("SELECT * FROM sites WHERE id = ?").bind(id).first();
@@ -727,10 +854,136 @@ export async function sitesAdmin(request, env, p, ui) {
     if (!row) return redirect("/admin/sites");
     const u = new URL(request.url);
     const ok = u.searchParams.get("ok");
-    const msg = ok === "cree" ? "Aperçu créé. Ajoutez maintenant quelques photos, puis copiez le lien." : ok === "photos" ? `Photos enregistrées.${u.searchParams.get("r") > 0 ? ` ${u.searchParams.get("r")} photo(s) refusée(s) : format non reconnu, trop lourde, ou limite de 10 atteinte.` : ""}` : ok ? "Enregistré." : "";
+    const msg = ok === "compo" ? "Aperçu créé à partir de la composition du client. Remplacez les photos d'exemple par ses vraies photos, vérifiez les textes, puis envoyez-lui le lien." : ok === "cree" ? "Aperçu créé. Ajoutez maintenant quelques photos, puis copiez le lien." : ok === "photos" ? `Photos enregistrées.${u.searchParams.get("r") > 0 ? ` ${u.searchParams.get("r")} photo(s) refusée(s) : format non reconnu, trop lourde, ou limite de 10 atteinte.` : ""}` : ok ? "Enregistré." : "";
     const vues = (await DB.prepare("SELECT * FROM site_vues WHERE site_id = ? ORDER BY ts DESC LIMIT 50").bind(row.id).all()).results || [];
     const vuesHtml = vues.length ? `<table><tr><th>Quand</th><th>Appareil</th><th>Lieu</th></tr>${vues.map((v) => `<tr><td>${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(v.ts)))}</td><td>${esc(v.appareil || "")}</td><td>${esc(v.ville || "")}</td></tr>`).join("")}</table>` : `<p class="empty">Pas encore ouvert. Vos propres visites ne comptent pas.</p>`;
-    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml), c);
+    let dem = [];
+    try { dem = (await DB.prepare("SELECT * FROM site_demandes WHERE site_id = ? ORDER BY ts DESC LIMIT 50").bind(row.id).all()).results || []; } catch {}
+    const typeLab = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
+    const demHtml = dem.length ? `<section class="card"><h2>Demandes reçues par le site (${dem.length})</h2>${dem.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return `<div class="msg"><div><span class="who">${esc(x.nom)}</span> <span class="tag">${esc(typeLab[x.type] || x.type)}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}${x.telephone ? " · " + esc(x.telephone) : ""}${x.courriel ? " · " + esc(x.courriel) : ""}</div><p>${[k.service && "Service : " + k.service, k.moment && "Moment : " + k.moment, k.adresse && "Adresse : " + k.adresse, k.message].filter(Boolean).map(esc).join("<br>")}</p></div>`; }).join("")}</section>` : "";
+    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => demHtml), c);
   }
   return redirect("/admin/sites");
+}
+
+// ---------- Composer mon site (outil public) ----------
+// Prix : les mêmes que sur la page Prix. La page composer.js fait le même calcul, pour l'affichage en direct.
+const PLANS_PRIX = { "Essentiel": [30, 99], "Rendez-vous": [45, 149] };
+export function prixComposition(c) {
+  c = c || {};
+  const lignes = [];
+  const nbForms = (c.formRdv ? 1 : 0) + (c.formSoumission ? 1 : 0) + (c.formContact ? 1 : 0);
+  const plan = c.formRdv || c.formSoumission ? "Rendez-vous" : "Essentiel";
+  let [mois, creation] = PLANS_PRIX[plan];
+  let unique = 0;
+  const add = (lab, m, u = 0) => { lignes.push([lab, m, u]); mois += m; unique += u; };
+  if (plan === "Essentiel" && c.formContact) add("Formulaire de contact", 5, 29);
+  if (plan === "Rendez-vous" && nbForms > 2) add("Formulaire supplémentaire", 3, 29);
+  if (c.annonce) add("Bannière d'annonce", 3);
+  if (c.embauche && c.embauche.poste) add("Section « On embauche »", 3);
+  if (c.reservation) add("Réservations en ligne", 10, 49);
+  if (c.commande) add("Commandes pour emporter", 15, 99);
+  if (c.anglais) { const m = PLANS_PRIX[plan][0] / 2; lignes.push(["Version anglaise", m, PLANS_PRIX[plan][1] / 2]); mois += m; creation += PLANS_PRIX[plan][1] / 2; }
+  if (c.mention === false) add("Sans la mention Studio Atlas", 5);
+  if (c.domaine) add("Domaine clé en main", 4);
+  if (c.courrielNom) add("Courriel à votre nom", 3);
+  if (c.google) add("Fiche Google entretenue", 15);
+  if (c.rapport) add("Rapport de visites mensuel", 5);
+  return { plan, mois, creation, unique, lignes, annee: mois * 10 };
+}
+
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+async function lireJson(request, max = 40000) {
+  const txt = await request.text();
+  if (txt.length > max) throw new Error("trop long");
+  return JSON.parse(txt || "{}");
+}
+
+// POST /api/composer : rend la page à partir de la composition, sans rien enregistrer.
+export async function composerRendu(request, url) {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  let c;
+  try { c = await lireJson(request); } catch { return new Response("Composition illisible.", { status: 400 }); }
+  const { nom, theme, data } = nettoyerComposition(c);
+  const html = renderSite({ nom, theme, slug: "", domaine: null, data: JSON.stringify(data) }, { mode: "composer", origine: url.origin });
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+}
+
+function resumeComposition(nom, data, c, prix) {
+  const on = (b) => (b ? "oui" : "non");
+  return [
+    `Composition envoyée avec l'outil Composer mon site.`,
+    ``,
+    `Commerce : ${nom}${data.metier ? " (" + data.metier + ")" : ""}, ${data.ville}`,
+    `Style : ${THEMES[c.theme] ? THEMES[c.theme].nom : "?"}`,
+    `Forfait : ${prix.plan}, ${prix.mois} $ par mois (${prix.annee} $ par année si payé à l'année)`,
+    `Création : ${prix.creation} $ (offerte aux 10 premiers commerces)${prix.unique ? `, options uniques : ${prix.unique} $` : ""}`,
+    prix.lignes.length ? `Options : ${prix.lignes.map((l) => `${l[0]} (+${l[1]} $/mois${l[2] ? `, ${l[2]} $ une fois` : ""})`).join(", ")}` : "Options : aucune",
+    `Modules : services ${data.services.length}, FAQ ${data.faq.length}, rendez-vous ${on(data.formRdv)}, soumission ${on(data.formSoumission)}, contact ${on(data.formContact)}, annonce ${on(!!data.annonce)}, embauche ${on(!!data.embauche)}`,
+  ].join("\n");
+}
+
+// POST /api/composer/envoyer : la composition arrive dans /admin (Messages) et par courriel.
+export async function composerEnvoyer(request, env, url) {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  let b;
+  try { b = await lireJson(request, 60000); } catch { return new Response(JSON.stringify({ ok: false, error: "Envoi illisible." }), { status: 400, headers: JSON_HEADERS }); }
+  const k = b.contact || {};
+  const nomP = String(k.nom || "").trim().slice(0, 120), courriel = String(k.courriel || "").trim().slice(0, 200), telephone = String(k.telephone || "").trim().slice(0, 40), mot = String(k.message || "").trim().slice(0, 2000);
+  if (String(b.site_web || "").trim()) return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS });
+  if (!nomP || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel)) return new Response(JSON.stringify({ ok: false, error: "Il manque votre nom ou une adresse courriel valide." }), { status: 400, headers: JSON_HEADERS });
+  const { nom, theme, data } = nettoyerComposition(b.config);
+  const c = { ...(b.config || {}), theme };
+  const prix = prixComposition({ ...c, ...data, domaine: !!c.domaine, courrielNom: !!c.courrielNom, google: !!c.google, rapport: !!c.rapport });
+  const texte = resumeComposition(nom, data, c, prix) + (mot ? `\n\nSon message :\n${mot}` : "");
+  const t = [nomP, nom, mot].join(" ").toLowerCase();
+  const duree = parseInt(b.duree, 10);
+  const raison = duree > 0 && duree < 8000 ? "Composition remplie en moins de 8 secondes" : /t\.me\/|telegram|wa\.me\/|whatsapp|crypto|bitcoin|casino|backlinks?|\bseo\b/.test(t) ? "Publicité envoyée en masse" : (t.match(/https?:\/\/|www\./g) || []).length >= 2 ? "Plusieurs liens dans le message" : "";
+  const config = JSON.stringify({ ...c, nom, theme, ...data, domaine: !!c.domaine, courrielNom: !!c.courrielNom, google: !!c.google, rapport: !!c.rapport, prix });
+  try {
+    await env.DB.prepare("INSERT INTO messages (ts, nom, entreprise, courriel, telephone, message, infolettre, spam, raison, config) VALUES (?,?,?,?,?,?,?,?,?,?)")
+      .bind(Date.now(), nomP, nom, courriel, telephone, texte, 0, raison ? 1 : 0, raison || null, config).run();
+  } catch (e) { console.error("Composition non enregistrée", String(e && e.message || e).slice(0, 200)); }
+  if (!raison && env.EMAIL) {
+    try {
+      await env.EMAIL.send({
+        to: "studioatlasrimouski@gmail.com",
+        from: { email: "site@studioatlasrimouski.ca", name: "Composer mon site" },
+        replyTo: { email: courriel, name: nomP },
+        subject: `Nouvelle composition : ${nom} (${prix.mois} $ par mois)`,
+        text: `${texte}\n\nDe : ${nomP}, ${courriel}${telephone ? ", " + telephone : ""}\n\nDans l'admin, onglet Messages : un bouton crée l'aperçu à partir de cette composition.\n${ORIGINE}/admin/messages`,
+      });
+    } catch (e) { console.error("Courriel de composition non envoyé", String(e && e.message || e).slice(0, 200)); }
+  }
+  return new Response(JSON.stringify({ ok: true, prix }), { headers: JSON_HEADERS });
+}
+
+// POST /api/site-demande sur le domaine d'un client : demande de rendez-vous, de soumission ou message.
+export async function siteDemande(request, env, row) {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  let f;
+  try { f = await lireJson(request, 20000); } catch { return new Response(JSON.stringify({ ok: false, error: "Formulaire illisible." }), { status: 400, headers: JSON_HEADERS }); }
+  const g = (k, n) => String(f[k] || "").trim().slice(0, n);
+  const type = ["rdv", "soumission", "contact"].includes(f.type) ? f.type : "contact";
+  if (g("site_web", 100) || (+f.duree > 0 && +f.duree < 2500)) return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS });
+  const nom = g("nom", 120), tel = g("telephone", 40), courriel = g("courriel", 200);
+  if (!nom || (!tel && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel))) return new Response(JSON.stringify({ ok: false, error: "Il manque votre nom, ou un téléphone ou un courriel pour vous joindre." }), { status: 400, headers: JSON_HEADERS });
+  const contenu = { service: g("service", 120), moment: g("moment", 120), adresse: g("adresse", 200), message: g("message", 3000) };
+  const now = Date.now();
+  try {
+    await env.DB.prepare("INSERT INTO site_demandes (site_id, ts, type, nom, telephone, courriel, contenu) VALUES (?,?,?,?,?,?,?)").bind(row.id, now, type, nom, tel, courriel, JSON.stringify(contenu)).run();
+  } catch (e) { console.error("Demande non enregistrée", String(e && e.message || e).slice(0, 200)); }
+  const titre = { rdv: "Demande de rendez-vous", soumission: "Demande de soumission", contact: "Message" }[type];
+  try {
+    await env.EMAIL.send({
+      to: "studioatlasrimouski@gmail.com",
+      from: { email: "site@studioatlasrimouski.ca", name: row.nom },
+      ...(courriel ? { replyTo: { email: courriel, name: nom } } : {}),
+      subject: `${titre} sur le site de ${row.nom} : ${nom}`,
+      text: [`${titre} reçue sur ${row.domaine || row.nom}.`, "", `Nom : ${nom}`, `Téléphone : ${tel || "(non précisé)"}`, `Courriel : ${courriel || "(non précisé)"}`,
+        contenu.service ? `Service : ${contenu.service}` : "", contenu.moment ? `Moment souhaité : ${contenu.moment}` : "", contenu.adresse ? `Adresse des travaux : ${contenu.adresse}` : "",
+        contenu.message ? `\nMessage :\n${contenu.message}` : "", "", `À transmettre au commerce. Fiche du site : ${ORIGINE}/admin/sites/${row.id}`].filter((x) => x !== "").join("\n"),
+    });
+  } catch (e) { console.error("Courriel de demande non envoyé", String(e && e.message || e).slice(0, 200)); }
+  return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS });
 }

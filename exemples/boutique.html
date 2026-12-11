@@ -108,7 +108,7 @@
   .thumbs svg,.main svg{width:100%;height:100%;display:block}
   .main{aspect-ratio:4/5}
   .info{display:flex;flex-direction:column;gap:22px;position:sticky;top:90px;align-self:start}
-  .info h1{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:clamp(40px,4.4vw,60px);line-height:1;margin:6px 0 0}
+  .info h1,.info h2{font-family:"Fjord Titre","Avant Garde",sans-serif;font-weight:700;letter-spacing:-.035em;font-size:clamp(40px,4.4vw,60px);line-height:1;margin:6px 0 0}
   .price{font-size:22px}
   .desc{color:var(--mute);line-height:1.7;margin:0}
   .opt-l{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:10px}
@@ -200,7 +200,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:26px">
           <p>Chandelles coulées à la main en petites séries, céramique tournée à l'atelier. Des objets simples, faits pour durer.</p>
-          <a class="cta" href="#boutique">Magasiner la collection <span aria-hidden="true">→</span></a>
+          <a class="cta" href="#boutique">Magasiner la collection</a>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true" id="heroArt"></div>
@@ -237,7 +237,7 @@
 
   <section class="nl" id="lettre"><div class="wrap">
     <h2>Les nouvelles séries arrivent d'abord par courriel.</h2>
-    <form id="nlf" novalidate><label class="sr" for="nlm">Courriel</label><input id="nlm" type="email" placeholder="Votre courriel" required><button type="submit">S'abonner →</button></form>
+    <form id="nlf" novalidate><label class="sr" for="nlm">Courriel</label><input id="nlm" type="email" placeholder="Votre courriel" required><button type="submit">S'abonner</button></form>
   </div></section>
 </main>
 
@@ -253,7 +253,7 @@
     <div class="pv-grid">
       <div class="gal"><div class="thumbs" id="thumbs"></div><div class="main" id="mainImg"></div></div>
       <div class="info">
-        <div><span class="kick" id="pvCat"></span><h1 id="pvTitle"></h1></div>
+        <div><span class="kick" id="pvCat"></span><h2 id="pvTitle"></h2></div>
         <div class="price" id="pvPrice"></div>
         <p class="desc" id="pvDesc"></p>
         <div><div class="opt-l">Format</div><div class="sizes" id="pvSizes" role="group" aria-label="Format"></div></div>

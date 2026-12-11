@@ -3,7 +3,10 @@
 
 import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
-import { handleApercu, handleClientDomain } from "./sites.js";
+import { handleApercu, handleClientDomain, composerRendu, composerEnvoyer } from "./sites.js";
+
+// Anciennes adresses du site : redirection permanente vers la page qui les remplace.
+const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
 
 // Hôtes de Studio Atlas. Tout autre domaine qui arrive ici est le domaine d'un client (site en ligne).
 const ATLAS_HOST = /(^|\.)studioatlasrimouski\.ca$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/;
@@ -58,10 +61,17 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);
-    if (!ATLAS_HOST.test(url.hostname)) {
-      if (url.pathname.startsWith("/exemples/fonts/")) return env.ASSETS.fetch(request);
-      return handleClientDomain(request, env, ctx, url, url.hostname);
+    // Polices : lisibles aussi depuis l'aperçu en direct de Composer (cadre isolé, sans origine) et les domaines des clients.
+    if (url.pathname.startsWith("/exemples/fonts/") || url.pathname.startsWith("/fonts/")) {
+      const r = await env.ASSETS.fetch(request);
+      const h = new Headers(r.headers);
+      h.set("access-control-allow-origin", "*");
+      return new Response(r.body, { status: r.status, headers: h });
     }
+    if (!ATLAS_HOST.test(url.hostname)) return handleClientDomain(request, env, ctx, url, url.hostname);
+    if (ANCIENNES[url.pathname]) return Response.redirect(url.origin + ANCIENNES[url.pathname], 301);
+    if (url.pathname === "/api/composer") return composerRendu(request, url);
+    if (url.pathname === "/api/composer/envoyer") return composerEnvoyer(request, env, url);
     if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
