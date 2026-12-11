@@ -76,6 +76,7 @@ function heure(t) {
 const okHeure = (t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || ""));
 const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/i.test(String(u || ""));
 function itineraire(d) {
+  if (!d.adresse) return "";
   const q = [d.adresse, d.ville, d.codepostal].filter(Boolean).join(", ");
   return q ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q + ", QC") : "";
 }
@@ -91,6 +92,7 @@ export function lireData(row) {
   d.horaire = d.horaire && typeof d.horaire === "object" ? d.horaire : {};
   d.faq = Array.isArray(d.faq) ? d.faq.filter((x) => x && x.q) : [];
   d.embauche = d.embauche && typeof d.embauche === "object" && d.embauche.poste ? d.embauche : null;
+  d.infos = Array.isArray(d.infos) ? d.infos.filter(Boolean) : [];
   return d;
 }
 
@@ -116,6 +118,8 @@ export function nettoyerComposition(c) {
   d.reservation = !!c.reservation; d.reservationUrl = okUrl(c.reservationUrl) ? s(c.reservationUrl, 300) : "";
   d.commande = !!c.commande; d.commandeUrl = okUrl(c.commandeUrl) ? s(c.commandeUrl, 300) : "";
   d.anglais = !!c.anglais;
+  d.avis = !!c.avis;
+  d.infos = (Array.isArray(c.infos) ? c.infos : []).map((x) => s(x, 60)).filter(Boolean).slice(0, 10);
   if (!c.apropos) delete d.apropos;
   return { nom, theme, data: d };
 }
@@ -192,9 +196,26 @@ ${d.servicesNote ? `<p class="note">${esc(d.servicesNote)}</p>` : ""}</div></sec
   const formContact = d.formContact ? formBloc("ecrire", "contact", "Nous écrire", "Une question? Écrivez-nous, on vous répond rapidement.",
     `<div class="frm-2">${fNom}${fCourriel(true)}</div>${champ("Message", `<textarea name="message" rows="4" maxlength="3000" required></textarea>`)}`, "Envoyer") : "";
 
+  const infos = d.infos.length ? `<div class="infos"><h3>Bon à savoir</h3><ul>${d.infos.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  // Avis clients : seulement de vrais avis, publiés après vérification. Jamais d'avis d'exemple.
+  const avisL = Array.isArray(row.avis) ? row.avis : [];
+  const moy = avisL.length ? avisL.reduce((a, x) => a + (+x.note || 0), 0) / avisL.length : 0;
+  const etoiles = (n) => "★★★★★".slice(0, Math.round(n)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n));
+  const moisAn = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, month: "long", year: "numeric" }).format(new Date(ts));
+  const avisSec = d.avis ? `<section class="sec avis" id="avis" aria-labelledby="h-avis"><div class="w frm-grid">
+<div><h2 id="h-avis">Avis de nos clients</h2>
+${avisL.length ? `<p class="avis-moy"><span class="etoiles" aria-hidden="true">${etoiles(moy)}</span> ${String(Math.round(moy * 10) / 10).replace(".", ",")} sur 5, ${avisL.length} avis</p>
+<ul class="avis-l">${avisL.slice(0, 12).map((a) => `<li><p class="avis-n"><span class="etoiles" role="img" aria-label="${+a.note} sur 5">${etoiles(+a.note)}</span> <b>${esc(a.nom)}</b> <span class="avis-d">${esc(moisAn(a.ts))}</span></p>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}</li>`).join("")}</ul>` : `<p class="frm-lead">Aucun avis pour l'instant. Soyez le premier à donner le vôtre.</p>`}</div>
+<form class="frm" method="post" action="/api/site-avis" data-frm="avis"><p class="frm-t">Donner votre avis</p>
+<fieldset class="stars-in"><legend>Votre note</legend><div class="stars-r">${[5, 4, 3, 2, 1].map((n) => `<input type="radio" id="note-${n}" name="note" value="${n}"${n === 5 ? " required" : ""}><label for="note-${n}" title="${n} sur 5"><span class="sr">${n} sur 5</span><span aria-hidden="true">★</span></label>`).join("")}</div></fieldset>
+<label>Votre prénom<input name="nom" required maxlength="60" autocomplete="given-name"></label>
+<label>Votre avis (facultatif)<textarea name="texte" rows="3" maxlength="800"></textarea></label>
+<label class="hp" aria-hidden="true">Ne pas remplir<input name="site_web" tabindex="-1" autocomplete="off"></label>
+<button class="btn" type="submit">Envoyer mon avis</button><p class="frm-note" role="status">Votre avis est publié après vérification par le commerce.</p></form></div></section>` : "";
+
   const horaire = ouvertsJours.length || d.horaireNote ? `<div class="hours"><h2 id="horaire">Horaire</h2>
 <table>${JOURS.map(([k, l]) => { const h = d.horaire[k]; return `<tr data-j="${k}"><td>${l}</td><td>${h ? `${heure(h[0])} à ${heure(h[1])}` : "Fermé"}</td></tr>`; }).join("")}</table>
-${d.horaireNote ? `<p class="note">${esc(d.horaireNote)}</p>` : ""}</div>` : "";
+${d.horaireNote ? `<p class="note">${esc(d.horaireNote)}</p>` : ""}${infos}</div>` : "";
 
   const adresse = [d.adresse, [ville, d.codepostal].filter(Boolean).join(" ")].filter(Boolean);
   const carte = d.lat && d.lon ? (() => {
@@ -207,7 +228,7 @@ ${adresse.length ? `<address>${adresse.map(esc).join("<br>")}</address>` : ""}
 ${d.telephone ? `<p class="big"><a href="${tel}">${esc(d.telephone)}</a></p>` : ""}
 ${d.courriel ? `<p>${esc(d.courriel)}</p>` : ""}
 ${okUrl(d.facebook) || okUrl(d.instagram) ? `<p class="soc">${okUrl(d.facebook) ? `<a href="${esc(d.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}${okUrl(d.instagram) ? `<a href="${esc(d.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""}</p>` : ""}
-${d.rbq ? `<p class="rbq">Licence RBQ ${esc(d.rbq)}</p>` : ""}
+${d.rbq ? `<p class="rbq">Licence RBQ ${esc(d.rbq)}</p>` : ""}${!horaire ? infos : ""}
 ${iti ? `<p><a class="btn ghost" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire dans Google Maps</a></p>` : ""}
 ${carte}</div>`;
 
@@ -232,9 +253,9 @@ ${carte}</div>`;
   const heures = Object.fromEntries(ouvertsJours.map(([k]) => [k, d.horaire[k]]));
   const beacon = apercu ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${lienSlug}/v',b)))fetch('/apercu/${lienSlug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
   // Formulaires : vrais envois en ligne ; dans un aperçu ou dans Composer, un message explique qu'ils ne partent pas.
-  const formsJs = d.formRdv || d.formSoumission || d.formContact ? (enligne
-    ? `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note'),b=f.querySelector('button');b.disabled=true;n.textContent='Envoi…';var o={};new FormData(f).forEach(function(v,k){o[k]=v});o.duree=Date.now()-T0;fetch('/api/site-demande',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.reset();n.textContent='Merci! Votre demande est envoyée. On vous répond rapidement.';n.className='frm-note ok';}else{n.textContent=j.error||'L\\'envoi n\\'a pas fonctionné. Appelez-nous.';}b.disabled=false;}).catch(function(){n.textContent='L\\'envoi n\\'a pas fonctionné. Appelez-nous.';b.disabled=false;});});});`
-    : `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note');n.textContent='Ceci est un aperçu : le formulaire ne s\\'envoie pas encore. Une fois le site en ligne, chaque demande arrive par courriel.';n.className='frm-note ok';});});`) : "";
+  const formsJs = d.formRdv || d.formSoumission || d.formContact || d.avis ? (enligne
+    ? `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note'),b=f.querySelector('button');b.disabled=true;n.textContent='Envoi…';var o={};new FormData(f).forEach(function(v,k){o[k]=v});o.duree=Date.now()-T0;fetch(f.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.reset();n.textContent=f.dataset.frm==='avis'?'Merci! Votre avis sera publié après vérification.':'Merci! Votre demande est envoyée. On vous répond rapidement.';n.className='frm-note ok';}else{n.textContent=j.error||'L\\'envoi n\\'a pas fonctionné. Appelez-nous.';}b.disabled=false;}).catch(function(){n.textContent='L\\'envoi n\\'a pas fonctionné. Appelez-nous.';b.disabled=false;});});});`
+    : `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note');n.textContent=f.dataset.frm==='avis'?'Ceci est un aperçu : les avis ne s\\'envoient pas encore. Une fois le site en ligne, chaque avis est vérifié avant d\\'être publié.':'Ceci est un aperçu : le formulaire ne s\\'envoie pas encore. Une fois le site en ligne, chaque demande arrive par courriel.';n.className='frm-note ok';});});`) : "";
   // Composer : la page parente garde la position de défilement entre deux rendus.
   const composerJs = composer ? `addEventListener('message',function(e){var m=e.data||{};if(typeof m.y==='number')scrollTo(0,m.y);if(m.voir){var el=document.getElementById(m.voir);if(el)el.scrollIntoView({block:'start'});}});var sy=0;addEventListener('scroll',function(){clearTimeout(sy);sy=setTimeout(function(){parent.postMessage({atlasY:scrollY},'*')},120)},{passive:true});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&!/^#/.test(a.getAttribute('href')||''))e.preventDefault();});parent.postMessage({atlasPret:1},'*');` : "";
 
@@ -242,6 +263,7 @@ ${carte}</div>`;
     d.services.length ? `<a href="#services">${bistro ? "Menu" : "Services"}</a>` : "",
     d.formRdv ? '<a href="#rdv">Rendez-vous</a>' : d.formSoumission ? '<a href="#soumission">Soumission</a>' : "",
     horaire ? '<a href="#horaire">Horaire</a>' : "",
+    d.avis ? '<a href="#avis">Avis</a>' : "",
     '<a href="#joindre">Nous joindre</a>',
     composer && d.anglais ? '<a href="#haut" lang="en" title="Version anglaise, traduite par Studio Atlas">EN</a>' : "",
   ].join("");
@@ -265,7 +287,7 @@ ${row.theme === "chantier" && d.rbq ? `<div class="rbq-bar"><div class="w">Licen
 <p class="etat" data-etat hidden><i></i><span></span></p><div class="acts">${actsHero}</div></div>
 ${hero ? `<figure class="hero-img"><img src="${img(hero, 960)}" srcset="${srcset(hero)}" sizes="(max-width:860px) 100vw, 50vw" alt="" fetchpriority="high"></figure>` : ""}
 </div></section>
-${about}${services}${formRdv}${formSoum}${galerie}${emb}${faq}
+${about}${services}${formRdv}${formSoum}${galerie}${avisSec}${emb}${faq}
 <section class="sec info" aria-label="Horaire et coordonnées"><div class="w">${horaire}${joindre}</div></section>
 ${formContact}${finApercu}</main>
 <footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}</p></div></footer>
@@ -346,6 +368,18 @@ footer{padding:44px 0 48px;border-top:1px solid var(--line);font-size:15px;color
 .frm input:focus,.frm select:focus,.frm textarea:focus{outline:2px solid var(--acc2);outline-offset:1px}
 .frm .btn{justify-self:start}.frm-note{font-size:14px;color:var(--muted)}.frm-note.ok{color:var(--fg);font-weight:700}
 .hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.infos{margin-top:28px}.infos h3{font:700 18px/1.3 B,system-ui,sans-serif;margin:0 0 8px}.infos ul{list-style:none;margin:0;padding:0}
+.infos li{padding:8px 0 8px 28px;position:relative;border-bottom:1px solid var(--line)}.infos li::before{content:"✓";position:absolute;left:4px;color:var(--acc);font-weight:700}
+.t-atelier .infos li::before,.t-bistro .infos li::before{color:var(--acc2)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.etoiles{color:#D99A00;letter-spacing:2px}.avis-moy{font-weight:700;font-size:19px;margin-top:-10px}.avis-moy .etoiles{font-size:22px}
+.avis-l{list-style:none;margin:22px 0 0;padding:0}.avis-l li{padding:16px 0;border-top:1px solid var(--line)}.avis-l p+p{margin-top:6px;color:var(--muted)}
+.avis-d{color:var(--muted);font-size:14px}.frm-t{font:700 20px/1.2 T,Georgia,serif}
+.stars-in{border:0;margin:0;padding:0}.stars-in legend{font-weight:700;font-size:15px;padding:0;margin-bottom:4px}
+.stars-r{display:inline-flex;flex-direction:row-reverse;gap:2px}.stars-r input{position:absolute;opacity:0;width:1px;height:1px}
+.stars-r label{display:block!important;font-size:32px;line-height:1;color:#C9CDD2;cursor:pointer;padding:2px}
+.stars-r input:checked~label,.stars-r label:hover,.stars-r label:hover~label{color:#D99A00}
+.stars-r input:focus-visible+label{outline:2px solid var(--acc2);outline-offset:2px}
 .map-vide{display:grid;place-items:center;color:var(--muted);font-size:15px;padding:20px;text-align:center}
 .fin{background:#0B1B33;color:#E8F2F8;padding:clamp(52px,8vw,96px) 0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .fin h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;color:#fff;letter-spacing:-.02em;max-width:18em}
@@ -418,6 +452,7 @@ export async function handleApercu(request, env, ctx, url) {
     return new Response(null, { status: 204 });
   }
   if (!row) return new Response(PAGE_INTROUVABLE, { status: 404, headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  row.avis = await avisPublies(env, row);
   return new Response(renderSite(row, { mode: "apercu", origine: url.origin }), { headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
 }
 
@@ -472,8 +507,10 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${nu}/</loc><lastmod>${new Date(row.modifie).toISOString().slice(0, 10)}</lastmod></url></urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });
   if (url.pathname === "/api/site-demande") return siteDemande(request, env, row);
+  if (url.pathname === "/api/site-avis") return siteAvis(request, env, row);
   if (url.pathname === "/favicon.ico") return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=86400" } });
   if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect("https://" + nu + "/", 302);
+  row.avis = await avisPublies(env, row);
   return new Response(renderSite(row, { mode: "enligne", origine: ORIGINE }), { headers: { ...PUBLIC_HEADERS, "cache-control": "public, max-age=300" } });
 }
 
@@ -557,6 +594,8 @@ function lireFormulaire(fd, ancien = {}) {
   d.formRdv = !!fd.get("form_rdv"); d.formSoumission = !!fd.get("form_soumission"); d.formContact = !!fd.get("form_contact");
   d.reservationUrl = okUrl(g("reservation_url", 300)) ? g("reservation_url", 300) : ""; d.reservation = !!d.reservationUrl;
   d.commandeUrl = okUrl(g("commande_url", 300)) ? g("commande_url", 300) : ""; d.commande = !!d.commandeUrl;
+  d.avis = !!fd.get("avis");
+  d.infos = g("infos", 800).split(/\r?\n/).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 10);
   d.faq = g("faq", 6000).split(/\r?\n/).map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0] && x[1]).slice(0, 8).map(([q, ...a]) => ({ q: q.slice(0, 160), a: a.join(" | ").slice(0, 600) }));
   d.etape = ETAPES.some(([k]) => k === fd.get("etape")) ? String(fd.get("etape")) : "envoyer";
   d.relance = /^\d{4}-\d{2}-\d{2}$/.test(g("relance", 10)) ? g("relance", 10) : "";
@@ -636,7 +675,9 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label>On embauche : détails<input name="emb_texte" maxlength="600" value="${esc(d.embauche?.texte || "")}" placeholder="Horaire, conditions, ce qu'on cherche"></label></div>
 <div class="fgrid" style="margin-top:10px"><label class="chk"><input type="checkbox" name="form_rdv"${d.formRdv ? " checked" : ""}> Formulaire de rendez-vous</label>
 <label class="chk"><input type="checkbox" name="form_soumission"${d.formSoumission ? " checked" : ""}> Formulaire de soumission</label>
-<label class="chk"><input type="checkbox" name="form_contact"${d.formContact ? " checked" : ""}> Formulaire de contact</label></div>
+<label class="chk"><input type="checkbox" name="form_contact"${d.formContact ? " checked" : ""}> Formulaire de contact</label>
+<label class="chk"><input type="checkbox" name="avis"${d.avis ? " checked" : ""}> Avis clients (vérifiés avant publication)</label></div>
+<label style="margin-top:10px">Bon à savoir, une info par ligne (stationnement, paiements, accessibilité…)<textarea name="infos" rows="3" maxlength="800" placeholder="Stationnement gratuit&#10;Débit et crédit acceptés">${esc((d.infos || []).join("\n"))}</textarea></label>
 <div class="fgrid" style="margin-top:10px"><label>Lien de réservation en ligne (https://…)<input name="reservation_url" maxlength="300" value="${v("reservationUrl")}" inputmode="url"></label>
 <label>Lien de commande en ligne (https://…)<input name="commande_url" maxlength="300" value="${v("commandeUrl")}" inputmode="url"></label></div>
 <label style="margin-top:10px">Questions fréquentes, une par ligne : question | réponse<textarea name="faq" rows="4" maxlength="6000" placeholder="Faut-il prendre rendez-vous? | Non, on vous prend avec ou sans rendez-vous.">${esc((d.faq || []).map((x) => x.q + " | " + x.a).join("\n"))}</textarea></label>
@@ -765,6 +806,11 @@ export async function sitesAdmin(request, env, p, ui) {
         .bind(slug, nom, theme, "apercu", null, JSON.stringify(d), String(fd.get("notes") || "").slice(0, 2000), now, now).first();
       return redirect(`/admin/sites/${r.id}?ok=cree#photos`);
     }
+    if ((m = p.match(/^\/admin\/sites\/(\d+)\/avis\/(\d+)\/(publier|refuser|supprimer)$/))) {
+      if (m[3] === "supprimer") await DB.prepare("DELETE FROM site_avis WHERE id = ? AND site_id = ?").bind(+m[2], +m[1]).run();
+      else await DB.prepare("UPDATE site_avis SET statut = ? WHERE id = ? AND site_id = ?").bind(m[3] === "publier" ? "publie" : "refuse", +m[2], +m[1]).run();
+      return redirect(`/admin/sites/${m[1]}#avis`);
+    }
     if ((m = p.match(/^\/admin\/sites\/depuis-message\/(\d+)$/))) {
       const msg = await DB.prepare("SELECT * FROM messages WHERE id = ?").bind(+m[1]).first();
       if (!msg || !msg.config) return redirect("/admin/messages");
@@ -859,9 +905,13 @@ export async function sitesAdmin(request, env, p, ui) {
     const vuesHtml = vues.length ? `<table><tr><th>Quand</th><th>Appareil</th><th>Lieu</th></tr>${vues.map((v) => `<tr><td>${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(v.ts)))}</td><td>${esc(v.appareil || "")}</td><td>${esc(v.ville || "")}</td></tr>`).join("")}</table>` : `<p class="empty">Pas encore ouvert. Vos propres visites ne comptent pas.</p>`;
     let dem = [];
     try { dem = (await DB.prepare("SELECT * FROM site_demandes WHERE site_id = ? ORDER BY ts DESC LIMIT 50").bind(row.id).all()).results || []; } catch {}
+    let avisT = [];
+    try { avisT = (await DB.prepare("SELECT * FROM site_avis WHERE site_id = ? ORDER BY CASE statut WHEN 'attente' THEN 0 ELSE 1 END, ts DESC LIMIT 100").bind(row.id).all()).results || []; } catch {}
+    const statLab = { attente: "En attente", publie: "Publié", refuse: "Refusé" };
+    const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:13px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
     const typeLab = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
     const demHtml = dem.length ? `<section class="card"><h2>Demandes reçues par le site (${dem.length})</h2>${dem.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return `<div class="msg"><div><span class="who">${esc(x.nom)}</span> <span class="tag">${esc(typeLab[x.type] || x.type)}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}${x.telephone ? " · " + esc(x.telephone) : ""}${x.courriel ? " · " + esc(x.courriel) : ""}</div><p>${[k.service && "Service : " + k.service, k.moment && "Moment : " + k.moment, k.adresse && "Adresse : " + k.adresse, k.message].filter(Boolean).map(esc).join("<br>")}</p></div>`; }).join("")}</section>` : "";
-    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => demHtml), c);
+    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => avisHtml + demHtml), c);
   }
   return redirect("/admin/sites");
 }
@@ -881,6 +931,7 @@ export function prixComposition(c) {
   if (plan === "Rendez-vous" && nbForms > 2) add("Formulaire supplémentaire", 3, 29);
   if (c.annonce) add("Bannière d'annonce", 3);
   if (c.embauche && c.embauche.poste) add("Section « On embauche »", 3);
+  if (c.avis) add("Avis clients", 5);
   if (c.reservation) add("Réservations en ligne", 10, 49);
   if (c.commande) add("Commandes pour emporter", 15, 99);
   if (c.anglais) { const m = PLANS_PRIX[plan][0] / 2; lignes.push(["Version anglaise", m, PLANS_PRIX[plan][1] / 2]); mois += m; creation += PLANS_PRIX[plan][1] / 2; }
@@ -919,7 +970,7 @@ function resumeComposition(nom, data, c, prix) {
     `Forfait : ${prix.plan}, ${prix.mois} $ par mois (${prix.annee} $ par année si payé à l'année)`,
     `Création : ${prix.creation} $ (offerte aux 10 premiers commerces)${prix.unique ? `, options uniques : ${prix.unique} $` : ""}`,
     prix.lignes.length ? `Options : ${prix.lignes.map((l) => `${l[0]} (+${l[1]} $/mois${l[2] ? `, ${l[2]} $ une fois` : ""})`).join(", ")}` : "Options : aucune",
-    `Modules : services ${data.services.length}, FAQ ${data.faq.length}, rendez-vous ${on(data.formRdv)}, soumission ${on(data.formSoumission)}, contact ${on(data.formContact)}, annonce ${on(!!data.annonce)}, embauche ${on(!!data.embauche)}`,
+    `Modules : services ${data.services.length}, FAQ ${data.faq.length}, rendez-vous ${on(data.formRdv)}, soumission ${on(data.formSoumission)}, contact ${on(data.formContact)}, avis ${on(data.avis)}, annonce ${on(!!data.annonce)}, embauche ${on(!!data.embauche)}${data.infos.length ? ", infos : " + data.infos.join(", ") : ""}`,
   ].join("\n");
 }
 
@@ -985,5 +1036,33 @@ export async function siteDemande(request, env, row) {
         contenu.message ? `\nMessage :\n${contenu.message}` : "", "", `À transmettre au commerce. Fiche du site : ${ORIGINE}/admin/sites/${row.id}`].filter((x) => x !== "").join("\n"),
     });
   } catch (e) { console.error("Courriel de demande non envoyé", String(e && e.message || e).slice(0, 200)); }
+  return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS });
+}
+
+// Avis publiés d'un site (les avis en attente ne sont jamais affichés).
+export async function avisPublies(env, row) {
+  try {
+    if (!lireData(row).avis) return [];
+    return (await env.DB.prepare("SELECT nom, note, texte, ts FROM site_avis WHERE site_id = ? AND statut = 'publie' ORDER BY ts DESC LIMIT 30").bind(row.id).all()).results || [];
+  } catch { return []; }
+}
+
+// POST /api/site-avis sur le domaine d'un client : l'avis attend la vérification avant d'être publié.
+export async function siteAvis(request, env, row) {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  let f;
+  try { f = await lireJson(request, 8000); } catch { return new Response(JSON.stringify({ ok: false, error: "Avis illisible." }), { status: 400, headers: JSON_HEADERS }); }
+  if (!lireData(row).avis) return new Response(JSON.stringify({ ok: false, error: "Les avis ne sont pas ouverts sur ce site." }), { status: 400, headers: JSON_HEADERS });
+  if (String(f.site_web || "").trim() || (+f.duree > 0 && +f.duree < 3000)) return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS });
+  const nom = String(f.nom || "").trim().slice(0, 60), texte = String(f.texte || "").trim().slice(0, 800), note = Math.round(+f.note);
+  if (!nom || !(note >= 1 && note <= 5)) return new Response(JSON.stringify({ ok: false, error: "Il manque votre prénom ou votre note." }), { status: 400, headers: JSON_HEADERS });
+  if ((texte.match(/https?:\/\/|www\./g) || []).length) return new Response(JSON.stringify({ ok: false, error: "Les liens ne sont pas acceptés dans les avis." }), { status: 400, headers: JSON_HEADERS });
+  try { await env.DB.prepare("INSERT INTO site_avis (site_id, ts, nom, note, texte, statut) VALUES (?,?,?,?,?,'attente')").bind(row.id, Date.now(), nom, note, texte).run(); }
+  catch (e) { console.error("Avis non enregistré", String(e && e.message || e).slice(0, 200)); }
+  try {
+    await env.EMAIL.send({ to: "studioatlasrimouski@gmail.com", from: { email: "site@studioatlasrimouski.ca", name: row.nom },
+      subject: `Avis à vérifier sur le site de ${row.nom} : ${note} sur 5`,
+      text: `Nouvel avis sur ${row.domaine || row.nom}, en attente de vérification.\n\n${nom} : ${note} sur 5\n${texte || "(sans commentaire)"}\n\nPour le publier ou le refuser : ${ORIGINE}/admin/sites/${row.id}#avis` });
+  } catch (e) { console.error("Courriel d'avis non envoyé", String(e && e.message || e).slice(0, 200)); }
   return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS });
 }
