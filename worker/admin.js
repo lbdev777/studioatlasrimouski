@@ -132,7 +132,7 @@ ${error ? `<div class="err">${esc(error)}</div>` : ""}
 }
 
 // ---------- pages ----------
-const PAGE_NAMES = { "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/exemples": "Exemples", "/exemples/essentiel": "Exemple Essentiel (garage)", "/exemples/rendez-vous": "Exemple Rendez-vous (salon)", "/exemples/professionnel": "Exemple Professionnel (bistro)", "/exemples/entreprise": "Exemple Entreprise", "/exemples/boutique": "Exemple Boutique", "/site-web-restaurant-rimouski": "Page Restaurants", "/site-web-salon-coiffure-rimouski": "Page Salons", "/site-web-garage-rimouski": "Page Garages", "/site-web-entrepreneur-construction-rimouski": "Page Construction", "/site-web-boutique-rimouski": "Page Boutiques", "/confidentialite": "Confidentialité" };
+const PAGE_NAMES = { "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/exemples": "Exemples", "/exemples/essentiel": "Exemple Essentiel (garage)", "/exemples/rendez-vous": "Exemple Rendez-vous (salon)", "/exemples/professionnel": "Exemple Professionnel (bistro)", "/exemples/entreprise": "Exemple Entreprise", "/exemples/boutique": "Exemple Boutique", "/site-web-restaurant-rimouski": "Page Restaurants", "/site-web-salon-coiffure-rimouski": "Page Salons", "/site-web-garage-rimouski": "Page Garages", "/site-web-entrepreneur-construction-rimouski": "Page Construction", "/site-web-boutique-rimouski": "Page Boutiques", "/confidentialite": "Confidentialité", "/composer": "Composer mon site" };
 const pageName = (p) => PAGE_NAMES[p] || p;
 
 async function counts(env) {
