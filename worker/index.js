@@ -3,7 +3,7 @@
 
 import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
-import { handleApercu, handleClientDomain, composerRendu, composerEnvoyer } from "./sites.js";
+import { handleApercu, handleClientDomain, composerRendu, composerEnvoyer, composerPhoto } from "./sites.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
@@ -72,6 +72,7 @@ export default {
     if (ANCIENNES[url.pathname]) return Response.redirect(url.origin + ANCIENNES[url.pathname], 301);
     if (url.pathname === "/api/composer") return composerRendu(request, url);
     if (url.pathname === "/api/composer/envoyer") return composerEnvoyer(request, env, url);
+    if (url.pathname === "/api/composer/photo") return composerPhoto(request, env);
     if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
