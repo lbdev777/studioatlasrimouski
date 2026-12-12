@@ -2,179 +2,114 @@
 <html lang="fr-CA">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Composer mon site : votre site en direct, avec le prix | Studio Atlas</title>
-<meta name="description" content="Choisissez un style et des modules, et voyez votre site et son prix changer en direct. Studio Atlas Rimouski le monte, le met en ligne et l'entretient, dès 30 $ par mois.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Composer mon site : glissez vos blocs, voyez le prix | Studio Atlas</title>
+<meta name="description" content="Concevez votre site vous-même : glissez des blocs dans votre page, voyez-la changer en direct et le prix exact. Aucuns frais de création. Studio Atlas Rimouski le met en ligne et s'en occupe.">
 <link rel="canonical" href="https://studioatlasrimouski.ca/composer.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CA">
 <meta property="og:site_name" content="Studio Atlas Rimouski">
 <meta property="og:title" content="Composer mon site | Studio Atlas Rimouski">
-<meta property="og:description" content="Votre site en direct, module par module, avec le prix. On s'occupe du reste.">
+<meta property="og:description" content="Glissez vos blocs, voyez votre site et son prix en direct. Vous le concevez, on le met en ligne et on s'en occupe.">
 <meta property="og:url" content="https://studioatlasrimouski.ca/composer.html">
 <meta property="og:image" content="https://studioatlasrimouski.ca/og.png">
-<meta name="theme-color" content="#A9D9EC">
+<meta name="theme-color" content="#0B1B33">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/atlas-serif-bold.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="/fonts/atlas-serif-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="/fonts/atlas-sans-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/atlas.css">
-<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('loaded')},1800)</script>
-</head>
-<body>
-<a class="skip" href="#contenu">Aller au contenu</a>
-<div class="launch"><div class="w"><p><b>Offre de lancement :</b> les frais de création sont offerts aux 10 premiers commerces. <a href="/contact.html#apercu">Demander mon aperçu</a></p></div></div>
-<header class="hd"><div class="w">
- <a class="mark" href="/" aria-label="Studio Atlas Rimouski, accueil"><b>Studio Atlas</b><span>Rimouski</span></a>
- <nav class="nav" aria-label="Menu principal"><a href="/exemples/">Exemples</a><a href="/composer.html" aria-current=page>Composer</a><a href="/forfaits.html">Prix</a><a href="/a-propos.html">Le studio</a><a href="/contact.html">Contact</a><a class="btn btn-signal" href="/contact.html#apercu">Aperçu gratuit</a></nav>
- <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><i></i>Menu</button>
-</div></header>
-<div class="sheet" id="menu" aria-hidden="true">
- <div class="sheet-top"><a class="mark" href="/"><b>Studio Atlas</b><span>Rimouski</span></a><button class="sheet-close" type="button">Fermer</button></div>
- <nav aria-label="Menu"><a href="/">Accueil</a><a href="/exemples/">Exemples</a><a href="/composer.html">Composer</a><a href="/forfaits.html">Prix</a><a href="/a-propos.html">Le studio</a><a href="/contact.html">Contact</a></nav>
- <a class="btn btn-signal" href="/contact.html#apercu">Recevoir mon aperçu gratuit</a>
- <p class="sheet-foot">studioatlasrimouski@gmail.com<br>Rimouski, Bas-Saint-Laurent</p>
-</div>
-<main id="contenu">
 <style>@font-face{font-family:"cp-atelier";src:url(/exemples/fonts/heros-cn-gras.woff) format("woff");font-display:swap}@font-face{font-family:"cp-salon";src:url(/exemples/fonts/pagella.woff) format("woff");font-display:swap}@font-face{font-family:"cp-bistro";src:url(/exemples/fonts/bistro-titre.woff) format("woff");font-display:swap}@font-face{font-family:"cp-boutique";src:url(/exemples/fonts/adventor-gras.woff) format("woff");font-display:swap}@font-face{font-family:"cp-chantier";src:url(/exemples/fonts/heros-gras.woff) format("woff");font-display:swap}@font-face{font-family:"cp-cabinet";src:url(/exemples/fonts/pagella-gras.woff) format("woff");font-display:swap}</style>
-<section class="cp-head"><div class="w">
- <h1>Composez votre site. On s'occupe du reste.</h1>
- <p>Choisissez un style et des modules : votre site change en direct, et le prix aussi. Quand il vous plaît, envoyez-le-nous. On le monte avec vos vraies photos et vos textes, on le met en ligne et on l'entretient.</p>
-</div></section>
-
-<section class="cp" id="composer" aria-label="Composer mon site">
- <div class="cp-tabs" role="tablist" aria-label="Affichage">
-  <button type="button" role="tab" aria-selected="true" data-tab="regler">Composer</button>
-  <button type="button" role="tab" aria-selected="false" data-tab="voir">Voir mon site</button>
- </div>
- <form class="cp-side" id="cp-form" autocomplete="off" novalidate>
-  <fieldset class="cp-step"><legend><span class="cp-n">1</span>Votre commerce</legend>
-   <label>Nom du commerce<input data-f="nom" maxlength="80" placeholder="Ex. Garage Boréal"></label>
-   <label>Métier<input data-f="metier" maxlength="60" list="cp-metiers" placeholder="Ex. Garage, salon, café"></label>
-   <datalist id="cp-metiers"><option value="Restaurant"><option value="Café"><option value="Boulangerie"><option value="Bar"><option value="Salon de coiffure"><option value="Esthétique"><option value="Barbier"><option value="Garage"><option value="Mécanique automobile"><option value="Boutique"><option value="Fleuriste"><option value="Librairie"><option value="Entrepreneur en construction"><option value="Rénovation"><option value="Plomberie"><option value="Électricien"><option value="Paysagement"><option value="Clinique"><option value="Physiothérapie"><option value="Comptable"><option value="Gîte"></datalist>
-   <div class="cp-2"><label>Ville<input data-f="ville" maxlength="60" value="Rimouski"></label><label>Téléphone<input data-f="telephone" maxlength="30" inputmode="tel" placeholder="418 555-0123"></label></div>
-   <label>Adresse (facultatif)<input data-f="adresse" maxlength="160" placeholder="Ex. 123, rue Saint-Germain Est"></label>
-   <label>Phrase d'accroche<input data-f="accroche" maxlength="170" placeholder="Ce que vous faites, en une phrase."></label>
-   <p class="cp-hint">Les textes de départ sont des exemples : remplacez-les par les vôtres.</p>
-  </fieldset>
-  <fieldset class="cp-step"><legend><span class="cp-n">2</span>Le style</legend>
-   <div class="cp-styles"><label class="cp-sty" style="--a:#1D3E8F;--b:#F2C230;--c:#E9EAEC"><input type="radio" name="theme" value="atelier"><span class="cp-sty-v" aria-hidden="true"><span class="cp-aa" style="font-family:'cp-atelier'">Aa</span><i></i><i></i></span><b>Atelier</b><small>Garages, mécanique, pneus</small></label><label class="cp-sty" style="--a:#5B2245;--b:#B9855A;--c:#F7F1F3"><input type="radio" name="theme" value="salon"><span class="cp-sty-v" aria-hidden="true"><span class="cp-aa" style="font-family:'cp-salon'">Aa</span><i></i><i></i></span><b>Salon</b><small>Coiffure, esthétique, soins</small></label><label class="cp-sty" style="--a:#1F4A3A;--b:#A88433;--c:#F3F4EE"><input type="radio" name="theme" value="bistro"><span class="cp-sty-v" aria-hidden="true"><span class="cp-aa" style="font-family:'cp-bistro'">Aa</span><i></i><i></i></span><b>Bistro</b><small>Restaurants, cafés, boulangeries</small></label><label class="cp-sty" style="--a:#28477F;--b:#9DB8A6;--c:#EEF0F2"><input type="radio" name="theme" value="boutique"><span class="cp-sty-v" aria-hidden="true"><span class="cp-aa" style="font-family:'cp-boutique'">Aa</span><i></i><i></i></span><b>Boutique</b><small>Commerces, artisans, cadeaux</small></label><label class="cp-sty" style="--a:#232B35;--b:#C63E0E;--c:#F1F2F3"><input type="radio" name="theme" value="chantier"><span class="cp-sty-v" aria-hidden="true"><span class="cp-aa" style="font-family:'cp-chantier'">Aa</span><i></i><i></i></span><b>Chantier</b><small>Construction, rénovation, RBQ</small></label><label class="cp-sty" style="--a:#0F5257;--b:#7FB2AE;--c:#FFFFFF"><input type="radio" name="theme" value="cabinet"><span class="cp-sty-v" aria-hidden="true"><span class="cp-aa" style="font-family:'cp-cabinet'">Aa</span><i></i><i></i></span><b>Cabinet</b><small>Cliniques, bureaux, services</small></label></div>
-  </fieldset>
-  <fieldset class="cp-step"><legend><span class="cp-n">3</span>Les modules</legend>
-   <p class="cp-group">Compris dans le forfait</p><div class="cp-mod cp-on" data-mod="services">
- <label class="cp-mod-h"><input type="checkbox" data-m="services" checked><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Services et prix</b><small>Votre liste, avec les prix si vous le voulez.</small></span><span class="cp-chip cp-chip-in">Compris</span></label>
- <div class="cp-mod-b"><div class="cp-rows" id="cp-svc"></div><button class="cp-add" type="button" data-add="svc">Ajouter une ligne</button></div>
-</div><div class="cp-mod cp-on" data-mod="horaire">
- <label class="cp-mod-h"><input type="checkbox" data-m="horaire" checked><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Horaire</b><small>Avec « Ouvert maintenant », à l'heure de Rimouski.</small></span><span class="cp-chip cp-chip-in">Compris</span></label>
- <div class="cp-mod-b"><div class="cp-hrs" id="cp-hrs"></div><button class="cp-add" type="button" data-copie-h>Copier lundi du mardi au vendredi</button></div>
-</div><div class="cp-mod cp-on" data-mod="galerie">
- <label class="cp-mod-h"><input type="checkbox" data-m="galerie" checked><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Galerie photos</b><small>Vos plus belles photos. Ici, des exemples.</small></span><span class="cp-chip cp-chip-in">Compris</span></label>
- 
-</div><div class="cp-mod" data-mod="apropos">
- <label class="cp-mod-h"><input type="checkbox" data-m="apropos"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>À propos</b><small>Quelques phrases sur vous et votre commerce.</small></span><span class="cp-chip cp-chip-in">Compris</span></label>
- <div class="cp-mod-b"><label class="sr" for="cp-apropos">À propos</label><textarea id="cp-apropos" data-f="apropos" rows="3" maxlength="1400" placeholder="Depuis quand, qui vous êtes, ce qui vous rend différent."></textarea></div>
-</div><div class="cp-mod" data-mod="faq">
- <label class="cp-mod-h"><input type="checkbox" data-m="faq"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Questions fréquentes</b><small>Les questions qu'on vous pose au comptoir.</small></span><span class="cp-chip cp-chip-in">Compris</span></label>
- <div class="cp-mod-b"><div class="cp-rows" id="cp-faq"></div><button class="cp-add" type="button" data-add="faq">Ajouter une question</button></div>
-</div><div class="cp-mod" data-mod="infos">
- <label class="cp-mod-h"><input type="checkbox" data-m="infos"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Infos pratiques</b><small>Stationnement, paiements, accessibilité : l'essentiel d'un coup d'œil.</small></span><span class="cp-chip cp-chip-in">Compris</span></label>
- <div class="cp-mod-b"><div class="cp-chks"><label class="cp-chk"><input type="checkbox" data-info="Stationnement gratuit">Stationnement gratuit</label><label class="cp-chk"><input type="checkbox" data-info="Débit et crédit acceptés">Débit et crédit acceptés</label><label class="cp-chk"><input type="checkbox" data-info="Paiement sans contact">Paiement sans contact</label><label class="cp-chk"><input type="checkbox" data-info="Accessible en fauteuil roulant">Accessible en fauteuil roulant</label><label class="cp-chk"><input type="checkbox" data-info="Wi-Fi gratuit">Wi-Fi gratuit</label><label class="cp-chk"><input type="checkbox" data-info="Terrasse">Terrasse</label><label class="cp-chk"><input type="checkbox" data-info="Pour emporter">Pour emporter</label><label class="cp-chk"><input type="checkbox" data-info="Livraison">Livraison</label><label class="cp-chk"><input type="checkbox" data-info="Réservation conseillée">Réservation conseillée</label><label class="cp-chk"><input type="checkbox" data-info="Service en anglais">Service en anglais</label></div><label class="sr" for="cp-info-p">Autre info</label><input id="cp-info-p" data-f="infoPerso" maxlength="60" placeholder="Autre, ex. Chiens bienvenus"></div>
-</div>
-   <p class="cp-group">Options</p><div class="cp-mod" data-mod="annonce">
- <label class="cp-mod-h"><input type="checkbox" data-m="annonce"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Bannière d'annonce</b><small>Fermeture, promo, nouveauté : en haut du site.</small></span><span class="cp-chip">+3 $</span></label>
- <div class="cp-mod-b"><label class="sr" for="cp-annonce">Texte de la bannière</label><input id="cp-annonce" data-f="annonce" maxlength="120" placeholder="Ex. Fermé le 24 décembre. Joyeuses Fêtes!"></div>
-</div><div class="cp-mod" data-mod="embauche">
- <label class="cp-mod-h"><input type="checkbox" data-m="embauche"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>On embauche</b><small>Une section pour recruter.</small></span><span class="cp-chip">+3 $</span></label>
- <div class="cp-mod-b"><label class="sr" for="cp-emb-p">Poste</label><input id="cp-emb-p" data-f="emb_poste" maxlength="80" placeholder="Le poste, ex. Commis, temps partiel"><label class="sr" for="cp-emb-t">Détails</label><textarea id="cp-emb-t" data-f="emb_texte" rows="2" maxlength="600" placeholder="Horaire, conditions, ce que vous cherchez."></textarea></div>
-</div><div class="cp-mod" data-mod="formRdv">
- <label class="cp-mod-h"><input type="checkbox" data-m="formRdv"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Demande de rendez-vous</b><small>Le client demande, vous confirmez.</small></span><span class="cp-chip">Forfait Rendez-vous</span></label>
- 
-</div><div class="cp-mod" data-mod="formSoumission">
- <label class="cp-mod-h"><input type="checkbox" data-m="formSoumission"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Demande de soumission</b><small>Type de travaux, adresse, description.</small></span><span class="cp-chip">Forfait Rendez-vous</span></label>
- 
-</div><div class="cp-mod" data-mod="formContact">
- <label class="cp-mod-h"><input type="checkbox" data-m="formContact"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Formulaire de contact</b><small>Un message qui arrive par courriel.</small></span><span class="cp-chip">+5 $</span></label>
- 
-</div><div class="cp-mod" data-mod="avis">
- <label class="cp-mod-h"><input type="checkbox" data-m="avis"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Avis clients</b><small>Vos clients donnent une note ; vous approuvez avant la publication.</small></span><span class="cp-chip">+5 $</span></label>
- 
-</div><div class="cp-mod" data-mod="reservation">
- <label class="cp-mod-h"><input type="checkbox" data-m="reservation"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Réservations en ligne</b><small>Le client choisit une heure libre dans votre agenda.</small></span><span class="cp-chip">+10 $</span></label>
- 
-</div><div class="cp-mod" data-mod="commande">
- <label class="cp-mod-h"><input type="checkbox" data-m="commande"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Commandes pour emporter</b><small>Un bouton Commander, relié à votre outil.</small></span><span class="cp-chip">+15 $</span></label>
- 
-</div><div class="cp-mod" data-mod="anglais">
- <label class="cp-mod-h"><input type="checkbox" data-m="anglais"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Version anglaise</b><small>On traduit et on entretient les deux langues.</small></span><span class="cp-chip">+50 %</span></label>
- 
-</div><div class="cp-mod" data-mod="sansMention">
- <label class="cp-mod-h"><input type="checkbox" data-m="sansMention"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Sans la mention Studio Atlas</b><small>Retire « Site par Studio Atlas » du bas de page.</small></span><span class="cp-chip">+5 $</span></label>
- 
-</div>
-   <p class="cp-group">On s'en occupe aussi</p><div class="cp-mod" data-mod="domaine">
- <label class="cp-mod-h"><input type="checkbox" data-m="domaine"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Domaine clé en main</b><small>On réserve et on gère votrecommerce.ca.</small></span><span class="cp-chip">+4 $</span></label>
- 
-</div><div class="cp-mod" data-mod="courrielNom">
- <label class="cp-mod-h"><input type="checkbox" data-m="courrielNom"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Courriel à votre nom</b><small>info@votrecommerce.ca, reçu dans votre boîte actuelle.</small></span><span class="cp-chip">+3 $</span></label>
- 
-</div><div class="cp-mod" data-mod="google">
- <label class="cp-mod-h"><input type="checkbox" data-m="google"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Fiche Google entretenue</b><small>Horaire, fériés, photos et une publication par mois.</small></span><span class="cp-chip">+15 $</span></label>
- 
-</div><div class="cp-mod" data-mod="rapport">
- <label class="cp-mod-h"><input type="checkbox" data-m="rapport"><span class="cp-tg" aria-hidden="true"></span><span class="cp-mod-t"><b>Rapport de visites</b><small>Combien de gens ont vu votre site, chaque mois.</small></span><span class="cp-chip">+5 $</span></label>
- 
-</div>
-  </fieldset>
-  <fieldset class="cp-step" id="cp-envoi"><legend><span class="cp-n">4</span>Envoyez-nous votre composition</legend>
-   <div class="cp-send">
-    <p class="cp-hint">On vous répond en un jour ouvrable avec votre aperçu, monté avec vos vraies informations. Vous ne payez rien avant d'avoir dit oui.</p>
-    <div class="cp-2"><label>Votre nom<input data-c="nom" maxlength="120" autocomplete="name"></label><label>Courriel<input data-c="courriel" type="email" maxlength="200" autocomplete="email"></label></div>
-    <label>Téléphone (facultatif)<input data-c="telephone" maxlength="40" inputmode="tel" autocomplete="tel"></label>
-    <label>Un mot pour nous (facultatif)<textarea data-c="message" rows="3" maxlength="2000" placeholder="Ex. On a déjà un domaine. On voudrait être en ligne avant le printemps."></textarea></label>
-    <label class="cp-hp" aria-hidden="true">Ne pas remplir<input data-c="site_web" tabindex="-1" autocomplete="off"></label>
-    <button class="btn btn-signal" type="submit">Envoyer ma composition</button>
-    <p class="cp-msg" role="status" aria-live="polite"></p>
-    <p class="cp-fine">Vos renseignements servent seulement à vous répondre. <a href="/confidentialite.html">Confidentialité</a></p>
-   </div>
-   <div class="cp-done" hidden><p class="cp-done-t">C'est envoyé. Merci!</p><p>On vous écrit d'ici un jour ouvrable avec votre aperçu, monté avec vos vraies informations. Vous ne payez rien avant d'avoir dit oui.</p></div>
-  </fieldset>
-  <p class="cp-reset"><button type="button" class="cp-linkbtn" data-reset>Recommencer à zéro</button></p>
- </form>
- <div class="cp-stage">
-  <div class="cp-stage-top">
-   <div class="cp-dev" role="group" aria-label="Taille de l'aperçu"><button type="button" data-dev="ordi" aria-pressed="true">Ordinateur</button><button type="button" data-dev="cell" aria-pressed="false">Cellulaire</button></div>
-   <span class="cp-url" aria-hidden="true">votrecommerce.ca</span><span class="cp-busy-ind" aria-hidden="true">Mise à jour</span>
+</head>
+<body class="cpb-app">
+<a class="skip" href="#cpb-lib">Aller à la bibliothèque de blocs</a>
+<header class="cpb-top">
+ <a class="cpb-logo" href="/" aria-label="Studio Atlas Rimouski, retour au site"><b><span class="cpb-long">Studio </span>Atlas</b><span>Composer</span></a>
+ <div class="cpb-tools" role="toolbar" aria-label="Outils">
+  <button type="button" class="cpb-tool" data-panneau="infos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V8l7-5 7 5v9h-5v-5H8v5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Votre commerce</span></button>
+  <button type="button" class="cpb-tool" data-panneau="style"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 0 0 14z" fill="currentColor"/></svg><span>Style</span></button>
+  <span class="cpb-sep" aria-hidden="true"></span>
+  <div class="cpb-dev" role="group" aria-label="Taille de l'aperçu">
+   <button type="button" data-dev="ordi" aria-pressed="true" title="Ordinateur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 17h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sr">Ordinateur</span></button>
+   <button type="button" data-dev="cell" aria-pressed="false" title="Cellulaire"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 15h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sr">Cellulaire</span></button>
   </div>
-  <div class="cp-frame"><iframe id="cp-view" title="Aperçu en direct de votre site" sandbox="allow-scripts"></iframe></div>
-  <p class="cp-note">Aperçu en direct. Les photos sont des exemples générés par IA : on les remplace par les vôtres. Rien n'est publié.</p>
+  <button type="button" class="cpb-ico" data-undo disabled title="Annuler (Ctrl+Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5L3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Annuler</span></button>
+  <button type="button" class="cpb-ico" data-redo disabled title="Rétablir (Ctrl+Maj+Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 5l4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Rétablir</span></button>
  </div>
-</section>
+ <button type="button" class="cpb-prix" aria-expanded="false" aria-controls="cpb-pop" title="Voir le détail du prix">
+  <span class="cpb-coin" aria-hidden="true">$</span><span class="cpb-prix-t"><b class="cpb-prix-n">30 $</b><small class="cpb-prix-p">par mois</small></span>
+ </button>
+ <button type="button" class="cpb-send" data-envoyer>Envoyer<span class="cpb-long"> mon site</span></button>
+</header>
 
-<div class="cp-bar" id="cp-bar" aria-live="polite">
- <div class="w cp-bar-in">
-  <p class="cp-total"><span class="cp-plan">Forfait Essentiel</span><b class="cp-prix">30 $</b><span class="cp-per">par mois</span></p>
-  <p class="cp-det"></p>
-  <label class="cp-an"><input type="checkbox" id="cp-annuel"> Payer à l'année</label>
-  <button type="button" class="btn btn-line cp-voir-btn" data-tab="voir">Voir mon site</button>
-  <a class="btn btn-signal" href="#cp-envoi" data-goto-envoi>Envoyer</a>
- </div>
+<div class="cpb-pop" id="cpb-pop" hidden>
+ <p class="cpb-pop-plan"></p>
+ <ul class="cpb-pop-l"></ul>
+ <p class="cpb-pop-c">Création : <b>0 $</b>. Vous concevez votre site vous-même : il n'y a pas de frais de création.</p>
+ <label class="cpb-an"><input type="checkbox" data-annuel> Payer à l'année (10 mois pour 12)</label>
+ <p class="cpb-pop-f">Prix avant taxes. Hébergement, sécurité, sauvegardes, Google et vos changements par texto compris.</p>
 </div>
-<script type="application/json" id="cp-lib">{"bistro": ["bistro/s-salle.jpg", "bistro/s-terrasse.jpg", "bistro/s-cuisine.jpg", "bistro/s-comptoir.jpg", "bistro/d-soupe.jpg", "bistro/d-tartare.jpg", "bistro/d-salade.jpg", "bistro/d-poisson.jpg", "bistro/d-burger.jpg", "bistro/d-risotto.jpg", "bistro/d-moules.jpg", "bistro/d-pouding.jpg", "bistro/d-tarte.jpg"], "salon": ["salon/hero.jpg", "salon/gal-1.jpg", "salon/gal-2.jpg", "salon/gal-3.jpg", "salon/gal-4.jpg", "salon/svc-1.jpg", "salon/svc-2.jpg", "salon/svc-3.jpg", "salon/svc-4.jpg", "salon/svc-5.jpg", "salon/svc-6.jpg"], "garage": ["garage/hero.jpg", "garage/gal-facade.jpg", "garage/gal-pneus.jpg", "garage/gal-accueil.jpg", "garage/svc-entretien.jpg", "garage/svc-pneus.jpg", "garage/svc-freins.jpg", "garage/svc-diagnostic.jpg"], "fjord": ["fjord/hero.jpg", "fjord/story.jpg", "fjord/p-maree.jpg", "fjord/p-feu.jpg", "fjord/p-brume.jpg", "fjord/p-tasse-fleuve.jpg", "fjord/p-tasse-sable.jpg", "fjord/p-bol-goemon.jpg", "fjord/p-vase-anse.jpg", "fjord/p-coffret.jpg"], "nordet": ["nordet/hero.jpg", "nordet/r1.jpg", "nordet/r2.jpg", "nordet/r3.jpg"]}</script>
 
+<main class="cpb" id="contenu">
+ <aside class="cpb-insp" id="cpb-insp" aria-label="Réglages" tabindex="-1"></aside>
+ <section class="cpb-canvas" aria-label="Votre site, en direct">
+  <div class="cpb-stage">
+   <iframe class="on" title="Votre site, en direct"></iframe>
+   <iframe title="Votre site, en direct (préparation)" aria-hidden="true" tabindex="-1"></iframe>
+   <div class="cpb-over" aria-hidden="false">
+    <div class="cpb-line" hidden><span>Déposer ici</span></div>
+    <div class="cpb-zone" hidden><span></span></div>
+    <div class="cpb-tb" role="toolbar" aria-label="Section choisie" hidden>
+     <span class="cpb-tb-n"></span>
+     <button type="button" class="cpb-tb-b cpb-grip" data-tb="glisser" title="Glisser pour déplacer"><svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></g></svg><span class="sr">Glisser pour déplacer</span></button>
+     <button type="button" class="cpb-tb-b" data-tb="haut" title="Monter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15V5M5.5 9.5L10 5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Monter</span></button>
+     <button type="button" class="cpb-tb-b" data-tb="bas" title="Descendre"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5.5 10.5L10 15l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Descendre</span></button>
+     <button type="button" class="cpb-tb-b cpb-tb-m" data-tb="modifier" title="Modifier"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8zM11.5 5.5l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Modifier</span></button>
+     <button type="button" class="cpb-tb-b cpb-tb-x" data-tb="retirer" title="Retirer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Retirer</span></button>
+    </div>
+   </div>
+   <div class="cpb-drop" aria-hidden="true"></div>
+   <div class="cpb-load" aria-hidden="true"><span></span></div>
+  </div>
+  <p class="cpb-note">Photos d'exemple générées par IA : vous nous enverrez les vôtres. Rien n'est publié avant votre accord.</p>
+ </section>
+ <aside class="cpb-lib" id="cpb-lib" aria-label="Bibliothèque de blocs" tabindex="-1">
+  <div class="cpb-lib-h"><h2>Bibliothèque</h2><p>Glissez un bloc dans votre page, ou cliquez dessus.</p></div>
+  <div class="cpb-cats" role="group" aria-label="Catégories de blocs"></div>
+  <div class="cpb-cards"></div>
+  <div class="cpb-lib-f"><b>Vous le concevez, on s'occupe du reste.</b><p>On le met en ligne avec vos photos, on l'héberge, on le garde à jour et on fait vos changements sur un simple texto. Aucuns frais de création.</p></div>
+ </aside>
 </main>
-<footer class="ft">
- <div class="w ft-top">
-  <div><p class="ft-big">Voyez votre site avant de payer quoi que ce soit.</p><a class="btn btn-signal" href="/contact.html#apercu">Recevoir mon aperçu gratuit</a></div>
-  <div><h4>Le site</h4><ul><li><a href="/exemples/">Exemples</a></li><li><a href="/composer.html">Composer mon site</a></li><li><a href="/forfaits.html">Prix</a></li><li><a href="/a-propos.html">Le studio</a></li><li><a href="/contact.html">Questions et contact</a></li><li><a href="/confidentialite.html">Confidentialité</a></li></ul></div>
-  <div><h4>Nous joindre</h4><ul><li>studioatlasrimouski@gmail.com</li><li><a href="https://www.facebook.com/profile.php?id=61593451400932">Facebook</a></li><li>Rimouski (Québec)</li></ul></div>
-  <div><h4>Déjà client</h4><ul><li>Changements : par texto</li><li><a href="/contact.html#apercu">Annuler mon abonnement</a></li></ul></div>
- </div>
- <div class="w ft-metiers"><p>Sites web pour <a href="/site-web-restaurant-rimouski.html">restaurants</a>, <a href="/site-web-salon-coiffure-rimouski.html">salons</a>, <a href="/site-web-garage-rimouski.html">garages</a>, <a href="/site-web-entrepreneur-construction-rimouski.html">entrepreneurs en construction</a> et <a href="/site-web-boutique-rimouski.html">boutiques</a> de Rimouski.</p></div>
- <div class="w"><div class="ft-line"></div></div>
- <div class="w ft-bot"><span>Studio Atlas Rimouski, studio web à Rimouski, Bas-Saint-Laurent.</span><span>Tous les prix sont avant taxes.</span></div>
-</footer>
 
+<div class="cpb-hint" hidden><p><b>Glissez un bloc dans votre page.</b> Ou cliquez dessus : il s'ajoute tout seul. Cliquez ensuite sur une section pour la modifier.</p><button type="button" data-hint-ok>J'ai compris</button></div>
+<div class="cpb-toast" role="status" aria-live="polite"></div>
+
+<dialog class="cpb-dlg" id="cpb-envoi" aria-labelledby="cpb-envoi-t">
+ <form method="dialog" class="cpb-dlg-x"><button aria-label="Fermer">×</button></form>
+ <div class="cpb-dlg-a">
+  <h2 id="cpb-envoi-t">Envoyez-nous votre site.</h2>
+  <p class="cpb-dlg-lead">Vous l'avez conçu : <b>aucuns frais de création</b>. On le met en ligne avec vos vraies photos, et on s'occupe de tout ensuite. Vous ne payez rien avant d'avoir dit oui.</p>
+  <div class="cpb-recap"></div>
+  <form class="cpb-form" novalidate>
+   <div class="cpb-2"><label>Votre nom<input data-c="nom" maxlength="120" autocomplete="name" required></label><label>Courriel<input data-c="courriel" type="email" maxlength="200" autocomplete="email" required></label></div>
+   <label>Téléphone (facultatif)<input data-c="telephone" maxlength="40" inputmode="tel" autocomplete="tel"></label>
+   <label>Un mot pour nous (facultatif)<textarea data-c="message" rows="3" maxlength="2000" placeholder="Ex. On a déjà un domaine. On aimerait être en ligne avant le printemps."></textarea></label>
+   <label class="cpb-hp" aria-hidden="true">Ne pas remplir<input data-c="site_web" tabindex="-1" autocomplete="off"></label>
+   <button class="cpb-go" type="submit">Envoyer mon site</button>
+   <p class="cpb-msg" role="status" aria-live="polite"></p>
+   <p class="cpb-fine">On vous répond en un jour ouvrable. Vos renseignements servent seulement à vous répondre. <a href="/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>
+  </form>
+ </div>
+ <div class="cpb-dlg-ok" hidden>
+  <div class="cpb-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h2>C'est envoyé. Merci!</h2>
+  <p>On vous écrit d'ici un jour ouvrable avec votre site, monté avec vos vraies photos. Vous ne payez rien avant d'avoir dit oui.</p>
+  <p class="cpb-dlg-acts"><a class="cpb-go" href="/">Retour au site</a> <button type="button" class="cpb-lien" data-fermer>Continuer à modifier</button></p>
+ </div>
+</dialog>
+
+<script type="application/json" id="cpb-photos">{"bistro": ["bistro/s-salle.jpg", "bistro/s-terrasse.jpg", "bistro/s-cuisine.jpg", "bistro/s-comptoir.jpg", "bistro/d-soupe.jpg", "bistro/d-tartare.jpg", "bistro/d-salade.jpg", "bistro/d-poisson.jpg", "bistro/d-burger.jpg", "bistro/d-risotto.jpg", "bistro/d-moules.jpg", "bistro/d-pouding.jpg", "bistro/d-tarte.jpg"], "salon": ["salon/hero.jpg", "salon/gal-1.jpg", "salon/gal-2.jpg", "salon/gal-3.jpg", "salon/gal-4.jpg", "salon/svc-1.jpg", "salon/svc-2.jpg", "salon/svc-3.jpg", "salon/svc-4.jpg", "salon/svc-5.jpg", "salon/svc-6.jpg"], "garage": ["garage/hero.jpg", "garage/gal-facade.jpg", "garage/gal-pneus.jpg", "garage/gal-accueil.jpg", "garage/svc-entretien.jpg", "garage/svc-pneus.jpg", "garage/svc-freins.jpg", "garage/svc-diagnostic.jpg"], "fjord": ["fjord/hero.jpg", "fjord/story.jpg", "fjord/p-maree.jpg", "fjord/p-feu.jpg", "fjord/p-brume.jpg", "fjord/p-tasse-fleuve.jpg", "fjord/p-tasse-sable.jpg", "fjord/p-bol-goemon.jpg", "fjord/p-vase-anse.jpg", "fjord/p-coffret.jpg"], "nordet": ["nordet/hero.jpg", "nordet/r1.jpg", "nordet/r2.jpg", "nordet/r3.jpg"]}</script>
+<script type="application/json" id="cpb-styles">[{"id": "atelier", "nom": "Atelier", "pour": "Garages, mécanique, pneus", "a": "#1D3E8F", "b": "#F2C230", "c": "#E9EAEC"}, {"id": "salon", "nom": "Salon", "pour": "Coiffure, esthétique, soins", "a": "#5B2245", "b": "#B9855A", "c": "#F7F1F3"}, {"id": "bistro", "nom": "Bistro", "pour": "Restaurants, cafés, boulangeries", "a": "#1F4A3A", "b": "#A88433", "c": "#F3F4EE"}, {"id": "boutique", "nom": "Boutique", "pour": "Commerces, artisans, cadeaux", "a": "#28477F", "b": "#9DB8A6", "c": "#EEF0F2"}, {"id": "chantier", "nom": "Chantier", "pour": "Construction, rénovation, RBQ", "a": "#232B35", "b": "#C63E0E", "c": "#F1F2F3"}, {"id": "cabinet", "nom": "Cabinet", "pour": "Cliniques, bureaux, services", "a": "#0F5257", "b": "#7FB2AE", "c": "#FFFFFF"}]</script>
 <script src="/stats.js" defer></script>
-<script src="/atlas.js" defer></script><script src="/composer.js" defer></script>
+<script src="/composer.js" defer></script>
 </body>
 </html>

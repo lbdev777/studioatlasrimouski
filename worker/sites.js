@@ -93,6 +93,7 @@ export function lireData(row) {
   d.faq = Array.isArray(d.faq) ? d.faq.filter((x) => x && x.q) : [];
   d.embauche = d.embauche && typeof d.embauche === "object" && d.embauche.poste ? d.embauche : null;
   d.infos = Array.isArray(d.infos) ? d.infos.filter(Boolean) : [];
+  d.promo = d.promo && typeof d.promo === "object" ? d.promo : null;
   return d;
 }
 
@@ -102,7 +103,7 @@ export function nettoyerComposition(c) {
   const s = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
   const nom = s(c.nom, 80) || "Votre commerce";
   const theme = THEMES[c.theme] ? c.theme : themePour(c.metier);
-  const d = { metier: s(c.metier, 60), ville: s(c.ville, 60) || "Rimouski", accroche: s(c.accroche, 170), apropos: s(c.apropos, 1400),
+  const d = { metier: s(c.metier, 60), ville: s(c.ville, 60) || "Rimouski", accroche: s(c.accroche, 170), apropos: s(c.apropos, 1400), aproposTitre: s(c.aproposTitre, 60),
     telephone: s(c.telephone, 30), courriel: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s(c.courriel, 120)) ? s(c.courriel, 120) : "", adresse: s(c.adresse, 160), codepostal: s(c.codepostal, 10).toUpperCase(),
     facebook: okUrl(c.facebook) ? s(c.facebook, 300) : "", instagram: okUrl(c.instagram) ? s(c.instagram, 300) : "", rbq: s(c.rbq, 24),
     horaireNote: s(c.horaireNote, 160), servicesNote: s(c.servicesNote, 200), mention: c.mention !== false };
@@ -119,10 +120,16 @@ export function nettoyerComposition(c) {
   d.commande = !!c.commande; d.commandeUrl = okUrl(c.commandeUrl) ? s(c.commandeUrl, 300) : "";
   d.anglais = !!c.anglais;
   d.avis = !!c.avis;
+  d.ordre = (Array.isArray(c.ordre) ? c.ordre : []).map(String).filter((k, i, a) => ORDRE_DEFAUT.includes(k) && a.indexOf(k) === i);
+  d.promo = c.promo && (s(c.promo.titre, 90) || s(c.promo.texte, 400)) ? { titre: s(c.promo.titre, 90), texte: s(c.promo.texte, 400), fin: /^\d{4}-\d{2}-\d{2}$/.test(String(c.promo.fin || "")) ? String(c.promo.fin) : "" } : null;
+  d.concu = !!c.concu;
   d.infos = (Array.isArray(c.infos) ? c.infos : []).map((x) => s(x, 60)).filter(Boolean).slice(0, 10);
   if (!c.apropos) delete d.apropos;
   return { nom, theme, data: d };
 }
+
+const NOMS_BLOCS = { apropos: "À propos", services: "Services", rdv: "Rendez-vous", soumission: "Soumission", galerie: "Galerie", promo: "Offre spéciale", avis: "Avis", embauche: "On embauche", faq: "Questions fréquentes", coordonnees: "Horaire et coordonnées", contact: "Contact" };
+export const ORDRE_DEFAUT = ["apropos", "services", "rdv", "soumission", "galerie", "promo", "avis", "embauche", "faq", "coordonnees", "contact"];
 
 // ---------- rendu d'un site ----------
 // mode : « apercu » (lien privé envoyé au commerce), « composer » (outil public Composer mon site, rien n'est enregistré)
@@ -159,30 +166,32 @@ export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
   const boutons = (cls = "") => `${tel ? `<a class="btn${cls}${resa || cmd ? " ghost" : ""}" href="${tel}">Appeler</a>` : ""}${iti ? `<a class="btn ghost${cls}" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire</a>` : ""}`;
   const actsHero = `${resa}${cmd}${boutons()}`;
 
-  const annonce = d.annonce ? `<div class="annonce" role="note"><div class="w">${esc(d.annonce)}</div></div>` : "";
+  const annonce = d.annonce ? `<div class="annonce" role="note" data-bloc="annonce"><div class="w">${esc(d.annonce)}</div></div>` : "";
 
-  const services = d.services.length ? `<section class="sec svc" id="services" aria-labelledby="h-svc"><div class="w">
+  const services = d.services.length ? `<section class="sec svc" id="services" data-bloc="services" aria-labelledby="h-svc"><div class="w">
 <h2 id="h-svc">${bistro ? "Au menu" : "Nos services"}</h2>
 <ul class="svc-list">${d.services.map((s) => `<li><b>${esc(s.n)}</b>${s.p ? `<i>${esc(s.p)}</i>` : ""}${s.d ? `<span>${esc(s.d)}</span>` : ""}</li>`).join("")}</ul>
 ${d.servicesNote ? `<p class="note">${esc(d.servicesNote)}</p>` : ""}</div></section>` : "";
 
-  const about = d.apropos ? `<section class="sec about" aria-labelledby="h-about"><div class="w"><h2 id="h-about">${esc(d.aproposTitre || "À propos")}</h2>${d.apropos.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}</div></section>` : "";
+  const about = d.apropos ? `<section class="sec about" id="apropos" data-bloc="apropos" aria-labelledby="h-about"><div class="w"><h2 id="h-about">${esc(d.aproposTitre || "À propos")}</h2>${d.apropos.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}</div></section>` : "";
 
-  const galerie = gal.length ? `<section class="sec gal" id="photos" aria-labelledby="h-gal"><div class="w"><h2 id="h-gal">En photos</h2>
-<div class="gal-grid n${gal.length}${gal.length % 2 ? " impair" : ""}">${gal.map((k) => `<figure><img src="${img(k, 960)}" srcset="${srcset(k)}" sizes="(max-width:760px) 50vw, 33vw" alt="" loading="lazy" decoding="async"></figure>`).join("")}</div></div></section>` : "";
+  const galerie = gal.length ? `<section class="sec gal" id="photos" data-bloc="galerie" aria-labelledby="h-gal"><div class="w"><h2 id="h-gal">En photos</h2>
+<div class="gal-grid n${gal.length}${gal.length % 2 ? " impair" : ""}">${gal.map((k) => `<figure><img src="${img(k, 960)}" srcset="${srcset(k)}" sizes="(max-width:760px) 50vw, 33vw" alt="" loading="lazy" decoding="async"></figure>`).join("")}</div></div></section>`
+    : composer && Array.isArray(d.ordre) && d.ordre.includes("galerie") ? `<section class="sec gal" id="photos" data-bloc="galerie" aria-labelledby="h-gal"><div class="w"><h2 id="h-gal">En photos</h2>
+<div class="gal-grid n6">${'<figure class="gal-vide"><span>Votre photo</span></figure>'.repeat(6)}</div></div></section>` : "";
 
-  const emb = d.embauche && d.embauche.poste ? `<section class="sec emb" id="emploi" aria-labelledby="h-emb"><div class="w"><div class="emb-box">
+  const emb = d.embauche && d.embauche.poste ? `<section class="sec emb" id="emploi" data-bloc="embauche" aria-labelledby="h-emb"><div class="w"><div class="emb-box">
 <h2 id="h-emb">On embauche</h2><p class="emb-poste">${esc(d.embauche.poste)}</p>${d.embauche.texte ? `<p>${esc(d.embauche.texte).replace(/\n/g, "<br>")}</p>` : ""}
 <p class="emb-how">${d.telephone ? `Pour postuler, appelez-nous au <a href="${tel}">${esc(d.telephone)}</a>${d.courriel ? ` ou écrivez à ${esc(d.courriel)}` : ""}.` : d.courriel ? `Pour postuler, écrivez à ${esc(d.courriel)}.` : "Pour postuler, passez nous voir."}</p></div></div></section>` : "";
 
-  const faq = d.faq && d.faq.length ? `<section class="sec faq" id="faq" aria-labelledby="h-faq"><div class="w"><h2 id="h-faq">Questions fréquentes</h2>
+  const faq = d.faq && d.faq.length ? `<section class="sec faq" id="faq" data-bloc="faq" aria-labelledby="h-faq"><div class="w"><h2 id="h-faq">Questions fréquentes</h2>
 <div class="faq-l">${d.faq.map((x) => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("")}</div></div></section>` : "";
 
   // Formulaires (rendez-vous, soumission, contact). En ligne : envoyés à /api/site-demande. Ailleurs : ils ne partent pas.
   const champ = (lab, html) => `<label>${lab}${html}</label>`;
   const optsServices = d.services.length ? `<option value="">Choisir</option>${d.services.slice(0, 30).map((s) => `<option>${esc(s.n)}</option>`).join("")}<option>Autre</option>` : "";
   const piege = `<label class="hp" aria-hidden="true">Ne pas remplir<input name="site_web" tabindex="-1" autocomplete="off"></label>`;
-  const formBloc = (id, type, titre, texte, champs, bouton) => `<section class="sec frm-sec" id="${id}" aria-labelledby="h-${id}"><div class="w frm-grid">
+  const formBloc = (id, type, titre, texte, champs, bouton) => `<section class="sec frm-sec" id="${id}" data-bloc="${type}" aria-labelledby="h-${id}"><div class="w frm-grid">
 <div><h2 id="h-${id}">${titre}</h2><p class="frm-lead">${texte}</p></div>
 <form class="frm" method="post" action="/api/site-demande" data-frm="${type}"><input type="hidden" name="type" value="${type}">${champs}${piege}
 <button class="btn" type="submit">${bouton}</button><p class="frm-note" role="status">Vos renseignements servent seulement à répondre à votre demande.</p></form></div></section>`;
@@ -196,13 +205,20 @@ ${d.servicesNote ? `<p class="note">${esc(d.servicesNote)}</p>` : ""}</div></sec
   const formContact = d.formContact ? formBloc("ecrire", "contact", "Nous écrire", "Une question? Écrivez-nous, on vous répond rapidement.",
     `<div class="frm-2">${fNom}${fCourriel(true)}</div>${champ("Message", `<textarea name="message" rows="4" maxlength="3000" required></textarea>`)}`, "Envoyer") : "";
 
+  // Offre spéciale : masquée automatiquement après sa date de fin, sur un site en ligne.
+  const auj = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const dateLongue = (iso) => { try { const dt = new Date(iso + "T12:00:00Z"); return new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", day: "numeric", month: "long", ...(iso.slice(0, 4) !== auj.slice(0, 4) ? { year: "numeric" } : {}) }).format(dt); } catch { return iso; } };
+  const promoFin = d.promo && /^\d{4}-\d{2}-\d{2}$/.test(d.promo.fin || "") ? d.promo.fin : "";
+  const promo = d.promo && (d.promo.titre || d.promo.texte) && !(enligne && promoFin && promoFin < auj) ? `<section class="sec promo" id="offre" data-bloc="promo" aria-labelledby="h-promo"><div class="w"><div class="promo-box">
+<h2 id="h-promo">${esc(d.promo.titre || "Offre spéciale")}</h2>${d.promo.texte ? `<p>${esc(d.promo.texte).replace(/\n/g, "<br>")}</p>` : ""}${promoFin ? `<p class="promo-fin">Jusqu'au ${esc(dateLongue(promoFin))}.</p>` : ""}</div></div></section>` : "";
+
   const infos = d.infos.length ? `<div class="infos"><h3>Bon à savoir</h3><ul>${d.infos.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
   // Avis clients : seulement de vrais avis, publiés après vérification. Jamais d'avis d'exemple.
   const avisL = Array.isArray(row.avis) ? row.avis : [];
   const moy = avisL.length ? avisL.reduce((a, x) => a + (+x.note || 0), 0) / avisL.length : 0;
   const etoiles = (n) => "★★★★★".slice(0, Math.round(n)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n));
   const moisAn = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, month: "long", year: "numeric" }).format(new Date(ts));
-  const avisSec = d.avis ? `<section class="sec avis" id="avis" aria-labelledby="h-avis"><div class="w frm-grid">
+  const avisSec = d.avis ? `<section class="sec avis" id="avis" data-bloc="avis" aria-labelledby="h-avis"><div class="w frm-grid">
 <div><h2 id="h-avis">Avis de nos clients</h2>
 ${avisL.length ? `<p class="avis-moy"><span class="etoiles" aria-hidden="true">${etoiles(moy)}</span> ${String(Math.round(moy * 10) / 10).replace(".", ",")} sur 5, ${avisL.length} avis</p>
 <ul class="avis-l">${avisL.slice(0, 12).map((a) => `<li><p class="avis-n"><span class="etoiles" role="img" aria-label="${+a.note} sur 5">${etoiles(+a.note)}</span> <b>${esc(a.nom)}</b> <span class="avis-d">${esc(moisAn(a.ts))}</span></p>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}</li>`).join("")}</ul>` : `<p class="frm-lead">Aucun avis pour l'instant. Soyez le premier à donner le vôtre.</p>`}</div>
@@ -232,6 +248,12 @@ ${d.rbq ? `<p class="rbq">Licence RBQ ${esc(d.rbq)}</p>` : ""}${!horaire ? infos
 ${iti ? `<p><a class="btn ghost" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire dans Google Maps</a></p>` : ""}
 ${carte}</div>`;
 
+  // Ordre des sections : celui choisi dans Composer (glisser-déposer), sinon l'ordre par défaut.
+  const BLOCS = { apropos: about, services, rdv: formRdv, soumission: formSoum, galerie, promo, avis: avisSec, embauche: emb, faq,
+    coordonnees: `<section class="sec info" data-bloc="coordonnees" aria-label="Horaire et coordonnées"><div class="w">${horaire}${joindre}</div></section>`, contact: formContact };
+  const vus = new Set();
+  const corps = [...(Array.isArray(d.ordre) ? d.ordre : []), ...ORDRE_DEFAUT].filter((k) => BLOCS[k] !== undefined && !vus.has(k) && vus.add(k)).map((k) => BLOCS[k]).join("\n");
+
   const lienSlug = encodeURIComponent(row.slug || "");
   const bandeau = apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
   const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre cette semaine.</h2>
@@ -257,7 +279,8 @@ ${carte}</div>`;
     ? `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note'),b=f.querySelector('button');b.disabled=true;n.textContent='Envoi…';var o={};new FormData(f).forEach(function(v,k){o[k]=v});o.duree=Date.now()-T0;fetch(f.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.reset();n.textContent=f.dataset.frm==='avis'?'Merci! Votre avis sera publié après vérification.':'Merci! Votre demande est envoyée. On vous répond rapidement.';n.className='frm-note ok';}else{n.textContent=j.error||'L\\'envoi n\\'a pas fonctionné. Appelez-nous.';}b.disabled=false;}).catch(function(){n.textContent='L\\'envoi n\\'a pas fonctionné. Appelez-nous.';b.disabled=false;});});});`
     : `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note');n.textContent=f.dataset.frm==='avis'?'Ceci est un aperçu : les avis ne s\\'envoient pas encore. Une fois le site en ligne, chaque avis est vérifié avant d\\'être publié.':'Ceci est un aperçu : le formulaire ne s\\'envoie pas encore. Une fois le site en ligne, chaque demande arrive par courriel.';n.className='frm-note ok';});});`) : "";
   // Composer : la page parente garde la position de défilement entre deux rendus.
-  const composerJs = composer ? `addEventListener('message',function(e){var m=e.data||{};if(typeof m.y==='number')scrollTo(0,m.y);if(m.voir){var el=document.getElementById(m.voir);if(el)el.scrollIntoView({block:'start'});}});var sy=0;addEventListener('scroll',function(){clearTimeout(sy);sy=setTimeout(function(){parent.postMessage({atlasY:scrollY},'*')},120)},{passive:true});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&!/^#/.test(a.getAttribute('href')||''))e.preventDefault();});parent.postMessage({atlasPret:1},'*');` : "";
+  // Composer : la page parente reçoit la position de chaque section (glisser-déposer, barre d'outils) et la sélection.
+  const composerJs = composer ? `document.documentElement.style.scrollBehavior='auto';var B=[].slice.call(document.querySelectorAll('[data-bloc]')),J=0;function geo(){parent.postMessage({atlasGeo:1,j:J,y:scrollY,h:document.documentElement.scrollHeight,vh:innerHeight,b:B.map(function(el){var r=el.getBoundingClientRect();return{id:el.getAttribute('data-bloc'),t:r.top+scrollY,h:r.height};})},'*');}var rq=0;function q(){if(!rq)rq=requestAnimationFrame(function(){rq=0;geo();});}addEventListener('scroll',q,{passive:true});addEventListener('resize',q);addEventListener('load',q);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(q);[].forEach.call(document.images,function(im){if(!im.complete)im.addEventListener('load',q);});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&!/^#/.test(a.getAttribute('href')||''))e.preventDefault();var b=e.target.closest&&e.target.closest('[data-bloc]');parent.postMessage({atlasSelect:b?b.getAttribute('data-bloc'):null},'*');});document.addEventListener('keydown',function(e){if(e.key==='Escape')parent.postMessage({atlasSelect:null},'*');else if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();parent.postMessage({atlasKey:e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo'},'*');}});function sel(id){B.forEach(function(el){el.classList.toggle('cp-sel',el.getAttribute('data-bloc')===id);});}addEventListener('message',function(e){var m=e.data||{};if(m.jeton)J=m.jeton;if(typeof m.y==='number')scrollTo(0,m.y);if(m.voir){var el=document.querySelector('[data-bloc="'+m.voir+'"]'),hd=document.querySelector('.hd');if(el)scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-(hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0)-8));}if(m.scrollBy)scrollBy(0,m.scrollBy);if('sel' in m)sel(m.sel);if(m.flash){var f=document.querySelector('[data-bloc="'+m.flash+'"]');if(f){f.classList.remove('cp-flash');void f.offsetWidth;f.classList.add('cp-flash');}}q();});geo();parent.postMessage({atlasPret:1},'*');` : "";
 
   const navLiens = [
     d.services.length ? `<a href="#services">${bistro ? "Menu" : "Services"}</a>` : "",
@@ -276,20 +299,19 @@ ${enligne ? (row.domaine ? `<link rel="canonical" href="https://${esc(row.domain
 <meta name="theme-color" content="${/--hd-bg:([^;]+)/.exec(t.vars)[1]}">
 <link rel="preload" href="/exemples/fonts/${t.titre}.woff" as="font" type="font/woff" crossorigin>
 <style>${fonts}:root{${t.vars}}${CSS}${THEME_CSS[row.theme] || ""}</style>${jsonld}</head>
-<body class="t-${esc(row.theme)}">${bandeau}${annonce}
+<body class="t-${esc(row.theme)}${composer ? " mode-composer" : ""}">${bandeau}${annonce}
 <header class="hd"><div class="w"><a class="logo" href="#haut" aria-label="${esc(nom)}, haut de la page">${logo}</a>
 <nav aria-label="Sections">${navLiens}</nav>
 ${tel ? `<a class="btn sm" href="${tel}">Appeler</a>` : ""}</div></header>
 ${row.theme === "chantier" && d.rbq ? `<div class="rbq-bar"><div class="w">Licence RBQ ${esc(d.rbq)}${d.telephone ? ` <a href="${tel}">${esc(d.telephone)}</a>` : ""}</div></div>` : ""}
 <main id="haut">
-<section class="hero${hero ? "" : " sans-photo"}"><div class="w">
+<section class="hero${hero ? "" : " sans-photo"}" data-bloc="hero"><div class="w">
 <div class="hero-txt"><h1>${esc(nom)}</h1>${sousTitre ? `<p class="sous">${esc(sousTitre)}</p>` : ""}${d.accroche ? `<p class="lead">${esc(d.accroche)}</p>` : ""}
 <p class="etat" data-etat hidden><i></i><span></span></p><div class="acts">${actsHero}</div></div>
 ${hero ? `<figure class="hero-img"><img src="${img(hero, 960)}" srcset="${srcset(hero)}" sizes="(max-width:860px) 100vw, 50vw" alt="" fetchpriority="high"></figure>` : ""}
 </div></section>
-${about}${services}${formRdv}${formSoum}${galerie}${avisSec}${emb}${faq}
-<section class="sec info" aria-label="Horaire et coordonnées"><div class="w">${horaire}${joindre}</div></section>
-${formContact}${finApercu}</main>
+${corps}
+${finApercu}</main>
 <footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}</p></div></footer>
 ${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
 <script>(function(){var T0=Date.now();var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -337,7 +359,7 @@ a{color:inherit}p{margin:0}
 .svc-list span{flex-basis:100%;color:var(--muted);font-size:16px;line-height:1.45}
 @media(max-width:760px){.svc-list{grid-template-columns:1fr}}
 .note{margin-top:20px;color:var(--muted)}
-.gal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.gal-grid figure{margin:0;aspect-ratio:4/3;overflow:hidden;border-radius:var(--img-r);background:var(--line)}
+.gal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.gal-grid .gal-vide{display:grid;place-items:center;background:transparent;border:2px dashed currentColor;opacity:.35;font-size:15px}.gal-grid figure{margin:0;aspect-ratio:4/3;overflow:hidden;border-radius:var(--img-r);background:var(--line)}
 .gal-grid.n1{grid-template-columns:1fr}.gal-grid.n1 figure{aspect-ratio:21/9}.gal-grid.n2,.gal-grid.n4{grid-template-columns:1fr 1fr}
 @media(max-width:760px){.gal-grid{grid-template-columns:1fr 1fr;gap:8px}.gal-grid.impair figure:first-child{grid-column:1/-1;aspect-ratio:16/10}}
 .info .w{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,88px);align-items:start}@media(max-width:860px){.info .w{grid-template-columns:1fr}}
@@ -380,6 +402,14 @@ footer{padding:44px 0 48px;border-top:1px solid var(--line);font-size:15px;color
 .stars-r label{display:block!important;font-size:32px;line-height:1;color:#C9CDD2;cursor:pointer;padding:2px}
 .stars-r input:checked~label,.stars-r label:hover,.stars-r label:hover~label{color:#D99A00}
 .stars-r input:focus-visible+label{outline:2px solid var(--acc2);outline-offset:2px}
+.promo-box{background:var(--acc);color:var(--acc-ink);border-radius:var(--img-r);padding:clamp(28px,5vw,56px);max-width:900px}
+.promo-box h2{margin-bottom:14px}.promo-box p{font-size:clamp(18px,2vw,21px);max-width:36em}.promo-box p+p{margin-top:12px}.promo-fin{font-weight:700;opacity:.85}
+.t-atelier .promo-box{background:var(--acc2);color:#fff}.t-atelier .promo-box h2{color:#fff}
+.mode-composer [data-bloc]{cursor:pointer;transition:outline-color .15s}
+.mode-composer [data-bloc]:hover{outline:2px dashed rgba(18,58,107,.55);outline-offset:-4px}
+.mode-composer [data-bloc].cp-sel{outline:3px solid #123A6B;outline-offset:-3px}
+.cp-flash{animation:cpf 1.4s ease-out}@keyframes cpf{0%{box-shadow:inset 0 0 0 9999px rgba(169,217,236,.55)}100%{box-shadow:inset 0 0 0 9999px rgba(169,217,236,0)}}
+@media(prefers-reduced-motion:reduce){.cp-flash{animation:none}}
 .map-vide{display:grid;place-items:center;color:var(--muted);font-size:15px;padding:20px;text-align:center}
 .fin{background:#0B1B33;color:#E8F2F8;padding:clamp(52px,8vw,96px) 0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .fin h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;color:#fff;letter-spacing:-.02em;max-width:18em}
@@ -575,6 +605,14 @@ async function supprimerPhoto(env, k) {
   await Promise.all([k, "opt/480/" + k, "opt/960/" + k, "opt/1600/" + k].map((x) => env.IMAGES.delete(x).catch(() => {})));
 }
 
+// « Services, Galerie, Horaire » (noms ou identifiants, accents facultatifs) → ["services", "galerie", "coordonnees"]
+function lireOrdre(txt) {
+  const norm = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  const table = { horaire: "coordonnees", coordonnees: "coordonnees", photos: "galerie", offre: "promo", "offre speciale": "promo", emploi: "embauche", "on embauche": "embauche", "rendez vous": "rdv", questions: "faq", "a propos": "apropos" };
+  for (const [k, n] of Object.entries(NOMS_BLOCS)) { table[norm(n)] = k; table[k] = k; }
+  return String(txt || "").split(/[,;\n]/).map((x) => table[norm(x)]).filter((k, i, a) => k && a.indexOf(k) === i);
+}
+
 function lireFormulaire(fd, ancien = {}) {
   const g = (k, n) => String(fd.get(k) || "").trim().slice(0, n);
   const d = { ...ancien };
@@ -595,6 +633,8 @@ function lireFormulaire(fd, ancien = {}) {
   d.reservationUrl = okUrl(g("reservation_url", 300)) ? g("reservation_url", 300) : ""; d.reservation = !!d.reservationUrl;
   d.commandeUrl = okUrl(g("commande_url", 300)) ? g("commande_url", 300) : ""; d.commande = !!d.commandeUrl;
   d.avis = !!fd.get("avis");
+  d.ordre = lireOrdre(g("ordre", 300));
+  d.promo = g("promo_titre", 90) || g("promo_texte", 400) ? { titre: g("promo_titre", 90), texte: g("promo_texte", 400), fin: /^\d{4}-\d{2}-\d{2}$/.test(g("promo_fin", 10)) ? g("promo_fin", 10) : "" } : null;
   d.infos = g("infos", 800).split(/\r?\n/).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 10);
   d.faq = g("faq", 6000).split(/\r?\n/).map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0] && x[1]).slice(0, 8).map(([q, ...a]) => ({ q: q.slice(0, 160), a: a.join(" | ").slice(0, 600) }));
   d.etape = ETAPES.some(([k]) => k === fd.get("etape")) ? String(fd.get("etape")) : "envoyer";
@@ -680,7 +720,12 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label style="margin-top:10px">Bon à savoir, une info par ligne (stationnement, paiements, accessibilité…)<textarea name="infos" rows="3" maxlength="800" placeholder="Stationnement gratuit&#10;Débit et crédit acceptés">${esc((d.infos || []).join("\n"))}</textarea></label>
 <div class="fgrid" style="margin-top:10px"><label>Lien de réservation en ligne (https://…)<input name="reservation_url" maxlength="300" value="${v("reservationUrl")}" inputmode="url"></label>
 <label>Lien de commande en ligne (https://…)<input name="commande_url" maxlength="300" value="${v("commandeUrl")}" inputmode="url"></label></div>
+<div class="fgrid" style="margin-top:10px"><label>Offre spéciale : titre (vide = aucune)<input name="promo_titre" maxlength="90" value="${esc(d.promo?.titre || "")}" placeholder="Ex. 2 pour 1 sur les cafés, le lundi"></label>
+<label>Offre spéciale : détails<input name="promo_texte" maxlength="400" value="${esc(d.promo?.texte || "")}"></label>
+<label>Offre spéciale : jusqu'au (masquée ensuite)<input type="date" name="promo_fin" value="${esc(d.promo?.fin || "")}"></label></div>
 <label style="margin-top:10px">Questions fréquentes, une par ligne : question | réponse<textarea name="faq" rows="4" maxlength="6000" placeholder="Faut-il prendre rendez-vous? | Non, on vous prend avec ou sans rendez-vous.">${esc((d.faq || []).map((x) => x.q + " | " + x.a).join("\n"))}</textarea></label>
+<label style="margin-top:10px">Ordre des sections, séparées par des virgules (vide = ordre habituel)<input name="ordre" maxlength="300" value="${esc((Array.isArray(d.ordre) ? d.ordre : []).map((k) => NOMS_BLOCS[k] || k).join(", "))}" placeholder="Services, Galerie, Offre spéciale, Horaire et coordonnées"></label>
+<p class="muted" style="font-size:13px;margin:4px 0 12px">Noms possibles : ${Object.values(NOMS_BLOCS).join(", ")}. Une section sans contenu n'apparaît pas ; une section absente de la liste se place après les autres.</p>
 <p class="muted" style="font-size:13px;margin:0">Les demandes envoyées par les formulaires d'un site en ligne arrivent par courriel à Studio Atlas et dans la fiche du site, plus bas.</p></section>
 <section class="card"><h2>Suivi et publication</h2><div class="fgrid">
 <label>Étape de vente<select name="etape">${ETAPES.map(([k, l]) => `<option value="${k}"${(d.etape || "envoyer") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -820,7 +865,8 @@ export async function sitesAdmin(request, env, p, ui) {
       data.etape = "envoyer";
       const geo = await geocoder(data);
       if (geo) Object.assign(data, geo);
-      const notes = `Composition envoyée par ${msg.nom} (${msg.courriel}${msg.telephone ? ", " + msg.telephone : ""}) le ${new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "long" }).format(new Date(msg.ts))}.${c.prix ? ` Forfait ${c.prix.plan}, ${c.prix.mois} $ par mois.` : ""}`;
+      const px = prixComposition({ ...c, ...data, theme, domaine: !!c.domaine, courrielNom: !!c.courrielNom, google: !!c.google, rapport: !!c.rapport });
+      const notes = `Composition envoyée par ${msg.nom} (${msg.courriel}${msg.telephone ? ", " + msg.telephone : ""}) le ${new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "long" }).format(new Date(msg.ts))}. Forfait ${px.plan}, ${px.mois} $ par mois${data.concu ? ", création 0 $ (conçu par le client dans Composer)" : ""}.${px.lignes.length ? " Options : " + px.lignes.map((l) => l[0]).join(", ") + "." : ""}`;
       const r = await DB.prepare("INSERT INTO sites (slug, nom, theme, statut, domaine, data, notes, cree, modifie) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id")
         .bind(slugifier(nom), nom, theme, "apercu", null, JSON.stringify(data), notes, now, now).first();
       await DB.prepare("UPDATE messages SET traite = 1 WHERE id = ?").bind(msg.id).run();
@@ -925,16 +971,17 @@ export function prixComposition(c) {
   const nbForms = (c.formRdv ? 1 : 0) + (c.formSoumission ? 1 : 0) + (c.formContact ? 1 : 0);
   const plan = c.formRdv || c.formSoumission ? "Rendez-vous" : "Essentiel";
   let [mois, creation] = PLANS_PRIX[plan];
+  if (c.concu) creation = 0; // conçu par le client dans Composer : pas de frais de création
   let unique = 0;
   const add = (lab, m, u = 0) => { lignes.push([lab, m, u]); mois += m; unique += u; };
-  if (plan === "Essentiel" && c.formContact) add("Formulaire de contact", 5, 29);
-  if (plan === "Rendez-vous" && nbForms > 2) add("Formulaire supplémentaire", 3, 29);
+  if (plan === "Essentiel" && c.formContact) add("Formulaire de contact", 5, c.concu ? 0 : 29);
+  if (plan === "Rendez-vous" && nbForms > 2) add("Formulaire supplémentaire", 3, c.concu ? 0 : 29);
   if (c.annonce) add("Bannière d'annonce", 3);
   if (c.embauche && c.embauche.poste) add("Section « On embauche »", 3);
   if (c.avis) add("Avis clients", 5);
   if (c.reservation) add("Réservations en ligne", 10, 49);
   if (c.commande) add("Commandes pour emporter", 15, 99);
-  if (c.anglais) { const m = PLANS_PRIX[plan][0] / 2; lignes.push(["Version anglaise", m, PLANS_PRIX[plan][1] / 2]); mois += m; creation += PLANS_PRIX[plan][1] / 2; }
+  if (c.anglais) { const m = PLANS_PRIX[plan][0] / 2; lignes.push(["Version anglaise", m, c.concu ? 0 : PLANS_PRIX[plan][1] / 2]); mois += m; if (!c.concu) creation += PLANS_PRIX[plan][1] / 2; }
   if (c.mention === false) add("Sans la mention Studio Atlas", 5);
   if (c.domaine) add("Domaine clé en main", 4);
   if (c.courrielNom) add("Courriel à votre nom", 3);
@@ -968,7 +1015,8 @@ function resumeComposition(nom, data, c, prix) {
     `Commerce : ${nom}${data.metier ? " (" + data.metier + ")" : ""}, ${data.ville}`,
     `Style : ${THEMES[c.theme] ? THEMES[c.theme].nom : "?"}`,
     `Forfait : ${prix.plan}, ${prix.mois} $ par mois (${prix.annee} $ par année si payé à l'année)`,
-    `Création : ${prix.creation} $ (offerte aux 10 premiers commerces)${prix.unique ? `, options uniques : ${prix.unique} $` : ""}`,
+    data.concu ? `Création : 0 $ (site conçu par le client dans Composer)${prix.unique ? `, installation des options : ${prix.unique} $` : ""}` : `Création : ${prix.creation} $ (offerte aux 10 premiers commerces)${prix.unique ? `, options uniques : ${prix.unique} $` : ""}`,
+    data.ordre.length ? `Ordre des sections : ${data.ordre.map((k) => NOMS_BLOCS[k] || k).join(", ")}` : "",
     prix.lignes.length ? `Options : ${prix.lignes.map((l) => `${l[0]} (+${l[1]} $/mois${l[2] ? `, ${l[2]} $ une fois` : ""})`).join(", ")}` : "Options : aucune",
     `Modules : services ${data.services.length}, FAQ ${data.faq.length}, rendez-vous ${on(data.formRdv)}, soumission ${on(data.formSoumission)}, contact ${on(data.formContact)}, avis ${on(data.avis)}, annonce ${on(!!data.annonce)}, embauche ${on(!!data.embauche)}${data.infos.length ? ", infos : " + data.infos.join(", ") : ""}`,
   ].join("\n");
