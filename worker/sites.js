@@ -544,8 +544,30 @@ export async function handleApercu(request, env, ctx, url) {
     return new Response(null, { status: 204 });
   }
   if (!row) return new Response(PAGE_INTROUVABLE, { status: 404, headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  const surMesure = await pageSurMesure(env, url, row, "apercu");
+  if (surMesure) return new Response(surMesure, { headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
   row.avis = await avisPublies(env, row);
   return new Response(renderSite(row, { mode: "apercu", origine: url.origin }), { headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
+}
+
+// Page conçue sur mesure par Studio Atlas (dossier sur-mesure/ du dépôt) : servie à la place du gabarit.
+// Elle porte trois repères que le Worker remplit : {{BANDEAU}} et {{FIN}} (aperçu seulement) et {{SCRIPT}}.
+async function pageSurMesure(env, url, row, mode) {
+  const d = lireData(row);
+  if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
+  const r = await env.ASSETS.fetch(new Request(url.origin + "/" + d.surMesure));
+  if (!r.ok) return null;
+  const html = await r.text();
+  const apercu = mode === "apercu", slug = encodeURIComponent(row.slug || ""), nom = esc(row.nom);
+  const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
+  const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";
+  const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre cette semaine.</h2>
+<p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en moins de 48 heures. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+<p><a class="sa-btn" href="${lien}">Je veux ce site</a> <a class="sa-btn sa-ghost" href="${ORIGINE}/forfaits.html">Voir les prix</a></p>
+<p class="sa-petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
+  const script = apercu ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
+  return html.replace("{{BANDEAU}}", bandeau).replace("{{FIN}}", fin).replace("{{SCRIPT}}", script)
+    .replace("{{ROBOTS}}", apercu ? '<meta name="robots" content="noindex, nofollow">' : "");
 }
 
 const PAGE_INTROUVABLE = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Aperçu introuvable</title>
@@ -603,6 +625,8 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   if (url.pathname === "/favicon.ico") return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=86400" } });
   if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect("https://" + nu + "/", 302);
   row.avis = await avisPublies(env, row);
+  const surMesure = url.pathname === "/" ? await pageSurMesure(env, url, row, "enligne") : null;
+  if (surMesure) return new Response(surMesure, { headers: { ...PUBLIC_HEADERS, "cache-control": "public, max-age=300" } });
   return new Response(renderSite(row, { mode: "enligne", origine: ORIGINE }), { headers: { ...PUBLIC_HEADERS, "cache-control": "public, max-age=300" } });
 }
 

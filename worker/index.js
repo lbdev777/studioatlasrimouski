@@ -61,6 +61,8 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);
+    // Pages sur mesure : servies seulement par leur aperçu (ou le domaine du client), jamais en direct.
+    if (url.pathname.startsWith("/sur-mesure/")) return new Response("Introuvable", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } });
     // Polices : lisibles aussi depuis l'aperçu en direct de Composer (cadre isolé, sans origine) et les domaines des clients.
     if (url.pathname.startsWith("/exemples/fonts/") || url.pathname.startsWith("/fonts/")) {
       const r = await env.ASSETS.fetch(request);
