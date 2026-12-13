@@ -53,7 +53,7 @@ function itineraire(d) {
 // Une photo ajoutée dans Composer (« client:<id> ») vit seulement dans le navigateur : la page parente remplace « cpb-client:<id> ».
 const img = (k, w) => (String(k).startsWith("client:") ? "cpb-client:" + String(k).slice(7) : "/img/" + k.split("/").map(encodeURIComponent).join("/") + "?w=" + w);
 const srcset = (k) => (String(k).startsWith("client:") || /\.png$/.test(k) ? "" : `${img(k, 480)} 480w, ${img(k, 960)} 960w, ${img(k, 1600)} 1600w`);
-export const estExemple = (k) => !String(k).startsWith("sites/");
+export const estExemple = (k) => !/^(sites|photos-clients)\//.test(String(k));
 
 export function lireData(row) {
   let d = {};
@@ -146,7 +146,9 @@ export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
   // Boutons d'action : réservation ou commande en ligne d'abord (si le module est actif), puis Appeler et Itinéraire.
   const lienExterne = (u) => okUrl(u) ? esc(u) : "#";
   const resa = d.reservation ? `<a class="btn" href="${lienExterne(d.reservationUrl)}" target="_blank" rel="noopener">Réserver en ligne</a>` : "";
-  const cmd = d.commande ? `<a class="btn" href="${lienExterne(d.commandeUrl)}" target="_blank" rel="noopener">Commander en ligne</a>` : "";
+  // Commandes par Messenger (vendeurs Facebook et Marketplace) : le bouton le dit.
+  const parMessage = /^https:\/\/(www\.|m\.)?(facebook\.com|m\.me|messenger\.com)\//i.test(d.commandeUrl || "");
+  const cmd = d.commande ? `<a class="btn" href="${lienExterne(d.commandeUrl)}" target="_blank" rel="noopener">${parMessage ? "Commander par message" : "Commander en ligne"}</a>` : "";
   const boutons = (cls = "") => `${tel ? `<a class="btn${cls}${resa || cmd ? " ghost" : ""}" href="${tel}">Appeler</a>` : ""}${iti ? `<a class="btn ghost${cls}" href="${esc(iti)}" target="_blank" rel="noopener">Itinéraire</a>` : ""}`;
   const actsHero = `${resa}${cmd}${boutons()}`;
 
