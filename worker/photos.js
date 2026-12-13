@@ -110,7 +110,7 @@ export async function generatePending(env, max = 2) {
 const LARGEURS = [480, 960, 1600];
 export async function serveImage(request, env, ctx, url) {
   const key = decodeURIComponent(url.pathname.slice(5));
-  // envois/ : photos envoyées par Composer, privées tant que Studio Atlas ne les a pas mises dans un site.
+  // envois/ : photos envoyées par des clients, privées tant que Studio Atlas ne les a pas mises dans un site.
   if (!env.IMAGES || !/^[a-z0-9\-\/]+\.(jpg|png)$/.test(key) || key.startsWith("envois/")) return new Response("Introuvable", { status: 404 });
   const demande = parseInt(url.searchParams.get("w") || "960", 10);
   const w = LARGEURS.includes(demande) ? demande : 960;
