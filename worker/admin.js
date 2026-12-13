@@ -323,7 +323,7 @@ async function messagesPage(env) {
   <form class="inline" method="post" action="/admin/messages/${m.id}/spam"><button class="light" type="submit">C'est du pourriel</button></form>`}
   <form class="inline" method="post" action="/admin/messages/${m.id}/supprimer" onsubmit="return confirm('Supprimer ce message?')"><button class="danger" type="submit">Supprimer</button></form>
 </div>`;
-  const body = `<div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par le formulaire de contact et par Composer mon site</span></div>
+  const body = `<div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par le formulaire de contact</span></div>
 <section class="card">${rows.length ? rows.map(one).join("") : `<p class="empty">Aucun message pour l'instant. Ceux envoyés par le formulaire apparaîtront ici (et dans votre Gmail).</p>`}</section>
 <section class="card"><details><summary><strong>Pourriel filtré (${num(spam.length)})</strong></summary>
 <p class="muted" style="font-size:13px">Messages publicitaires envoyés par des robots. Ils ne vous sont pas envoyés par courriel. Si un vrai client s'y trouve, cliquez « Ce n'est pas du pourriel ».</p>

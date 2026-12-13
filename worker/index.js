@@ -3,7 +3,7 @@
 
 import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
-import { handleApercu, handleClientDomain, composerRendu, composerEnvoyer, composerPhoto } from "./sites.js";
+import { handleApercu, handleClientDomain } from "./sites.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
@@ -63,7 +63,7 @@ export default {
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);
     // Pages sur mesure : servies seulement par leur aperçu (ou le domaine du client), jamais en direct.
     if (url.pathname.startsWith("/sur-mesure/")) return new Response("Introuvable", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } });
-    // Polices : lisibles aussi depuis l'aperçu en direct de Composer (cadre isolé, sans origine) et les domaines des clients.
+    // Polices : lisibles aussi depuis les domaines des clients.
     if (url.pathname.startsWith("/exemples/fonts/") || url.pathname.startsWith("/fonts/")) {
       const r = await env.ASSETS.fetch(request);
       const h = new Headers(r.headers);
@@ -72,9 +72,6 @@ export default {
     }
     if (!ATLAS_HOST.test(url.hostname)) return handleClientDomain(request, env, ctx, url, url.hostname);
     if (ANCIENNES[url.pathname]) return Response.redirect(url.origin + ANCIENNES[url.pathname], 301);
-    if (url.pathname === "/api/composer") return composerRendu(request, url);
-    if (url.pathname === "/api/composer/envoyer") return composerEnvoyer(request, env, url);
-    if (url.pathname === "/api/composer/photo") return composerPhoto(request, env);
     if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
