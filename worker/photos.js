@@ -123,7 +123,12 @@ export async function serveImage(request, env, ctx, url) {
   let corps = await env.IMAGES.get(optKey, { type: "arrayBuffer" });
   let type = "image/webp";
   if (!corps) {
-    const original = await env.IMAGES.get(key, { type: "arrayBuffer" });
+    // Photos d'un aperçu fournies par Studio Atlas (dépôt, dossier photos-clients/) : lues dans les fichiers du site.
+    let original = await env.IMAGES.get(key, { type: "arrayBuffer" });
+    if (!original && key.startsWith("photos-clients/") && env.ASSETS) {
+      const r = await env.ASSETS.fetch(new Request(url.origin + "/" + key));
+      if (r.ok) original = await r.arrayBuffer();
+    }
     if (!original) return new Response("Introuvable", { status: 404, headers: { "cache-control": "no-store" } });
     try {
       if (!env.IMG) throw new Error("pas de liaison Images");
