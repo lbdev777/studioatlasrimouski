@@ -49,3 +49,12 @@ assert.ok(!(await r.text()).includes("Admin Studio Atlas"));
 r = await worker.fetch(new Request("https://preprod.exemple.workers.dev/"), { ...env, HOTE_PREPROD: "preprod.exemple.workers.dev" }, ctx);
 assert.equal(r.status, 200);
 console.log("ok : workers.dev fermé, hôte de préproduction reconnu seulement s'il est déclaré");
+
+// Une barre oblique à la fin ne contourne pas la limite d'envoi, et un sous-domaine inconnu n'est pas le site du studio.
+const connexion = (chemin) => get(chemin, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "5.6.7.8" }, body: "password=x" });
+for (let i = 0; i < 5; i++) await connexion("/admin/login/");
+assert.equal((await connexion("/admin/login/")).status, 429);
+assert.equal((await connexion("/admin/login//")).status, 429);
+r = await worker.fetch(new Request("https://autre.studioatlasrimouski.ca/admin"), env, ctx);
+assert.ok(!(await r.text()).includes("Admin Studio Atlas") && r.status !== 200, "un sous-domaine inconnu ne doit pas servir l'admin");
+console.log("ok : limite d'envoi insensible à la barre oblique finale, sous-domaine inconnu refusé");
