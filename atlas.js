@@ -296,10 +296,8 @@
       if (!window.fetch) return;
       e.preventDefault();
       btn.disabled = true; var label = btn.textContent; btn.textContent = 'Envoi…';
-      var BACKUP = 'https://studioatlasrimouski.louisbeaulieu33.workers.dev/api/contact';
-      function post(u) { return fetch(u, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json().then(function (d) { d.__json = true; return d; }, function () { return { ok: false, __json: false }; }); }); }
-      post(form.action)
-        .then(function (d) { return d.__json ? d : post(BACKUP); }, function () { return post(BACKUP); })
+      fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         .then(function (d) {
           if (d.ok) { evt('formulaire', 'Envoyé', 'apercu'); form.reset(); show(true, 'Merci! Votre message est bien envoyé. On vous répond en un jour ouvrable.'); }
           else show(false, d.error || "L'envoi n'a pas fonctionné. Écrivez à studioatlasrimouski@gmail.com.");

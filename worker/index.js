@@ -11,7 +11,8 @@ const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/pro
 // Hôtes de Studio Atlas. Tout autre domaine qui arrive ici est le domaine d'un client (site en ligne).
 // L'adresse technique *.workers.dev n'en fait pas partie : elle contournerait le verrou Cloudflare Access de /admin.
 // La préproduction déclare son propre hôte dans HOTE_PREPROD (voir wrangler.jsonc).
-const ATLAS_HOST = /(^|\.)studioatlasrimouski\.ca$|^localhost$|^127\.0\.0\.1$/;
+// Seulement le domaine et son « www » : un autre sous-domaine ne serait pas couvert par Cloudflare Access.
+const ATLAS_HOST = /^(www\.)?studioatlasrimouski\.ca$|^localhost$|^127\.0\.0\.1$/;
 const estAtlas = (hote, env) => ATLAS_HOST.test(hote) || (!!env.HOTE_PREPROD && hote === env.HOTE_PREPROD);
 
 const MAX = { nom: 120, entreprise: 160, courriel: 200, telephone: 40, message: 5000 };
@@ -87,8 +88,10 @@ export default {
 
 async function route(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method === "POST" && env.LIMITE && FORMULAIRES.includes(url.pathname)) {
-      const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + url.pathname });
+    // Le chemin est comparé sans ses barres obliques de fin : « /admin/login/ » mène au même endroit que « /admin/login ».
+    const chemin = url.pathname.replace(/\/+$/, "") || "/";
+    if (request.method === "POST" && env.LIMITE && FORMULAIRES.includes(chemin)) {
+      const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + chemin });
       if (!success) return new Response(JSON.stringify({ ok: false, error: "Trop d'envois d'un coup. Réessayez dans une minute." }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
 
