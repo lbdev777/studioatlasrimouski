@@ -1,0 +1,123 @@
+# Registre de progression du projet Atlas
+
+Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
+de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
+
+Dernière mise à jour : 21 décembre 2026, fin de la phase 1.
+
+## Les mots employés
+
+| État | Ce que ça veut dire |
+| --- | --- |
+| En production | En ligne sur studioatlasrimouski.ca, vérifié |
+| Préproduction | Fonctionne et est essayé ; attend la validation de Louis avant la production |
+| Partiel | Une partie fonctionne ; ce qui manque est écrit |
+| Reporté | Pas commencé ; la phase prévue est indiquée |
+| Bloqué | Attend une décision, une dépense ou un tiers |
+
+Rien dans la plateforme n'est simulé : la seule page de démonstration le dit elle-même à l'écran.
+
+## Phase 1 : le portail des commerçants
+
+| Partie | État | Preuve | Limite connue |
+| --- | --- | --- | --- |
+| Entrée sans mot de passe : lien à usage unique, puis clé d'accès | Préproduction | essais 11, 12, 22, 23, 24 ; parcours complet dans Chrome | pas encore essayé sur un vrai iPhone ou Android |
+| Horaire, coordonnées, prix, annonces et offres, modifiables par le commerçant | Préproduction | essais 2 à 5, 16 à 20 | pas de téléversement de photos |
+| Demandes reçues : liste, statut, note, export CSV | Préproduction | essais 25, 26, 27 | le commerçant n'est pas averti d'une nouvelle demande |
+| Historique et retour en arrière | Préproduction | essais 16, 20 | 60 versions par commerce ; pas de bouton dans la console |
+| Demande de changement au studio, horloge de 48 heures | Préproduction | essai 28 | le nombre de changements compris par mois n'est pas compté |
+| Rôles propriétaire et employé | Préproduction | essais 8, 15 | le propriétaire ne gère pas lui-même ses employés |
+| Mes appareils : fermer une session, retirer une clé | Préproduction | essai 29 | |
+| Console : donner, couper, retirer un accès ; journal | Préproduction | essais 9, 10, 30, 31, 32 | un seul compte pour tout le studio |
+| Cloisonnement entre commerces | Préproduction | essais 13, 14, 25, 26, 27 | revue par un second agent, pas par une firme |
+| Démonstration publique `/demo.html` | Préproduction | `securite.test.mjs`, parcours Chrome en bureau et en cellulaire | trois commerces inventés |
+| Environnement de préproduction | Voir « Environnements » | | |
+| Simulateur financier | Livré | formules relues cellule par cellule | hypothèses non mesurées |
+| Étude de marché et de prix | Livrée | deux concurrents relus à la source | neuf prix à revalider |
+
+Les numéros d'essais renvoient à `essais/portail.test.mjs`. Lancer tout : `essais/lancer.sh`.
+
+## Corrections faites en production pendant la phase
+
+| Date | Quoi | Demande de fusion |
+| --- | --- | --- |
+| 21 déc. | Adresse `workers.dev` fermée : elle contournait Cloudflare Access devant `/admin` | 85 |
+| 21 déc. | Pied de page illisible sur cellulaire ; liens du menu des sites clients cachés sous l'en-tête | 86 |
+
+## Environnements
+
+| | Identifiant | État |
+| --- | --- | --- |
+| Worker de production | `studioatlasrimouski` | en ligne |
+| Base de production | D1 `atlas-admin` | schéma `0001` ; `0002_portail.sql` **pas appliqué** |
+| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` |
+| Base de préproduction | D1 `atlas-preprod` | schémas `0001` et `0002`, données inventées |
+| Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
+| Verrou de préproduction | Cloudflare Access « Studio Atlas - Préproduction » | tout l'hôte, deux courriels du propriétaire |
+
+## Sauvegardes
+
+| Quoi | État |
+| --- | --- |
+| Historique de la base (D1 Time Travel, 30 jours) | actif par défaut |
+| Essai de restauration | fait le 21 décembre 2026 sur la base de préproduction : 1 commerce et 2 demandes effacés, puis retrouvés par Time Travel en 3 secondes. Pas refait sur la base de production : ce serait une vraie restauration |
+| Code | GitHub ; chaque version déployée est une fusion datée |
+| Photos | KV, sans historique : une photo supprimée est perdue |
+
+## Décisions prises, et pourquoi
+
+| Décision | Raison |
+| --- | --- |
+| Aucun mot de passe pour les commerçants | rien à deviner, à réutiliser ou à hameçonner ; rien à réinitialiser par courriel |
+| Lien d'invitation envoyé par texto par le studio | aucun service d'envoi payant ; le studio connaît le numéro du commerçant |
+| Pas de Cloudflare Access pour les commerçants | gratuit jusqu'à 50 personnes, payant ensuite par personne |
+| Un seul Worker, une seule base | rien de plus à entretenir, coût fixe |
+| Préproduction derrière Access, sur un hôte à part | le portail n'est pas public tant qu'il n'est pas validé |
+| La démonstration n'enregistre rien | aucune base à protéger, aucun abus possible du stockage |
+| Aucune dépendance npm en ligne | rien à mettre à jour, rien à compromettre par un paquet |
+
+## Ce qui attend une décision de Louis
+
+1. Valider le portail sur la préproduction, puis autoriser la mise en production.
+2. Poser le secret `ADMIN_PASSWORD` sur le Worker de préproduction (personne d'autre ne doit le connaître).
+3. Immatriculation au Registraire des entreprises.
+4. Annexe au contrat sur les renseignements personnels, à faire relire par un juriste.
+5. Prospection par courriel ou par texto : rien n'est envoyé tant que le consentement n'est pas validé.
+6. Courriels automatiques aux commerçants (nouvelle demande reçue) : service possiblement payant.
+7. Dépôt GitHub public ou privé.
+8. Offre : trois forfaits d'abord, prix de rachat du site.
+
+## Dépenses
+
+Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moyen de paiement saisi.
+
+## Phases suivantes, dans l'ordre proposé
+
+| Phase | Contenu | Ce qui la bloque |
+| --- | --- | --- |
+| 2. Vendre | suivi des prospects dans la console, aperçus, relances, mesure du temps de vente par client | consentement pour les messages écrits |
+| 3. Signer et facturer | contrat signé en ligne, factures Interac, rappels, clients à l'année | relecture du contrat ; immatriculation |
+| 4. Accueillir un client | parcours d'entrée : domaine, contenu, photos envoyées depuis le portail | |
+| 5. Avertir | courriel au commerçant à chaque demande reçue ; résumé mensuel | décision sur le service d'envoi |
+| 6. Surveiller | état des sites, alertes, page d'état, alertes de sécurité | |
+| 7. Équipe du studio | comptes par employé, rôles, double vérification | utile dès la première embauche |
+| 8. Confiance | durées de conservation, suppression de compte, registre des incidents, test d'intrusion par une firme | budget pour la firme |
+
+## Critères pour dire « prêt à prendre des clients »
+
+| Critère | Mesure | État |
+| --- | --- | --- |
+| Le portail est validé par Louis sur un vrai cellulaire | parcours complet sans aide | à faire |
+| Les essais passent | `essais/lancer.sh` sans échec | oui |
+| Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
+| L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
+| Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |
+| Un incident a une marche à suivre | `docs/EXPLOITATION.md` | oui |
+| Le temps de vente par client est mesuré | cinq premières ventes notées | à faire |
+
+## Pour reprendre le travail
+
+- Code du portail : `worker/portail.js`, `worker/acces.js`, `worker/console-portail.js`, `worker/demo.js`.
+- Schéma : `donnees/`. Essais : `essais/`. Site public : `python3 outils/site.py`.
+- Architecture et menaces : [ARCHITECTURE.md](ARCHITECTURE.md). Marches à suivre : [EXPLOITATION.md](EXPLOITATION.md).
+- Rapport de phase et simulateur : liens dans la demande de fusion du portail.
