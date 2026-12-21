@@ -1,8 +1,13 @@
-# Lance tous les essais à chaque poussée sur main ou preprod. Tout se passe dans le moteur local : rien ne touche Cloudflare.
+# Lance tous les essais dans le moteur local du coureur : rien ne touche Cloudflare, aucun secret n'est nécessaire.
+#
+# Pour l'instant, seulement à la demande (onglet Actions, « Run workflow ») : le 21 décembre 2026, GitHub a refusé de
+# démarrer la tâche (« account is locked due to a billing issue »). Une fois le compte débloqué, remplacer la ligne
+# « workflow_dispatch: » par les trois lignes ci-dessous pour lancer les essais à chaque poussée :
+#   push:
+#     branches: [main, preprod]
 name: Essais
 on:
-  push:
-    branches: [main, preprod]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

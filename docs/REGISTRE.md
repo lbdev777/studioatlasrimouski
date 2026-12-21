@@ -81,6 +81,16 @@ retirée en production (demande de fusion 88).
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
 | Verrou de préproduction | Cloudflare Access « Studio Atlas - Préproduction » | tout l'hôte, deux courriels du propriétaire |
 
+## Essais automatiques sur GitHub
+
+Le fichier `.github/workflows/essais.yml` lance `essais/lancer.sh` sur GitHub. Il n'a encore jamais tourné :
+le 21 décembre 2026, GitHub a refusé de démarrer la tâche parce que le compte est verrouillé pour un problème de
+facturation. Il est donc réglé sur « à la demande ». En attendant, les essais se lancent à la main avant chaque poussée.
+
+Les aperçus de branche de Workers Builds (`npx wrangler preview`) ont été désactivés sur le Worker de production :
+52 constructions, toutes ratées, aucune réussie, et un échec affiché sur chaque demande de fusion. La préproduction les
+remplace. Pour les remettre : `previews_enabled: true` dans la configuration de construction du Worker.
+
 ## Sauvegardes
 
 | Quoi | État |
@@ -110,7 +120,7 @@ retirée en production (demande de fusion 88).
 4. Annexe au contrat sur les renseignements personnels, à faire relire par un juriste.
 5. Prospection par courriel ou par texto : rien n'est envoyé tant que le consentement n'est pas validé.
 6. Courriels automatiques aux commerçants (nouvelle demande reçue) : service possiblement payant.
-7. Dépôt GitHub public ou privé.
+7. Dépôt GitHub public ou privé, et compte GitHub verrouillé pour un problème de facturation (à régler par Louis).
 8. Offre : trois forfaits d'abord, prix de rachat du site.
 
 ## Dépenses
