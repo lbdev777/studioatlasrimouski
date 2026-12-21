@@ -274,7 +274,7 @@ ${L.titre ? `<h2 id="h-${k}">${esc(L.titre)}</h2>` : ""}${L.intro ? `<p class="i
   const lienSlug = encodeURIComponent(row.slug || "");
   const bandeau = apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
   const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre cette semaine.</h2>
-<p>30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en moins de 48 heures. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+<p>30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="btn" href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a> <a class="btn ghost" href="${origine}/forfaits.html">Voir les prix</a></p>
 <p class="petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
 
@@ -562,7 +562,7 @@ async function pageSurMesure(env, url, row, mode) {
   const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
   const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";
   const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre cette semaine.</h2>
-<p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en moins de 48 heures. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+<p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="sa-btn" href="${lien}">Je veux ce site</a> <a class="sa-btn sa-ghost" href="${ORIGINE}/forfaits.html">Voir les prix</a></p>
 <p class="sa-petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
   const script = apercu ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";

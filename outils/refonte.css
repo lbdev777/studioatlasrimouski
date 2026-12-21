@@ -1,0 +1,174 @@
+
+/* ============================================================
+   Refonte de décembre 2026
+   Une seule police (Overpass, la lettre des panneaux routiers), l'italique à empattements gardé pour les
+   noms sur la carte, en-tête marine, accueil droit au but. Ces règles passent par-dessus celles du haut.
+   ============================================================ */
+@font-face{font-family:"Overpass";src:url(/fonts/overpass-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Overpass";src:url(/fonts/overpass-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Overpass";src:url(/fonts/overpass-900.woff2) format("woff2");font-weight:900;font-style:normal;font-display:swap}
+:root{
+  --sans:"Overpass","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --serif:var(--sans);
+  --ital:"Atlas Serif","Century Schoolbook",Georgia,serif;
+}
+html{scroll-padding-top:84px}
+body{font:400 18px/1.55 var(--sans)}
+h1,h2,h3,h4{letter-spacing:-.015em;line-height:1.08}
+em{font-family:var(--ital);font-style:italic}
+.w{max-width:1280px}
+.btn{font-weight:700;font-size:17px;padding:18px 26px;border-radius:8px}
+.btn-clair{background:#fff;color:var(--ink)}
+.btn-clair:hover{background:var(--frost)}
+.h2{font:900 clamp(32px,4.2vw,58px)/1.03 var(--sans);letter-spacing:-.02em;max-width:17em;text-wrap:balance}
+.h3{font:900 clamp(23px,2.1vw,30px)/1.12 var(--sans);letter-spacing:-.015em}
+.sec{padding:clamp(64px,8vw,112px) 0}
+.intro p{font-size:19px}
+.faq summary{font:700 clamp(19px,1.6vw,22px)/1.3 var(--sans);letter-spacing:-.005em}
+.legal p,.legal li{font-size:18px;line-height:1.6}
+.legal h2{font:900 clamp(24px,2.2vw,30px)/1.15 var(--sans)}
+.legal ul{margin:0 0 16px;padding-left:1.2em}
+.legal li{margin-bottom:6px}
+.ask-points{font-size:17px}
+
+/* ---------- En-tête ---------- */
+.hd,.hd.scrolled{background:var(--ink);color:#fff;box-shadow:none}
+.hd.scrolled{box-shadow:0 1px 0 rgba(169,217,236,.2)}
+.hd .w{height:68px}
+.mark{color:#fff;align-items:center;gap:10px}
+.mark svg{width:30px;height:30px;flex:none}
+.mark b{font:900 21px/1 var(--sans);letter-spacing:-.01em}
+.mark span,.hd.scrolled .mark span{font:700 13px/1 var(--sans);color:var(--glacier);transform:translateY(1px)}
+.nav{font:700 16px/1 var(--sans);gap:28px}
+.nav a{color:#fff}
+.nav .btn{font-size:15px;padding:13px 18px}
+.menu-btn{color:#fff}
+.sheet nav a{font:900 38px/1.1 var(--sans);letter-spacing:-.02em}
+
+/* ---------- En-tête des pages intérieures ---------- */
+.ph{--bg:var(--ink);background:var(--ink);color:#fff;padding:clamp(44px,6vw,84px) 0 clamp(44px,5vw,72px)}
+.ph h1{font:900 clamp(38px,5.4vw,72px)/1 var(--sans);letter-spacing:-.02em;max-width:14em;text-wrap:balance}
+.ph p{font-size:20px;color:#DCE9F2}
+.ph .muted,.ph .ph-offer{color:#C9DCEA}
+.ph a{color:#fff}
+
+/* ---------- Accueil : la côte ---------- */
+.cote{position:relative;background:var(--ink);color:#fff;overflow:hidden}
+.cote-carte{position:absolute;inset:0}
+.carte{display:block;width:100%;height:100%}
+.carte-cm{display:none}
+.carte-nom{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:#F2FAFD;stroke-width:4px;stroke-linejoin:round}
+.carte-nom-eau,.carte-nous .carte-nom{fill:#fff;stroke:var(--ink)}
+.carte-nous .carte-nom{stroke-width:5px}
+.carte-n{fill:var(--glacier);stroke:none}
+.carte-eau{font-family:var(--ital);font-style:italic}
+.carte-pin{animation:pin .7s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + 250ms)}
+@keyframes pin{from{opacity:0;transform:translateY(-16px)}}
+.cote .w{position:relative;z-index:2;min-height:max(clamp(760px,calc(100vh - 68px),820px),50vw);padding-top:clamp(40px,7vh,80px);padding-bottom:40px;pointer-events:none}
+.cote-txt{max-width:700px;pointer-events:auto}
+.cote h1{font:900 clamp(40px,5vw,68px)/1 var(--sans);letter-spacing:-.02em;margin-bottom:20px;text-wrap:balance}
+.cote-sous{font-size:21px;line-height:1.45;max-width:31em;color:#DCE9F2;margin:0 0 28px}
+.cote-acts{display:flex;gap:14px 24px;align-items:center;flex-wrap:wrap}
+.cote-acts .link{color:#fff;font-size:17px}
+.cote-legende{position:absolute;right:var(--m);bottom:14px;z-index:2;margin:0;font:400 12px/1.3 var(--sans);color:var(--muted)}
+.cote-legende a{color:inherit}
+
+/* ---------- Blocs de l'accueil ---------- */
+.bloc{padding:clamp(64px,8vw,112px) 0}
+.bloc-givre{background:var(--frost);--bg:var(--frost)}
+.bloc-marine{background:var(--ink);color:#fff;--bg:var(--ink)}
+.t2{font:900 clamp(32px,4.2vw,56px)/1.03 var(--sans);letter-spacing:-.02em;max-width:17em;text-wrap:balance}
+.chapo{font-size:20px;line-height:1.5;max-width:33em;margin:18px 0 0;color:var(--muted)}
+.bloc-givre .chapo{color:var(--muted-on-glacier)}
+.bloc-marine .chapo{color:#C9DCEA}
+.suite{display:flex;gap:14px 26px;align-items:center;flex-wrap:wrap;margin-top:36px}
+.bloc-marine .link{color:#fff}
+
+.pas{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);counter-reset:pas}
+.pas li{counter-increment:pas;border-top:4px solid var(--ink);padding-top:16px}
+.pas li::before{content:counter(pas);display:block;font:900 46px/1 var(--sans);color:var(--signal);margin-bottom:12px}
+.pas h3{font:900 24px/1.15 var(--sans);margin-bottom:8px}
+.pas p{margin:0;color:var(--muted)}
+
+.tarifs{margin-top:44px;border-top:4px solid var(--ink)}
+.tarif{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) minmax(120px,auto);gap:6px 36px;align-items:center;padding:22px 12px 22px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;transition:background-color .2s,padding .2s}
+.tarif:hover{background:var(--mist);padding-left:12px;padding-right:0}
+.tarif h3{font:900 27px/1.1 var(--sans)}
+.tarif .pour{display:block;font:400 15px/1.4 var(--sans);color:var(--muted);margin-top:4px;letter-spacing:0}
+.tarif .quoi{margin:0;font-size:17px;line-height:1.45}
+.tarif .prix{margin:0;text-align:right;font:900 40px/1 var(--sans);white-space:nowrap}
+.tarif .prix small{display:block;font:400 14px/1.3 var(--sans);color:var(--muted);margin-top:6px;letter-spacing:0}
+.tarif .frais{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+.tarifs-note{margin:22px 0 0;font-size:16px;color:var(--muted);max-width:46em}
+
+.promesse{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:center}
+.promesse .t2{max-width:12em}
+.precis{list-style:none;margin:28px 0 0;padding:0;font-size:17px;max-width:34em}
+.precis li{padding:12px 0;border-top:1px solid rgba(11,27,51,.16)}
+.precis b{display:block}
+.sms{margin:0;display:grid;gap:10px;font-size:17px;line-height:1.38}
+.sms p{margin:0;padding:13px 17px;border-radius:22px;max-width:86%}
+.sms .eux{background:#fff;justify-self:start;border-bottom-left-radius:6px}
+.sms .nous{background:var(--navy);color:#fff;justify-self:end;border-bottom-right-radius:6px}
+.sms figcaption{font-size:13px;color:var(--muted-on-glacier);margin-top:6px}
+
+.garde{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(32px,6vw,80px)}
+.garde li{border-top:1px solid rgba(169,217,236,.3);padding-top:18px}
+.garde h3{font:900 22px/1.2 var(--sans);margin-bottom:6px}
+.garde p{margin:0;color:#C9DCEA}
+
+.vitrines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:44px}
+.vit-ecran{position:relative;border-radius:22px;overflow:hidden;background:var(--mist);box-shadow:0 0 0 1px rgba(11,27,51,.1),0 24px 48px -24px rgba(11,27,51,.4)}
+.vit-ecran .frame{position:relative;width:100%;aspect-ratio:390/700;overflow:hidden}
+.vit-ecran iframe{position:absolute;left:0;top:0;width:390px;height:700px;border:0;transform-origin:0 0;pointer-events:none}
+.vit-ecran a{position:absolute;inset:0;z-index:2}
+.vitrine p{margin:16px 0 0;font-size:16px;line-height:1.4;color:var(--muted)}
+.vitrine p b{display:block;font-size:19px;color:var(--ink)}
+.vit-note{margin:28px 0 0;font-size:14px;color:var(--muted);max-width:52em}
+
+.zone{margin:26px 0 0;font-size:15px;line-height:1.5;color:var(--muted);max-width:34em}
+
+/* ---------- Page Cybersécurité ---------- */
+.mesures{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,6vw,80px)}
+.mesures li{border-top:1px solid var(--line);padding:22px 0 26px}
+.mesures h3{font:900 22px/1.2 var(--sans);margin-bottom:8px}
+.mesures p{margin:0}
+.mesures .mes-tech{margin-top:8px;font-size:14px;color:var(--muted)}
+.bloc-marine .mesures li{border-color:rgba(169,217,236,.3)}
+.bloc-marine .mesures p{color:#C9DCEA}
+.deux{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,6vw,96px);align-items:start}
+.liste{margin:0;padding:0;list-style:none;font-size:18px}
+.liste li{padding:14px 0;border-top:1px solid var(--line)}
+.liste b{display:block}
+.bloc-givre .liste li{border-color:rgba(11,27,51,.16)}
+
+/* ---------- Pied de page ---------- */
+.ft-top{grid-template-columns:minmax(0,5fr) minmax(0,2fr) minmax(0,3.2fr) minmax(0,2.4fr)}
+.ft-big{font:900 clamp(34px,4.2vw,56px)/1 var(--sans);letter-spacing:-.02em;max-width:10em}
+.ft h4{font:700 14px/1 var(--sans)}
+.dock p b{font-weight:700}
+
+/* ---------- Cellulaire ---------- */
+@media(max-width:900px){
+  body{font-size:17px}
+  .cote-carte{position:static}
+  .carte-cl{display:none}
+  .carte-cm{display:block;height:auto;aspect-ratio:390/330}
+  .cote .w{min-height:0;padding-top:36px;padding-bottom:28px}
+  .cote-sous{font-size:19px}
+  .cote-acts .btn{width:100%}
+  .cote-legende{position:static;padding:8px var(--m) 12px;background:#fff}
+  .pas{grid-template-columns:1fr;gap:28px;margin-top:36px}
+  .tarif{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:20px 0}
+  .tarif:hover{padding-left:0}
+  .tarif .quoi{grid-column:1/-1;grid-row:2;font-size:16px}
+  .tarif .prix{font-size:32px}
+  .tarif h3{font-size:24px}
+  .promesse,.deux{grid-template-columns:1fr}
+  .garde,.mesures{grid-template-columns:1fr}
+  .vitrines{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:68%;overflow-x:auto;scroll-snap-type:x mandatory;margin-right:calc(var(--m)*-1);padding:4px var(--m) 28px 4px;scrollbar-width:none}
+  .vitrines::-webkit-scrollbar{display:none}
+  .vitrine{scroll-snap-align:start}
+  .ph p{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){.carte-pin{animation:none}.tarif{transition:none}}

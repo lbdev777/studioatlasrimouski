@@ -1,0 +1,5 @@
+Contact: mailto:studioatlasrimouski@gmail.com
+Expires: 2027-12-20T00:00:00Z
+Preferred-Languages: fr, en
+Canonical: https://studioatlasrimouski.ca/.well-known/security.txt
+Policy: https://studioatlasrimouski.ca/cybersecurite.html
