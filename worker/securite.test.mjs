@@ -41,3 +41,11 @@ assert.match(r.headers.get("content-security-policy"), /script-src 'self' 'sha25
 r = await worker.fetch(new Request("https://studioatlasrimouski.ca/api/contact", { method: "OPTIONS", headers: { origin: "https://lbdev777.github.io" } }), env, ctx);
 assert.equal(r.headers.get("access-control-allow-origin"), null);
 console.log("ok : CSP stricte sur", pages.length, "pages, CORS limité au domaine");
+
+// L'adresse technique workers.dev ne donne pas accès à l'admin : elle contournerait Cloudflare Access.
+r = await worker.fetch(new Request("https://studioatlasrimouski.1608qc.workers.dev/admin"), env, ctx);
+assert.ok(r.status === 503 || r.status === 404, "workers.dev ne doit pas servir l'admin");
+assert.ok(!(await r.text()).includes("Admin Studio Atlas"));
+r = await worker.fetch(new Request("https://preprod.exemple.workers.dev/"), { ...env, HOTE_PREPROD: "preprod.exemple.workers.dev" }, ctx);
+assert.equal(r.status, 200);
+console.log("ok : workers.dev fermé, hôte de préproduction reconnu seulement s'il est déclaré");
