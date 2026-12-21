@@ -40,6 +40,11 @@ p{margin:0 0 14px}
 .liste span{display:block;color:var(--gris);font-size:15px;font-weight:400}
 .liste a:hover b{text-decoration:underline}
 .surtitre{color:var(--gris);font-weight:700;margin:18px 0 0}
+/* data-bio : pour un appareil qui a une empreinte, un visage ou un NIP. data-mdp : la porte du mot de passe, sinon ou au choix. */
+[data-mdp]{display:none}
+.sans-bio [data-bio],.choix-mdp [data-bio]{display:none}
+.sans-bio [data-mdp],.choix-mdp [data-mdp]{display:block}
+.lien{font:inherit;color:var(--bleu);background:none;border:0;padding:12px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .btn.gros{display:block;width:100%;max-width:420px;font-size:20px;padding:18px 22px;margin-top:22px}
 
 /* Formulaires */
@@ -111,6 +116,7 @@ input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:n
 .joindre a{font-weight:700;font-size:19px;padding:4px 0}
 .message{white-space:pre-line;background:var(--givre);border-radius:8px;padding:12px 14px}
 .demande form{margin-top:6px}
+form .btn.second{margin-top:12px}
 .demande .btn{margin-top:12px}
 @media(max-width:420px){.deux{grid-template-columns:1fr}.ligne{grid-template-columns:minmax(0,1fr) 104px}}
 @media(prefers-reduced-motion:no-preference){.btn{transition:background-color .15s}}

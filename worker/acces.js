@@ -1,7 +1,8 @@
 // Atlas Client : comptes, appareils connectés, liens d'invitation et clés d'accès du portail.
 //
-// Aucun mot de passe. Une personne entre par un lien d'invitation à usage unique (envoyé par texto),
-// puis par sa clé d'accès : l'empreinte, le visage ou le NIP de son appareil (norme WebAuthn).
+// Une personne entre par un lien d'invitation à usage unique (envoyé par texto), puis par sa clé d'accès :
+// l'empreinte, le visage ou le NIP de son appareil (norme WebAuthn). Un mot de passe est possible, pour un
+// appareil qui n'a rien de tout ça ; il est facultatif et dérivé par PBKDF2 (jamais gardé en clair).
 // La base ne garde que l'empreinte SHA-256 des jetons, jamais les jetons eux-mêmes.
 // Toute la cryptographie passe par WebCrypto ; rien n'est inventé ici.
 
@@ -69,7 +70,7 @@ export async function session(env, request) {
 // Coupe tout ce qui ouvre un compte, en une seule transaction. Le numéro de génération change en même temps :
 // une session ou une clé écrite par une requête partie juste avant la coupure porte l'ancien numéro, donc ne vaut rien.
 export const coupure = (env, id, { desactiver = false } = {}) => [
-  env.DB.prepare(`UPDATE comptes SET generation = generation + 1${desactiver ? ", actif = 0" : ""} WHERE id = ?`).bind(id),
+  env.DB.prepare(`UPDATE comptes SET generation = generation + 1, mdp = NULL${desactiver ? ", actif = 0" : ""} WHERE id = ?`).bind(id),
   env.DB.prepare("DELETE FROM sessions WHERE compte_id = ?").bind(id),
   env.DB.prepare("DELETE FROM cles WHERE compte_id = ?").bind(id),
   env.DB.prepare("DELETE FROM invitations WHERE compte_id = ? AND utilise IS NULL").bind(id),
@@ -84,6 +85,7 @@ export async function menage(env) {
     env.DB.prepare("DELETE FROM defis WHERE expire < ?").bind(now),
     env.DB.prepare("DELETE FROM sessions WHERE expire < ? OR vu < ?").bind(now, now - DUREES.inactif),
     env.DB.prepare("DELETE FROM invitations WHERE expire < ?").bind(now - 30 * JOUR),
+    env.DB.prepare("DELETE FROM essais_mdp WHERE ts < ?").bind(now - JOUR),
   ]);
 }
 
@@ -132,7 +134,7 @@ export async function optionsCreation(env, compte, r) {
     rp: { name: "Studio Atlas", id: r.rpId },
     user: { id: c.poignee, name: compte.nom, displayName: compte.nom },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { residentKey: "required", userVerification: "required" },
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
     excludeCredentials: deja.map((k) => ({ type: "public-key", id: k.id })),
     attestation: "none", timeout: 120000,
   };
@@ -224,4 +226,34 @@ export async function verifierConnexion(env, rep, r) {
     await env.DB.prepare("UPDATE cles SET compteur = ?, vu = ? WHERE id = ?").bind(v.compteur, Date.now(), cle.id).run();
   } catch (e) { e.compte = cle.compte_id; throw e; }
   return { id: cle.compte_id, generation: cle.generation };
+}
+
+// ---------- mot de passe (facultatif) ----------
+// Format gardé : pbkdf2-sha256$<tours>$<sel>$<dérivé>. Les tours sont écrits avec le dérivé : on peut les augmenter
+// sans rien casser. 600 000 est la recommandation de l'OWASP pour PBKDF2-SHA256.
+const TOURS = 600000;
+export const MDP_MIN = 10, MDP_MAX = 200;
+const FACILES = ["1234567890", "0123456789", "0987654321", "motdepasse", "motdepasse1", "password123", "qwertyuiop", "azertyuiop", "1q2w3e4r5t", "abcdefghij", "iloveyou123", "studioatlas"];
+// Ce qui ne va pas avec ce mot de passe, ou "" s'il est acceptable. La longueur compte plus que les symboles.
+export function mdpRefuse(mdp) {
+  if (typeof mdp !== "string" || mdp.length < MDP_MIN) return `Il faut au moins ${MDP_MIN} caractères.`;
+  if (mdp.length > MDP_MAX) return "Ce mot de passe est trop long.";
+  if (new Set(mdp).size < 5 || FACILES.includes(mdp.toLowerCase())) return "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.";
+  return "";
+}
+async function deriver(mdp, sel, tours) {
+  const cle = await crypto.subtle.importKey("raw", enc.encode(mdp.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sel, iterations: tours }, cle, 256));
+}
+export async function hacherMdp(mdp) {
+  const sel = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2-sha256$${TOURS}$${b64u(sel)}$${b64u(await deriver(mdp, sel, TOURS))}`;
+}
+// Comparaison en temps constant. Un format inconnu ne passe jamais.
+export async function verifierMdp(mdp, garde) {
+  const m = String(garde || "").match(/^pbkdf2-sha256\$(\d{5,7})\$([A-Za-z0-9_-]{22})\$([A-Za-z0-9_-]{43})$/);
+  const a = await deriver(String(mdp).slice(0, MDP_MAX), m ? deb64u(m[2]) : new Uint8Array(16), m ? +m[1] : TOURS), b = m ? deb64u(m[3]) : new Uint8Array(32);
+  let d = m ? 0 : 1;
+  for (let i = 0; i < 32; i++) d |= a[i] ^ b[i];
+  return d === 0;
 }

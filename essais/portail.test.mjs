@@ -564,5 +564,43 @@ await essai("adresse du site : sans domaine, le portail vit sous l'aperçu ; ave
   assert.equal((await appel("/apercu/nexiste-pas-abc/admin")).status, 404);
 });
 
+// ---------- 13. mot de passe facultatif ----------
+await essai("mot de passe : refusé s'il est faible, accepté sinon, et il n'ouvre que son propre site", async () => {
+  const BON = "tarte au sucre 418";
+  const def = (mdp, o = {}) => sur(HA, "/admin/api/mdp", { method: "POST", cookie: S.cookie, json: { mdp }, ...o });
+  for (const faible of ["court", "1234567890", "aaaaaaaaaaaa", "MotDePasse", 12345678901, null]) assert.equal((await def(faible)).status, 400, String(faible));
+  assert.equal((await sur(HA, "/admin/api/mdp", { method: "POST", json: { mdp: BON } })).status, 401, "il faut être connecté pour en créer un");
+  assert.equal((await def(BON, { origine: OB })).status, 403);
+  assert.equal((await def(BON)).status, 200);
+  assert.ok((await sur(HA, "/admin/compte", { cookie: S.cookie })).texte.includes("Vous avez un mot de passe"));
+  assert.ok((await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes(", mot de passe"), "la console le signale, sans jamais le montrer");
+  const entre = (hote, mdp, o = {}) => sur(hote, "/admin/api/connexion/mdp", { method: "POST", json: { mdp }, ip: ipNeuve(), ...o });
+  assert.equal((await entre(HA, "tarte au sucre 419")).status, 401);
+  assert.equal((await entre(HA, BON, { origine: OB })).status, 403);
+  assert.equal((await entre(HB, BON)).status, 401, "le mot de passe d'un commerce n'ouvre pas celui d'un autre");
+  assert.notEqual((await appel("/client/api/connexion/mdp", { method: "POST", json: { mdp: BON }, ip: ipNeuve() })).status, 200, "hors de l'adresse d'un site, pas de mot de passe");
+  const r = await entre(HA, BON); assert.equal(r.status, 200); assert.match(r.cookie, /^__Host-atlas_client=/);
+  assert.ok((await sur(HA, "/admin", { cookie: r.cookie })).texte.includes('href="/admin/horaire"'));
+  // Par le formulaire de la page Compte : changer, puis retirer.
+  assert.equal((await sur(HA, "/admin/compte/mdp", { method: "POST", cookie: r.cookie, form: { mdp: "court" } })).headers.location, "/admin/compte?ok=mdp-refuse");
+  assert.equal((await sur(HA, "/admin/compte/mdp", { method: "POST", cookie: r.cookie, form: { mdp: "pouding chomeur 2026" } })).headers.location, "/admin/compte?ok=1");
+  assert.equal((await entre(HA, BON)).status, 401, "l'ancien mot de passe ne vaut plus rien"); assert.equal((await entre(HA, "pouding chomeur 2026")).status, 200);
+  assert.equal((await sur(HA, "/admin/compte/mdp/retirer", { method: "POST", cookie: r.cookie, form: {} })).status, 303);
+  assert.equal((await entre(HA, "pouding chomeur 2026")).status, 401, "retiré : il n'ouvre plus rien");
+  assert.equal((await def(BON)).status, 200);
+});
+await essai("mot de passe : couper les accès l'efface, et dix essais ratés ferment cette porte sans toucher à la clé d'accès", async () => {
+  const BON = "tarte au sucre 418", entre = (mdp) => sur(HA, "/admin/api/connexion/mdp", { method: "POST", json: { mdp }, ip: ipNeuve() });
+  assert.equal((await entre(BON)).status, 200);
+  // Dix essais ratés : la porte du mot de passe se ferme, même pour le bon. La clé d'accès de Sam ouvre encore.
+  for (let i = 0; i < 10; i++) assert.equal((await entre("mauvais essai " + i)).status, 401);
+  assert.equal((await entre(BON)).status, 429);
+  const ip = ipNeuve(), o = (await sur(HA, "/admin/api/connexion/options", { method: "POST", json: {}, ip })).json();
+  assert.equal((await sur(HA, "/admin/api/connexion", { method: "POST", json: await S.app.signer(o, { origine: OA }), ip })).status, 200);
+  await admPost(`/admin/portail/comptes/${await idCompte(A.id, "Sam Essai")}/couper`);
+  assert.ok(!(await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes(", mot de passe"), "coupé : plus de mot de passe");
+  assert.equal((await sur(HA, "/admin", { cookie: S.cookie })).texte.includes("/admin/horaire"), false);
+});
+
 console.log(`\n${reussis} essais réussis, ${rates.length} ratés${rates.length ? " : " + rates.join(" | ") : ""}`);
 process.exit(rates.length ? 1 : 0);

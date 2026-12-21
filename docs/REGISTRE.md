@@ -112,6 +112,7 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 | La démonstration n'enregistre rien | aucune base à protéger, aucun abus possible du stockage |
 | Le portail vit à l'adresse du site du commerce (`sondomaine.ca/admin`) | demandé par le propriétaire après son essai sur iPhone : plus simple à retenir, et Face ID affiche le domaine du commerce (essais 47 à 50) |
 | Le lien du texto active l'empreinte ou le visage dans le même geste | une étape de moins à la première entrée |
+| Mot de passe facultatif, en plus de la clé d'accès | demandé par le propriétaire : un ordinateur sans empreinte ni visage réclamait une clé USB. Porte plus faible, donc bornée (essais 51 et 52). **Cette partie n'a pas été revue par la revue indépendante** : à refaire avant la production |
 | Aucune dépendance npm en ligne | rien à mettre à jour, rien à compromettre par un paquet |
 
 ## Ce qui attend une décision du propriétaire
@@ -146,7 +147,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui, 50 essais |
+| Les essais passent | `essais/lancer.sh` sans échec | oui, 52 essais |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |

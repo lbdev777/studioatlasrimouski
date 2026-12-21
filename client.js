@@ -8,13 +8,18 @@
     return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps || {}), credentials: "same-origin" })
       .then(function (r) { return r.json().catch(function () { return {}; }); });
   }
-  function dire(el, txt, classe) { var z = el.closest("main").querySelector(".retourjs"); if (z) { z.textContent = txt; z.className = "retourjs " + (classe || ""); } }
+  // Le message paraît dans le bloc où la personne vient d'agir (la page d'entrée en a deux, dont un caché).
+  function dire(el, txt, classe) { var z = (el.closest("[data-bienvenue],[data-retour],.cle") || el.closest("main")).querySelector(".retourjs"); if (z) { z.textContent = txt; z.className = "retourjs " + (classe || ""); } }
   var possible = !!(window.PublicKeyCredential && navigator.credentials);
   // L'adresse du portail : « /admin » sur le site du commerce, « /client » ailleurs. Le serveur l'écrit dans la page.
   var B = document.documentElement.getAttribute("data-base") || "/client";
   // Le bouton nomme ce que l'appareil offre vraiment : Face ID, Touch ID ou l'empreinte.
   var ua = navigator.userAgent, pomme = /iPhone|iPad|Macintosh/.test(ua);
-  var genre = /iPhone/.test(ua) && screen.height > 736 ? "ios" : pomme ? "touch" : /Android/.test(ua) ? "android" : "";
+  var genre = /iPhone/.test(ua) && screen.height > 736 ? "ios" : pomme ? "touch" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "windows" : "";
+  // Ni empreinte, ni visage, ni NIP sur cet appareil (souvent un ordinateur) : on montre le mot de passe, plutôt que de laisser
+  // le navigateur réclamer une clé USB.
+  (possible && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false))
+    .catch(function () { return false; }).then(function (oui) { if (!oui) document.documentElement.className += " sans-bio"; });
   if (genre && possible) Array.prototype.forEach.call(document.querySelectorAll("[data-" + genre + "]"), function (b) { b.textContent = b.getAttribute("data-" + genre); });
   var SANS = "Cet appareil ou ce navigateur ne permet pas l'accès par empreinte ou visage. Vous pouvez continuer avec les liens reçus par texto.";
 
@@ -84,12 +89,37 @@
     }).catch(function () { btn.disabled = false; dire(btn, "La connexion à Internet a manqué. Réessayez.", "erreur"); });
   }
 
+  // Mot de passe : à la première entrée (le lien est accepté, puis le mot de passe est gardé), ou pour revenir.
+  var PERDU = "La connexion à Internet a manqué. Réessayez.";
+  function mdpNeuf(form, b) {
+    var mdp = form.elements.mdp.value;
+    if (mdp.length < 10) return dire(form, "Il faut au moins 10 caractères.", "erreur");
+    b.disabled = true;
+    envoyer(B + "/api/invitation", { jeton: jeton }).then(function (j) {
+      if (!j.ok) { b.disabled = false; return dire(form, j.error || "Ce lien n'est plus valide.", "erreur"); }
+      // Entrée faite. Si le mot de passe est refusé (trop facile à deviner), la page Compte le redemande.
+      return envoyer(B + "/api/mdp", { mdp: mdp }).then(function (k) { location.replace(B + (!k.ok ? "/compte?ok=mdp-refuse" : j.autres ? "/compte?autres=1" : "")); });
+    }).catch(function () { b.disabled = false; dire(form, PERDU, "erreur"); });
+  }
+  function mdpEntrer(form, b) {
+    b.disabled = true;
+    envoyer(B + "/api/connexion/mdp", { mdp: form.elements.mdp.value }).then(function (j) {
+      if (j.ok) return location.replace(B);
+      b.disabled = false; dire(form, j.error || "Ce mot de passe n'est pas le bon.", "erreur");
+    }).catch(function () { b.disabled = false; dire(form, PERDU, "erreur"); });
+  }
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest("form[data-mdp]"); if (!f) return;
+    e.preventDefault(); (f.getAttribute("data-mdp") === "neuf" ? mdpNeuf : mdpEntrer)(f, f.querySelector("button[type=submit]"));
+  });
+
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]"); if (!b) return;
     var a = b.getAttribute("data-action"), li = b.closest(".ligne"), ol = document.getElementById("lignes");
     if (a === "creer-cle") creerCle(b);
     else if (a === "entrer") entrer(b);
     else if (a === "accepter") accepter(b);
+    else if (a === "voir-mdp") { var bloc = b.closest("[data-bienvenue],[data-retour]"); bloc.className += " choix-mdp"; bloc.querySelector("input[type=password]").focus(); }
     else if (a === "ajouter" && ol && ol.children.length < 40) { var n = document.getElementById("ligne-vide").content.firstElementChild.cloneNode(true); ol.appendChild(n); n.querySelector("input").focus(); }
     else if (a === "retirer" && li) li.parentNode.removeChild(li);
     else if (a === "monter" && li && li.previousElementSibling) { li.parentNode.insertBefore(li, li.previousElementSibling); b.focus(); }

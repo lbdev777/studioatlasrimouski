@@ -107,7 +107,7 @@ async function route(request, env, ctx) {
     // Le chemin est comparé sans ses barres obliques de fin : « /admin/login/ » mène au même endroit que « /admin/login ».
     const chemin = url.pathname.replace(/\/+$/, "") || "/";
     // Le portail vit aussi à l'adresse de chaque site (« …/admin/api/… ») : mêmes limites que sous /client.
-    if (request.method === "POST" && env.LIMITE && (FORMULAIRES.includes(chemin) || /\/admin\/api\/(invitation|connexion|connexion\/options)$/.test(chemin))) {
+    if (request.method === "POST" && env.LIMITE && (FORMULAIRES.includes(chemin) || /\/admin\/api\/(invitation|connexion|connexion\/options|connexion\/mdp)$/.test(chemin))) {
       const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + chemin });
       if (!success) return new Response(JSON.stringify({ ok: false, error: "Trop d'envois d'un coup. Réessayez dans une minute." }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }

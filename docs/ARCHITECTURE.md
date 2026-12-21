@@ -51,7 +51,9 @@ site elle n'ouvre que ce site.
 
 ## Atlas Client : qui peut entrer
 
-Il n'y a aucun mot de passe côté commerçant.
+La clé d'accès (empreinte, visage ou NIP de l'appareil) est la porte normale. Un mot de passe est possible, au choix du
+commerçant, pour un appareil qui n'a rien de tout ça (souvent un ordinateur) : c'est la porte la plus faible, et elle est
+bornée (voir le point 4).
 
 1. **Invitation.** Dans la console, « Donner un accès » crée le compte et un lien
    `<adresse du site>/admin#<jeton>`. Le jeton fait 32 octets aléatoires. Il est dans le fragment de
@@ -73,6 +75,10 @@ Il n'y a aucun mot de passe côté commerçant.
    connexion partie une milliseconde avant la coupure ne laisse donc rien derrière elle.
 
 Rien de cryptographique n'est inventé : hasard, empreintes et signatures viennent de WebCrypto.
+
+4. **Mot de passe (facultatif).** Seulement à l'adresse d'un site (`…/admin/api/connexion/mdp`), jamais sous `/client`.
+   Le commerçant le crée à sa première entrée (appareil sans empreinte ni visage) ou dans « Compte ». Oublié : le studio
+   envoie un nouveau lien. « Couper ses accès » l'efface avec le reste. La table `essais_mdp` compte les essais ratés par site.
 
 ## Atlas Client : qui peut faire quoi
 
@@ -162,7 +168,9 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
 | Un employé dépasse son rôle | droits vérifiés côté serveur, jamais seulement cachés à l'écran | essais 8, 15 |
 | Vol ou devinette d'un lien d'invitation | 256 bits de hasard, 72 heures, usage unique, limite de 5 essais par minute, empreinte seulement en base | essais 11, 12, 34 |
 | Vol de session | témoin HttpOnly, Secure, préfixe `__Host-`, expiration, « Couper les accès » dans la console | essais 29, 30, 33 |
-| Hameçonnage d'un mot de passe | il n'y a pas de mot de passe ; une clé d'accès ne fonctionne que sur le vrai site | essais 22, 23, 24 |
+| Hameçonnage | une clé d'accès ne fonctionne que sur le vrai site. Un mot de passe, lui, peut être donné à un faux site : **risque accepté** pour le commerçant qui en choisit un | essais 22, 23, 24 |
+| Deviner un mot de passe | 10 caractères au moins, les plus courants refusés, 5 essais par minute par connexion, 10 essais ratés en 15 minutes ferment la porte du mot de passe pour ce site | essais 51, 52 |
+| Vol de la base | le mot de passe est dérivé par PBKDF2-SHA256 (600 000 tours, sel par compte), jamais gardé en clair | lecture du code |
 | Requête forgée depuis un autre site (CSRF) | origine vérifiée sur chaque envoi, SameSite=Lax | essais 11, 21 |
 | Code injecté dans un champ (XSS) | tout texte est échappé à l'affichage ; CSP sans script en ligne sur le portail | essais 18, 33 |
 | Injection SQL | requêtes préparées partout, aucun texte collé dans une requête | lecture du code |

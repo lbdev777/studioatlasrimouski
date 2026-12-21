@@ -10,6 +10,7 @@ CREATE TABLE comptes (
   poignee TEXT NOT NULL UNIQUE,   -- identifiant aléatoire remis à ses clés d'accès (jamais son nom)
   actif INTEGER NOT NULL DEFAULT 1,
   generation INTEGER NOT NULL DEFAULT 0,   -- change à chaque coupure : une session ou une clé d'avant ne vaut plus rien
+  mdp TEXT,                       -- mot de passe facultatif, dérivé par PBKDF2 (jamais en clair) ; NULL = aucun
   cree INTEGER NOT NULL,
   derniere_connexion INTEGER
 );
@@ -47,3 +48,7 @@ CREATE INDEX changements_site ON changements(site_id, ts);
 ALTER TABLE site_demandes ADD COLUMN statut TEXT NOT NULL DEFAULT 'nouvelle';
 ALTER TABLE site_demandes ADD COLUMN note TEXT;
 ALTER TABLE site_demandes ADD COLUMN modifie INTEGER;
+
+-- Essais ratés de mot de passe, par site : 10 en 15 minutes ferment la porte du mot de passe pour ce site (la clé d'accès reste).
+CREATE TABLE essais_mdp (site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE, ts INTEGER NOT NULL);
+CREATE INDEX essais_mdp_site ON essais_mdp (site_id, ts);

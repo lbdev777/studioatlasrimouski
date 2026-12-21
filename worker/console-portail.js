@@ -11,13 +11,13 @@ const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle
 const texte = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 
 const GENS = `SELECT c.id, c.nom, c.telephone, c.actif, c.derniere_connexion, a.role, a.site_id, s.nom AS site, s.slug, s.statut, s.domaine,
-  (SELECT COUNT(*) FROM cles k WHERE k.compte_id = c.id) AS cles,
+  (SELECT COUNT(*) FROM cles k WHERE k.compte_id = c.id) AS cles, c.mdp IS NOT NULL AS mdp,
   (SELECT COUNT(*) FROM sessions x WHERE x.compte_id = c.id AND x.expire > ?1) AS appareils,
   (SELECT MAX(i.expire) FROM invitations i WHERE i.compte_id = c.id AND i.utilise IS NULL AND i.expire > ?1) AS invite
   FROM acces a JOIN comptes c ON c.id = a.compte_id JOIN sites s ON s.id = a.site_id`;
 
 const etat = (g) => (!g.actif ? '<span class="tag gris">Désactivé</span>'
-  : g.derniere_connexion ? `<span class="tag ok">Actif</span> <span class="muted">dernière connexion ${esc(quand(g.derniere_connexion))}, ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}, ${g.cles ? "empreinte ou visage activé" : "sans empreinte ni visage"}</span>`
+  : g.derniere_connexion ? `<span class="tag ok">Actif</span> <span class="muted">dernière connexion ${esc(quand(g.derniere_connexion))}, ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}, ${g.cles ? "empreinte ou visage activé" : "sans empreinte ni visage"}${g.mdp ? ", mot de passe" : ""}</span>`
   : g.invite ? `<span class="tag">Lien envoyé</span> <span class="muted">valide jusqu'au ${esc(quand(g.invite))}</span>` : '<span class="tag hot">Lien expiré</span>');
 const bouton = (action, label, classe = "light", confirmer = "") =>
   `<form class="inline" method="post" action="${action}"${confirmer ? ` onsubmit="return confirm('${confirmer}')"` : ""}><button class="${classe}" type="submit">${label}</button></form>`;
