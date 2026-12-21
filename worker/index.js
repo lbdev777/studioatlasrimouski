@@ -13,8 +13,7 @@ const ATLAS_HOST = /(^|\.)studioatlasrimouski\.ca$|\.workers\.dev$|^localhost$|^
 
 const MAX = { nom: 120, entreprise: 160, courriel: 200, telephone: 40, message: 5000 };
 
-// Pendant la transition DNS, la copie GitHub du site envoie aussi ici.
-const ALLOWED_ORIGINS = ["https://studioatlasrimouski.ca", "https://www.studioatlasrimouski.ca", "https://lbdev777.github.io"];
+const ALLOWED_ORIGINS = ["https://studioatlasrimouski.ca", "https://www.studioatlasrimouski.ca"];
 let currentOrigin = "";
 
 function json(data, status = 200) {
@@ -67,6 +66,12 @@ const SECURITE = {
 };
 // Formulaires publics : 5 envois par minute par connexion, pour qu'un robot ne puisse pas inonder la boîte courriel.
 const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/admin/login"];
+
+// Pages du site (fichiers statiques) : seuls nos propres scripts s'exécutent. Un script injecté ne tournerait pas.
+// Chaque petit script écrit dans une page a son empreinte ici ; worker/securite.test.mjs vérifie qu'il n'en manque aucune.
+export const SCRIPTS_PERMIS = ["sha256-+0J+y8OqCCjYOJHETmJ9Eh77ZFKCMH9XP5PIbNGNIYA=", "sha256-3M5+jAsqm914CByF00VB3qhSWb3DjsB/NMwKrcegB3s=", "sha256-Q0psz9AbdWjMfMFZXV8fvBRgLHamg6bDkOEUFLYPTvM=", "sha256-S211MarnhCB+ZogDY9SKbdoQbnj2eQCRFNBLhn2eI2E=", "sha256-re+qsALlAO9Ps/I8TEZ1Lb8mLTkFSo4BYKJyyToPG/k=", "sha256-rkQAD1Usr7TqhqoFWCN15UOW6eCQZnJuXe4PD+VPULk=", "sha256-uK7k0Lk1qskedY2bEoDsXJVkrLChmG2J6qIi414Mtto=", "sha256-zW9INZkzPws7aLV/n6JwrLZiW1Iq73xgJq69xEWM91I="];
+const CSP_PAGES = "default-src 'self'; script-src 'self' " + SCRIPTS_PERMIS.map((h) => `'${h}'`).join(" ") +
+  "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
 export default {
   async fetch(request, env, ctx) {
@@ -142,7 +147,11 @@ async function route(request, env, ctx) {
       return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact.html?envoye=1#contact", 303);
     }
 
-    return env.ASSETS.fetch(request);
+    const page = await env.ASSETS.fetch(request);
+    if (!(page.headers.get("content-type") || "").includes("text/html")) return page;
+    const h = new Headers(page.headers);
+    h.set("content-security-policy", CSP_PAGES);
+    return new Response(page.body, { status: page.status, headers: h });
 }
 
 // Reconnaît les messages publicitaires envoyés en masse par des robots.

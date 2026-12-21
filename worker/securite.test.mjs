@@ -26,3 +26,18 @@ for (let i = 0; i < 5; i++) assert.notEqual((await envoi()).status, 429);
 assert.equal((await envoi()).status, 429);
 
 console.log("ok : en-têtes, admin DENY, image mal formée 404, 6e envoi bloqué (429)");
+
+// Pages statiques : CSP stricte, et chaque script écrit dans une page est permis (sinon il serait bloqué en ligne).
+import { SCRIPTS_PERMIS } from "./index.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+const racine = new URL("..", import.meta.url).pathname;
+const pages = [...readdirSync(racine).filter((f) => f.endsWith(".html")), ...readdirSync(racine + "exemples").filter((f) => f.endsWith(".html")).map((f) => "exemples/" + f)];
+for (const f of pages) for (const [, js] of readFileSync(racine + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g))
+  assert.ok(SCRIPTS_PERMIS.includes("sha256-" + createHash("sha256").update(js).digest("base64")), "script non permis dans " + f);
+const envHtml = { ...env, ASSETS: { fetch: async () => new Response("<p>x</p>", { headers: { "content-type": "text/html" } }) } };
+r = await worker.fetch(new Request("https://studioatlasrimouski.ca/forfaits.html"), envHtml, ctx);
+assert.match(r.headers.get("content-security-policy"), /script-src 'self' 'sha256-/);
+r = await worker.fetch(new Request("https://studioatlasrimouski.ca/api/contact", { method: "OPTIONS", headers: { origin: "https://lbdev777.github.io" } }), env, ctx);
+assert.equal(r.headers.get("access-control-allow-origin"), null);
+console.log("ok : CSP stricte sur", pages.length, "pages, CORS limité au domaine");
