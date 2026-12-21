@@ -1,0 +1,15 @@
+#!/bin/bash
+# Lance le moteur local (workerd) avec une base neuve, puis tous les essais. Rien ne touche Cloudflare.
+#   essais/lancer.sh                      (wrangler pris avec npx)
+#   WRANGLER=/chemin/wrangler GARDER=1 essais/lancer.sh    (laisse le moteur ouvert sur le port 8787)
+cd "$(dirname "$0")/.." || exit 1
+W=${WRANGLER:-npx wrangler}; ETAT=${ETAT:-/tmp/atlas-essais}; export WRANGLER_SEND_METRICS=false CI=1
+# Mot de passe de la console pour les essais seulement : il ne quitte pas ce poste (fichier ignoré par git).
+[ -f .dev.vars ] || echo "ADMIN_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')" > .dev.vars
+pkill -f "wrangler dev --env preprod" 2>/dev/null; pkill -f "workerd serve" 2>/dev/null; sleep 1; rm -rf "$ETAT"; mkdir -p "$ETAT"
+for f in donnees/0001_base.sql donnees/0002_portail.sql; do $W d1 execute atlas-preprod --env preprod --local --persist-to "$ETAT" --file "$f" > /dev/null || { echo "schéma refusé : $f"; exit 1; }; done
+($W dev --env preprod --port 8787 --ip 127.0.0.1 --persist-to "$ETAT" > "$ETAT/dev.log" 2>&1 &)
+for i in $(seq 1 40); do sleep 1; curl -s -o /dev/null http://localhost:8787/client && break; done
+node worker/securite.test.mjs && node essais/portail.test.mjs; code=$?
+[ -n "$GARDER" ] || { pkill -f "wrangler dev --env preprod"; pkill -f "workerd serve"; }
+exit $code

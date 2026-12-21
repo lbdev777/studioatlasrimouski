@@ -1,0 +1,448 @@
+// Atlas Client : le portail des commerçants, sous /client.
+//
+// Règle de base : chaque page et chaque action vérifie d'abord, côté serveur, que la personne connectée a le droit
+// voulu sur CE site (fonction siteDe). Un site auquel on n'a pas accès répond « introuvable », comme un site qui n'existe pas.
+// Chaque changement garde l'état d'avant (table versions) et s'inscrit au journal.
+
+import { JOURS, lireData, okHeure, okUrl, geocoder } from "./sites.js";
+import * as A from "./acces.js";
+
+const TZ = "America/Toronto";
+const COURRIEL = "studioatlasrimouski@gmail.com";
+export const MAX_LIGNES = 40;
+
+// Ce que chaque rôle peut faire. Un rôle absent de cette table ne peut rien faire.
+export const DROITS = {
+  proprietaire: ["horaire", "coordonnees", "prix", "annonce", "demandes", "export", "aide", "historique"],
+  employe: ["horaire", "annonce", "demandes"],
+};
+export const STATUTS = [["nouvelle", "Nouvelle"], ["consultee", "Consultée"], ["a_traiter", "À traiter"], ["en_attente", "En attente"], ["contacte", "Client contacté"],
+  ["acceptee", "Acceptée"], ["refusee", "Refusée"], ["terminee", "Terminée"], ["archivee", "Archivée"]];
+const VUES = { ouvertes: ["nouvelle", "consultee", "a_traiter", "en_attente", "contacte"], reglees: ["acceptee", "refusee", "terminee"], archives: ["archivee"] };
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ligne1 = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+const para = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, n);
+const maj = (t) => { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+const hh = (t) => { const [h, m] = String(t).split(":"); return `${+h} h${m && m !== "00" ? " " + m : ""}`; };
+const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(ts));
+const aujourdhui = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());   // AAAA-MM-JJ, à l'heure de Rimouski
+
+// Aucune ressource d'ailleurs, aucun script écrit dans la page, aucun cadre : le portail ne charge que ses deux fichiers.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+// « same-origin » : rien ne sort vers un autre site, et le navigateur continue d'annoncer l'origine de nos propres formulaires.
+export const ENTETES = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "referrer-policy": "same-origin", "x-frame-options": "DENY", "content-security-policy": CSP };
+const html = (corps, status = 200, h = {}) => new Response(corps, { status, headers: { "content-type": "text/html; charset=utf-8", ...ENTETES, ...h } });
+const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...ENTETES, ...h } });
+const vers = (ou, h = {}) => new Response(null, { status: 303, headers: { location: ou, ...ENTETES, ...h } });
+
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123A6B"/><path d="M14 14h36a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="32" y="38" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="24" fill="#0B1B33">a</text></svg>';
+
+// vitrine : nom du commerce inventé de la démonstration publique (l'en-tête n'y mène nulle part).
+export function page(titre, corps, { compte = null, vitrine = "" } = {}) {
+  return `<!DOCTYPE html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0B1B33">
+<title>${esc(titre)} · Studio Atlas</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/client.css"><script src="/client.js" defer></script></head><body>
+<header class="haut">${vitrine ? `<span class="marque">${LOGO}<span>Studio Atlas</span></span><span class="qui">${esc(vitrine)}</span>` : `<a class="marque" href="/client">${LOGO}<span>Studio Atlas</span></a>${compte ? `<a class="qui" href="/client/compte">${esc(compte.nom)}</a>` : ""}`}</header>
+<main class="page">${corps}</main></body></html>`;
+}
+const introuvable = (compte) => html(page("Introuvable", `<h1>Page introuvable</h1><p>Cette page n'existe pas, ou vous n'y avez pas accès.</p><p><a href="/client">Revenir à mon portail</a></p>`, { compte }), 404);
+
+// ---------- les sections qu'un commerçant modifie lui-même ----------
+// lire(fd, d) valide ce qui vient du formulaire et retourne { champs, erreurs }. Rien n'est accepté tel quel.
+const TEL = /^\+?[0-9 ().-]{7,20}(\s?(poste|ext\.?|x)\s?\d{1,6})?$/i;
+function lien(v, hotes, nom, erreurs) {
+  v = ligne1(v, 300);
+  if (!v) return "";
+  let h = "";
+  try { h = new URL(v).hostname.replace(/^(www|m)\./, ""); } catch {}
+  if (!okUrl(v) || !hotes.includes(h)) { erreurs.push(`Le lien ${nom} doit commencer par https://www.${hotes[0]}/`); return v; }
+  return v;
+}
+export function prixPropre(p) {
+  p = ligne1(p, 30);
+  const m = p.match(/^\$?\s?(\d{1,6})(?:[.,](\d{1,2}))?\s?\$?$/);       // « 16.99 », « 16,9 $ », « 12 » : même écriture partout
+  return m ? `${m[1]}${m[2] ? "," + m[2].padEnd(2, "0") : ""} $` : p;
+}
+
+export const SECTIONS = {
+  horaire: {
+    champs: ["horaire", "horaireNote"],
+    lire(fd) {
+      const horaire = {}, erreurs = [];
+      for (const [k, nom] of JOURS) {
+        const o = String(fd.get("o_" + k) || ""), f = String(fd.get("f_" + k) || "");
+        if (fd.get("ferme_" + k) || (!o && !f)) continue;
+        if (!okHeure(o) || !okHeure(f) || o === f) { erreurs.push(`${nom} : il faut une heure d'ouverture et une heure de fermeture, ou cocher « Fermé ».`); continue; }
+        horaire[k] = [o.padStart(5, "0"), f.padStart(5, "0")];
+      }
+      return { champs: { horaire, horaireNote: ligne1(fd.get("horaire_note"), 160) }, erreurs };
+    },
+  },
+  coordonnees: {
+    champs: ["telephone", "courriel", "adresse", "ville", "codepostal", "facebook", "instagram", "lat", "lon"],
+    lire(fd, d) {
+      const erreurs = [], c = { telephone: ligne1(fd.get("telephone"), 30), courriel: ligne1(fd.get("courriel"), 120).toLowerCase(), adresse: ligne1(fd.get("adresse"), 160),
+        ville: ligne1(fd.get("ville"), 60) || d.ville || "Rimouski", codepostal: ligne1(fd.get("codepostal"), 10).toUpperCase().replace(/^([A-Z]\d[A-Z])\s?(\d[A-Z]\d)$/, "$1 $2") };
+      if (c.telephone && (!TEL.test(c.telephone) || c.telephone.replace(/\D/g, "").length < 10)) erreurs.push("Le téléphone doit avoir au moins 10 chiffres (exemple : 418 555-1234).");
+      if (c.courriel && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.courriel)) erreurs.push("L'adresse courriel semble incomplète (exemple : nom@domaine.com).");
+      if (c.codepostal && !/^[A-Z]\d[A-Z] \d[A-Z]\d$/.test(c.codepostal)) erreurs.push("Le code postal doit ressembler à G5L 1A1.");
+      c.facebook = lien(fd.get("facebook"), ["facebook.com", "fb.com"], "Facebook", erreurs);
+      c.instagram = lien(fd.get("instagram"), ["instagram.com"], "Instagram", erreurs);
+      c.lat = d.lat; c.lon = d.lon;
+      return { champs: c, erreurs };
+    },
+  },
+  prix: {
+    champs: ["services", "servicesNote"],
+    lire(fd) {
+      const erreurs = [], n = fd.getAll("n"), p = fd.getAll("p"), dd = fd.getAll("d"), services = [];
+      if (n.length > MAX_LIGNES + 5) erreurs.push(`La liste ne peut pas dépasser ${MAX_LIGNES} lignes.`);
+      n.slice(0, MAX_LIGNES).forEach((x, i) => {
+        const s = { n: ligne1(x, 90), d: ligne1(dd[i], 220), p: prixPropre(p[i]) };
+        if (s.n) services.push(s);
+        else if (s.d || s.p) erreurs.push(`Ligne ${i + 1} : il manque le nom.`);
+      });
+      return { champs: { services, servicesNote: ligne1(fd.get("services_note"), 200) }, erreurs };
+    },
+  },
+  annonce: {
+    champs: ["annonce", "promo"],
+    lire(fd) {
+      const erreurs = [], titre = ligne1(fd.get("promo_titre"), 90), texte = para(fd.get("promo_texte"), 400), fin = ligne1(fd.get("promo_fin"), 10);
+      if (fin && (!/^\d{4}-\d{2}-\d{2}$/.test(fin) || isNaN(Date.parse(fin)))) erreurs.push("La date de fin de l'offre n'est pas valide.");
+      else if (fin && fin < aujourdhui()) erreurs.push("La date de fin de l'offre est déjà passée.");
+      return { champs: { annonce: ligne1(fd.get("annonce"), 120), promo: titre || texte ? { titre, texte, fin: erreurs.length ? "" : fin } : null }, erreurs };
+    },
+  },
+};
+
+// Ce qui a changé, en une phrase lisible : pour l'historique et le journal. Chaîne vide = rien n'a changé.
+export function resumer(section, a, b) {
+  const out = [], v = (x) => x || "";
+  if (section === "horaire") {
+    const f = (h) => (h ? `${hh(h[0])} à ${hh(h[1])}` : "fermé");
+    for (const [k, nom] of JOURS) if (f(a.horaire?.[k]) !== f(b.horaire?.[k])) out.push(`${nom} : ${f(b.horaire?.[k])}`);
+    if (v(a.horaireNote) !== v(b.horaireNote)) out.push(b.horaireNote ? "note modifiée" : "note retirée");
+  } else if (section === "prix") {
+    const av = new Map((a.services || []).map((s) => [s.n, s])), ap = new Map((b.services || []).map((s) => [s.n, s]));
+    for (const [n, s] of ap) {
+      const o = av.get(n);
+      if (!o) out.push(`ajout : ${n}`);
+      else if (v(o.p) !== v(s.p)) out.push(`${n} : ${o.p || "sans prix"} → ${s.p || "sans prix"}`);
+      else if (v(o.d) !== v(s.d)) out.push(`${n} : détail modifié`);
+    }
+    for (const n of av.keys()) if (!ap.has(n)) out.push(`retrait : ${n}`);
+    if (!out.length && (a.services || []).map((s) => s.n).join("\n") !== (b.services || []).map((s) => s.n).join("\n")) out.push("ordre modifié");
+    if (v(a.servicesNote) !== v(b.servicesNote)) out.push("note modifiée");
+  } else if (section === "coordonnees") {
+    for (const [k, nom] of [["telephone", "téléphone"], ["courriel", "courriel"], ["adresse", "adresse"], ["ville", "ville"], ["codepostal", "code postal"], ["facebook", "Facebook"], ["instagram", "Instagram"]]) if (v(a[k]) !== v(b[k])) out.push(nom);
+  } else if (section === "annonce") {
+    if (v(a.annonce) !== v(b.annonce)) out.push(b.annonce ? `annonce : « ${b.annonce} »` : "annonce retirée");
+    if (JSON.stringify(a.promo || null) !== JSON.stringify(b.promo || null)) out.push(b.promo ? `offre : ${b.promo.titre || "modifiée"}` : "offre retirée");
+  }
+  return out.length > 4 ? `${out.slice(0, 4).join(" ; ")} ; et ${out.length - 4} de plus` : out.join(" ; ");
+}
+
+// Enregistre les champs d'une section. Dans la même transaction : l'état d'avant va dans versions, puis le site change,
+// seulement si personne ne l'a modifié depuis la lecture (modifie). Retourne false si quelqu'un est passé avant.
+export async function enregistrer(env, row, acteur, compteId, section, champs, resume) {
+  const now = Math.max(Date.now(), row.modifie + 1);
+  const apres = JSON.stringify({ ...JSON.parse(row.data || "{}"), ...champs });
+  const r = await env.DB.batch([
+    env.DB.prepare("INSERT INTO versions (site_id, ts, acteur, compte_id, section, resume, data) SELECT id, ?, ?, ?, ?, ?, data FROM sites WHERE id = ? AND modifie = ?").bind(now, acteur, compteId, section, resume, row.id, row.modifie),
+    env.DB.prepare("UPDATE sites SET data = ?, modifie = ? WHERE id = ? AND modifie = ?").bind(apres, now, row.id, row.modifie),
+  ]);
+  if (r[1].meta.changes !== 1) return false;
+  await A.noter(env, acteur, "site." + section, { compte: compteId, site: row.id, detail: resume });
+  // On garde les 60 derniers états d'un site.
+  if (Math.random() < 0.1) await env.DB.prepare("DELETE FROM versions WHERE site_id = ?1 AND id NOT IN (SELECT id FROM versions WHERE site_id = ?1 ORDER BY ts DESC, id DESC LIMIT 60)").bind(row.id).run();
+  return true;
+}
+
+// Le site demandé, seulement si cette personne y a accès avec ce droit. C'est la seule porte vers les données d'un site.
+export async function siteDe(env, compte, id, droit) {
+  const row = await env.DB.prepare("SELECT s.*, a.role FROM sites s JOIN acces a ON a.site_id = s.id AND a.compte_id = ? WHERE s.id = ? AND s.statut != 'archive'").bind(compte.id, id).first();
+  return row && (!droit || (DROITS[row.role] || []).includes(droit)) ? row : null;
+}
+
+// ---------- formulaires (les mêmes servent à la démonstration publique) ----------
+const ligne = (s = {}) => `<li class="ligne"><label>Nom<input name="n" maxlength="90" value="${esc(s.n || "")}"></label><label>Prix<input name="p" maxlength="30" value="${esc(s.p || "")}" placeholder="16,99 $"></label><label class="large">Détail (facultatif)<input name="d" maxlength="220" value="${esc(s.d || "")}"></label><p class="outils"><button type="button" data-action="monter">Monter</button><button type="button" data-action="retirer">Retirer</button></p></li>`;
+export const FORMS = {
+  horaire: (d) => `<div class="jours">${JOURS.map(([k, nom]) => { const h = d.horaire?.[k]; return `<fieldset class="jour"><legend>${nom}</legend><label class="coche"><input type="checkbox" name="ferme_${k}"${h ? "" : " checked"}> Fermé</label><p class="heures"><label>De<input type="time" name="o_${k}" value="${h ? esc(h[0]) : ""}"></label><label>à<input type="time" name="f_${k}" value="${h ? esc(h[1]) : ""}"></label></p></fieldset>`; }).join("")}</div>
+<label>Note sous l'horaire (facultatif)<input name="horaire_note" maxlength="160" value="${esc(d.horaireNote || "")}" placeholder="Exemple : fermé les jours fériés"></label>`,
+  coordonnees: (d) => `<label>Téléphone<input name="telephone" type="tel" maxlength="30" autocomplete="tel" value="${esc(d.telephone || "")}"></label>
+<label>Courriel affiché sur le site (facultatif)<input name="courriel" type="email" maxlength="120" autocomplete="email" value="${esc(d.courriel || "")}"></label>
+<label>Adresse<input name="adresse" maxlength="160" autocomplete="street-address" value="${esc(d.adresse || "")}"></label>
+<div class="deux"><label>Ville<input name="ville" maxlength="60" value="${esc(d.ville || "")}"></label><label>Code postal<input name="codepostal" maxlength="10" autocomplete="postal-code" value="${esc(d.codepostal || "")}"></label></div>
+<label>Lien de votre page Facebook (facultatif)<input name="facebook" type="url" maxlength="300" value="${esc(d.facebook || "")}" placeholder="https://www.facebook.com/…"></label>
+<label>Lien de votre compte Instagram (facultatif)<input name="instagram" type="url" maxlength="300" value="${esc(d.instagram || "")}" placeholder="https://www.instagram.com/…"></label>`,
+  prix: (d) => `<ol class="lignes" id="lignes">${[...(d.services || []), {}, {}].slice(0, MAX_LIGNES).map(ligne).join("")}</ol><template id="ligne-vide">${ligne()}</template>
+<p><button type="button" class="btn second" data-action="ajouter">Ajouter une ligne</button></p>
+<label>Note sous la liste (facultatif)<input name="services_note" maxlength="200" value="${esc(d.servicesNote || "")}" placeholder="Exemple : taxes en sus"></label>`,
+  annonce: (d) => `<label>Annonce en haut du site (facultatif)<input name="annonce" maxlength="120" value="${esc(d.annonce || "")}" placeholder="Exemple : fermé du 24 au 26 décembre"></label>
+<p class="aide">Une ligne courte, visible tout en haut de votre site. Videz la case pour la retirer.</p>
+<h2>Offre spéciale</h2>
+<label>Titre de l'offre (facultatif)<input name="promo_titre" maxlength="90" value="${esc(d.promo?.titre || "")}" placeholder="Exemple : 2 pour 1 le mardi"></label>
+<label>Détails<textarea name="promo_texte" maxlength="400" rows="3">${esc(d.promo?.texte || "")}</textarea></label>
+<label>Dernier jour de l'offre (facultatif)<input name="promo_fin" type="date" value="${esc(d.promo?.fin || "")}"></label>`,
+};
+const TITRES = {
+  horaire: () => ["Horaire", "Vos heures d'ouverture, jour par jour."],
+  coordonnees: () => ["Coordonnées", "Votre téléphone, votre adresse et vos liens."],
+  prix: (menu) => [menu ? "Menu et prix" : "Services et prix", menu ? "Ajoutez un plat, changez un prix, retirez ce qui n'est plus offert." : "Ajoutez un service, changez un prix, retirez ce qui n'est plus offert."],
+  annonce: () => ["Annonce et offre", "Un message temporaire pour vos clients : une fermeture, une promotion, une nouveauté."],
+};
+const erreursHtml = (erreurs) => (erreurs.length ? `<div class="alerte" role="alert"><b>Ce n'est pas encore enregistré.</b><ul>${erreurs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : "");
+
+function pageSection(row, d, section, compte, erreurs = []) {
+  const [titre, aide] = TITRES[section](row.theme === "bistro");
+  return page(titre, `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>${titre}</h1><p class="sous">${aide}</p>${erreursHtml(erreurs)}
+<form method="post" action="/client/s/${row.id}/${section}"><input type="hidden" name="m" value="${row.modifie}">${FORMS[section](d)}
+<div class="barre"><button class="btn" type="submit">${row.statut === "enligne" ? "Mettre en ligne" : "Enregistrer"}</button><a href="/client/s/${row.id}">Annuler</a></div></form>`, { compte });
+}
+
+const adresseSite = (row) => (row.statut === "enligne" && row.domaine ? `https://${row.domaine}/` : `/apercu/${encodeURIComponent(row.slug)}`);
+function etatHoraire(d) {
+  const k = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"][new Date(aujourdhui() + "T12:00:00Z").getUTCDay()], h = d.horaire?.[k];
+  return h ? `Aujourd'hui : ${hh(h[0])} à ${hh(h[1])}` : Object.keys(d.horaire || {}).length ? "Aujourd'hui : fermé" : "Aucun horaire affiché";
+}
+
+async function accueilSite(env, row, compte, url) {
+  const d = lireData(row), peut = (x) => (DROITS[row.role] || []).includes(x), menu = row.theme === "bistro", ok = url.searchParams.get("ok");
+  const neuves = peut("demandes") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM site_demandes WHERE site_id = ? AND statut = 'nouvelle'").bind(row.id).first())?.n || 0 : 0;
+  const cles = (await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first())?.n || 0;
+  const dernier = await env.DB.prepare("SELECT ts, resume FROM versions WHERE site_id = ? ORDER BY ts DESC LIMIT 1").bind(row.id).first();
+  const rang = (droit, chemin, titre, etat, neuf) => (peut(droit) ? `<a href="/client/s/${row.id}/${chemin}"><b>${titre}</b><span${neuf ? ' class="neuf"' : ""}>${esc(etat)}</span></a>` : "");
+  const msg = ok === "rien" ? `<p class="note" role="status">Rien n'a changé : votre site est resté comme il était.</p>`
+    : SECTIONS[ok] || ok === "retour" ? `<p class="succes" role="status"><b>C'est en ligne.</b> ${row.statut === "enligne" ? "Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">Voir mon site</a></p>` : "";
+  return html(page(row.nom, `${msg}
+${cles ? "" : `<div class="cle" id="cle"><p><b>Revenez d'un seul geste.</b> Activez l'accès par empreinte, par visage ou par le NIP de cet appareil : vous n'aurez plus besoin d'un lien.</p><p><button class="btn" type="button" data-action="creer-cle">Activer sur cet appareil</button></p><p class="retourjs" role="status" aria-live="polite"></p></div>`}
+<p class="etat">${row.statut === "enligne" && row.domaine ? `<span class="pastille"></span>En ligne : <a href="https://${esc(row.domaine)}/" target="_blank" rel="noopener">${esc(row.domaine)}</a>` : `<span class="pastille attente"></span>Aperçu privé, pas encore en ligne. <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">Voir l'aperçu</a>`}</p>
+<h1>${esc(row.nom)}</h1>
+<nav class="liste" aria-label="Gérer mon site">
+${rang("demandes", "demandes", "Demandes reçues", neuves ? `${neuves} nouvelle${neuves > 1 ? "s" : ""}` : "Aucune nouvelle demande", neuves)}
+${rang("horaire", "horaire", "Horaire", etatHoraire(d))}
+${rang("prix", "prix", menu ? "Menu et prix" : "Services et prix", d.services.length ? `${d.services.length} ligne${d.services.length > 1 ? "s" : ""}` : "Liste vide")}
+${rang("annonce", "annonce", "Annonce et offre", d.annonce || (d.promo ? d.promo.titre || "Offre en cours" : "Aucune annonce"))}
+${rang("coordonnees", "coordonnees", "Coordonnées", d.telephone || d.adresse || "À compléter")}
+${rang("aide", "aide", "Demander un changement", "Une photo, une nouvelle section, autre chose : on s'en occupe")}
+${rang("historique", "historique", "Historique", dernier ? `Dernier changement : ${quand(dernier.ts)}` : "Aucun changement pour l'instant")}
+</nav>
+<p class="pied">Une question? Écrivez-nous par texto, ou à ${COURRIEL}.</p>`, { compte }));
+}
+
+// ---------- demandes reçues par le site du commerçant ----------
+const TYPES = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
+async function pageDemandes(env, ctx, row, compte, url) {
+  const vue = VUES[url.searchParams.get("voir")] ? url.searchParams.get("voir") : "ouvertes";
+  const liste = (await env.DB.prepare(`SELECT * FROM site_demandes WHERE site_id = ? AND statut IN (${VUES[vue].map(() => "?").join(",")}) ORDER BY ts DESC LIMIT 100`).bind(row.id, ...VUES[vue]).all()).results || [];
+  const onglet = (k, nom) => `<a href="?voir=${k}"${k === vue ? ' aria-current="page"' : ""}>${nom}</a>`;
+  const corps = liste.map((x) => {
+    let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {}
+    const tel = String(x.telephone || "").replace(/[^\d+]/g, "");
+    return `<li class="demande${x.statut === "nouvelle" ? " neuve" : ""}" id="d${x.id}"><p class="entete"><b>${esc(x.nom)}</b><span>${esc(TYPES[x.type] || "Message")}, le ${esc(quand(x.ts))}</span></p>
+<p class="joindre">${x.telephone ? `<a href="tel:${esc(tel)}">${esc(x.telephone)}</a>` : ""}${x.courriel ? `<a href="mailto:${esc(x.courriel)}">${esc(x.courriel)}</a>` : ""}</p>
+${[["Service", k.service], ["Moment souhaité", k.moment], ["Adresse", k.adresse]].filter((y) => y[1]).map(([a, b]) => `<p><b>${a} :</b> ${esc(b)}</p>`).join("")}${k.message ? `<p class="message">${esc(k.message)}</p>` : ""}
+<form method="post" action="/client/s/${row.id}/demandes/${x.id}"><input type="hidden" name="voir" value="${vue}"><div class="deux"><label>Statut<select name="statut">${STATUTS.map(([s, nom]) => `<option value="${s}"${s === x.statut ? " selected" : ""}>${nom}</option>`).join("")}</select></label>
+<label>Note pour vous (facultatif)<input name="note" maxlength="500" value="${esc(x.note || "")}"></label></div><button class="btn second" type="submit">Enregistrer</button></form></li>`;
+  }).join("");
+  // Les demandes affichées ne sont plus « nouvelles » à la prochaine visite.
+  if (vue === "ouvertes" && liste.some((x) => x.statut === "nouvelle")) ctx.waitUntil(env.DB.prepare("UPDATE site_demandes SET statut = 'consultee', modifie = ? WHERE site_id = ? AND statut = 'nouvelle'").bind(Date.now(), row.id).run());
+  return html(page("Demandes reçues", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Demandes reçues</h1>
+<p class="sous">Ce que vos clients vous ont écrit à partir de votre site. Rien n'est confirmé automatiquement : c'est vous qui rappelez.</p>
+<nav class="onglets" aria-label="Filtrer">${onglet("ouvertes", "À traiter")}${onglet("reglees", "Réglées")}${onglet("archives", "Archivées")}</nav>
+${url.searchParams.get("ok") ? `<p class="succes" role="status">Demande mise à jour.</p>` : ""}
+${corps ? `<ul class="demandes">${corps}</ul>` : `<p class="vide">Aucune demande ici pour l'instant.</p>`}
+${(DROITS[row.role] || []).includes("export") ? `<p><a href="/client/s/${row.id}/export">Télécharger toutes mes demandes (fichier CSV)</a></p>` : ""}`, { compte }));
+}
+// Une cellule qui commence par = + - @ serait lue comme une formule par un tableur : on la neutralise.
+const csv = (v) => { v = String(v ?? "").replace(/\r?\n/g, " "); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+
+// ---------- routes ----------
+async function corpsJson(request) {
+  const t = await request.text();
+  if (t.length > 12000) throw new Error("trop long");
+  const j = JSON.parse(t || "{}");
+  return j && typeof j === "object" ? j : {};
+}
+async function formulaire(request) {
+  const n = Number(request.headers.get("content-length"));
+  if (!(n >= 0) || n > 64000) return null;                       // un formulaire du portail pèse quelques kilo-octets
+  try { return await request.formData(); } catch { return null; }
+}
+
+export async function handlePortail(request, env, ctx, url) {
+  if (!env.DB) return html("Le portail n'est pas disponible pour l'instant.", 503);
+  if (url.hostname.startsWith("www.")) return Response.redirect(`https://${url.hostname.slice(4)}${url.pathname}${url.search}`, 301);
+  const p = url.pathname.replace(/\/+$/, "") || "/client", post = request.method === "POST";
+  if (!post && request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: ENTETES });
+  // Une action ne peut partir que de nos propres pages. Le navigateur l'atteste de deux façons, qu'une page ne peut pas falsifier :
+  // l'en-tête Origin, ou, s'il a été retiré (outil de confidentialité), l'en-tête Sec-Fetch-Site.
+  const origine = request.headers.get("origin");
+  const deChezNous = origine === url.origin || ((origine === null || origine === "null") && request.headers.get("sec-fetch-site") === "same-origin");
+  if (post && !deChezNous) return json({ ok: false, error: "Requête refusée." }, 403);
+  if (Math.random() < 0.02) ctx.waitUntil(A.menage(env).catch(() => {}));
+  const compte = await A.session(env, request);
+
+  // --- sans connexion ---
+  if (p === "/client/bienvenue") return html(page("Bienvenue", `<div data-bienvenue><h1>Bienvenue dans votre portail</h1><p class="sous">C'est ici que vous gérez votre horaire, vos prix et les demandes de vos clients.</p>
+<p><button class="btn" type="button" data-action="accepter">Ouvrir mon portail</button></p><p class="retourjs" role="status" aria-live="polite"></p>
+<noscript><p class="alerte">Votre navigateur bloque JavaScript. Activez-le, puis rouvrez le lien reçu par texto.</p></noscript></div>`));
+  if (post && p === "/client/api/invitation") {
+    let f; try { f = await corpsJson(request); } catch { return json({ ok: false, error: "Requête illisible." }, 400); }
+    const id = await A.accepterInvitation(env, f.jeton);
+    if (!id) { await A.noter(env, "systeme", "invitation.refusee"); return json({ ok: false, error: "Ce lien a déjà servi, ou il n'est plus valide. Écrivez-nous par texto et on vous en envoie un nouveau." }, 400); }
+    const cookie = await A.ouvrirSession(env, id, request, "invitation");
+    await A.noter(env, "client", "invitation.acceptee", { compte: id, detail: A.appareil(request) });
+    return json({ ok: true }, 200, { "set-cookie": cookie });
+  }
+  if (post && p === "/client/api/connexion/options") return json(await A.optionsConnexion(env, A.rp(url)));
+  if (post && p === "/client/api/connexion") {
+    let id;
+    try { id = await A.verifierConnexion(env, await corpsJson(request), A.rp(url)); }
+    catch (e) { await A.noter(env, "systeme", "connexion.echec", { detail: String(e && e.message || "").slice(0, 40) }); return json({ ok: false, error: "Cette clé d'accès n'a pas été reconnue. Réessayez, ou écrivez-nous par texto pour recevoir un nouveau lien." }, 401); }
+    const cookie = await A.ouvrirSession(env, id, request, "cle");
+    await A.noter(env, "client", "connexion", { compte: id, detail: A.appareil(request) });
+    return json({ ok: true }, 200, { "set-cookie": cookie });
+  }
+  if (!compte) {
+    if (p.startsWith("/client/api/")) return json({ ok: false, error: "Connexion requise." }, 401);
+    if (p !== "/client") return vers("/client");
+    return html(page("Connexion", `<h1>Votre portail</h1><p class="sous">Gérez votre horaire, vos prix et les demandes de vos clients.</p>
+<p><button class="btn" type="button" data-action="entrer">Ouvrir mon portail</button></p><p class="retourjs" role="status" aria-live="polite"></p>
+<p class="aide">Vous entrez avec l'empreinte, le visage ou le NIP de votre appareil. Il n'y a aucun mot de passe à retenir.</p>
+<h2>Première visite, ou nouvel appareil?</h2><p>Ouvrez le lien qu'on vous a envoyé par texto. Vous ne l'avez plus? Écrivez-nous par texto, ou à ${COURRIEL} : on vous en envoie un nouveau.</p>`));
+  }
+
+  // --- connecté ---
+  if (post && p === "/client/deconnexion") {
+    await env.DB.prepare("DELETE FROM sessions WHERE id_h = ?").bind(compte.session).run();
+    return vers("/client", { "set-cookie": A.COOKIE_VIDE });
+  }
+  if (post && p === "/client/api/cle/options") {
+    try { return json(await A.optionsCreation(env, compte, A.rp(url))); } catch { return json({ ok: false, error: "Vous avez déjà le nombre maximal d'appareils. Retirez-en un dans « Compte »." }, 400); }
+  }
+  if (post && p === "/client/api/cle") {
+    try { await A.enregistrerCle(env, compte, await corpsJson(request), A.rp(url), request); }
+    catch (e) { await A.noter(env, "systeme", "cle.refusee", { compte: compte.id, detail: String(e && e.message || "").slice(0, 40) }); return json({ ok: false, error: "L'activation n'a pas fonctionné sur cet appareil. Vous pouvez continuer sans, et réessayer plus tard." }, 400); }
+    await A.noter(env, "client", "cle.ajoutee", { compte: compte.id, detail: A.appareil(request) });
+    return json({ ok: true });
+  }
+  if (p === "/client") {
+    const sites = (await env.DB.prepare("SELECT s.id, s.nom, s.statut, s.domaine FROM sites s JOIN acces a ON a.site_id = s.id WHERE a.compte_id = ? AND s.statut != 'archive' ORDER BY s.nom").bind(compte.id).all()).results || [];
+    if (sites.length === 1) return vers(`/client/s/${sites[0].id}${url.search}`);
+    return html(page("Mes sites", sites.length ? `<h1>Vos sites</h1><nav class="liste" aria-label="Vos sites">${sites.map((s) => `<a href="/client/s/${s.id}"><b>${esc(s.nom)}</b><span>${s.statut === "enligne" && s.domaine ? esc(s.domaine) : "Aperçu privé"}</span></a>`).join("")}</nav>`
+      : `<h1>Bonjour ${esc(compte.nom)}</h1><p>Votre accès est actif, mais aucun site n'y est encore rattaché. Écrivez-nous par texto, ou à ${COURRIEL}.</p>`, { compte }));
+  }
+  if (p === "/client/compte") return pageCompte(env, compte, url);
+  if (post && p === "/client/compte/appareil") {
+    const fd = await formulaire(request); if (!fd) return introuvable(compte);
+    await env.DB.prepare("DELETE FROM sessions WHERE id_h = ? AND compte_id = ?").bind(String(fd.get("id") || ""), compte.id).run();
+    await A.noter(env, "client", "session.fermee", { compte: compte.id });
+    return vers("/client/compte?ok=1");
+  }
+  if (post && p === "/client/compte/cle") {
+    const fd = await formulaire(request); if (!fd) return introuvable(compte);
+    await env.DB.prepare("DELETE FROM cles WHERE id = ? AND compte_id = ?").bind(String(fd.get("id") || ""), compte.id).run();
+    await A.noter(env, "client", "cle.retiree", { compte: compte.id });
+    return vers("/client/compte?ok=1");
+  }
+
+  const m = p.match(/^\/client\/s\/(\d{1,9})(?:\/([a-z]+)(?:\/(\d{1,12})(?:\/(restaurer))?)?)?$/);
+  if (!m) return introuvable(compte);
+  const [, sid, sec, sous, action] = m;
+  if (sec && !DROITS.proprietaire.includes(sec)) return introuvable(compte);
+  const row = await siteDe(env, compte, +sid, sec || null);
+  if (!row) return introuvable(compte);
+  const d = lireData(row);
+
+  if (!sec) return post ? introuvable(compte) : accueilSite(env, row, compte, url);
+
+  if (SECTIONS[sec] && !sous) {
+    if (!post) return html(pageSection(row, d, sec, compte));
+    const fd = await formulaire(request);
+    if (!fd) return html(pageSection(row, d, sec, compte, ["Le formulaire n'a pas pu être lu. Réessayez."]), 400);
+    const { champs, erreurs } = SECTIONS[sec].lire(fd, d);
+    if (String(fd.get("m")) !== String(row.modifie)) erreurs.unshift("Votre site a été modifié depuis l'ouverture de cette page. Vérifiez ce qui est écrit ci-dessous, puis enregistrez de nouveau.");
+    if (erreurs.length) return html(pageSection(row, { ...d, ...champs }, sec, compte, erreurs), 422);
+    if (sec === "coordonnees" && (champs.adresse !== d.adresse || champs.ville !== d.ville)) { const geo = await geocoder(champs).catch(() => null); champs.lat = geo?.lat; champs.lon = geo?.lon; }
+    const resume = resumer(sec, d, { ...d, ...champs });
+    if (!resume) return vers(`/client/s/${row.id}?ok=rien`);
+    if (!(await enregistrer(env, row, "client", compte.id, sec, champs, resume))) {
+      const frais = await siteDe(env, compte, row.id, sec);
+      return frais ? html(pageSection(frais, { ...lireData(frais), ...champs }, sec, compte, ["Quelqu'un a modifié votre site au même moment. Vérifiez, puis enregistrez de nouveau."]), 409) : introuvable(compte);
+    }
+    return vers(`/client/s/${row.id}?ok=${sec}`);
+  }
+
+  if (sec === "demandes") {
+    if (!post) return sous ? introuvable(compte) : pageDemandes(env, ctx, row, compte, url);
+    const fd = await formulaire(request);
+    const statut = fd && STATUTS.some(([k]) => k === fd.get("statut")) ? String(fd.get("statut")) : null;
+    if (!sous || !statut) return introuvable(compte);
+    // site_id dans la condition : une demande d'un autre commerce ne peut pas être touchée, même avec son numéro.
+    const r = await env.DB.prepare("UPDATE site_demandes SET statut = ?, note = ?, modifie = ? WHERE id = ? AND site_id = ?").bind(statut, ligne1(fd.get("note"), 500), Date.now(), +sous, row.id).run();
+    if (r.meta.changes !== 1) return introuvable(compte);
+    await A.noter(env, "client", "demande.statut", { compte: compte.id, site: row.id, detail: `demande ${+sous} : ${statut}` });
+    return vers(`/client/s/${row.id}/demandes?voir=${VUES[fd.get("voir")] ? fd.get("voir") : "ouvertes"}&ok=1#d${+sous}`);
+  }
+
+  if (sec === "export" && !post && !sous) {
+    const liste = (await env.DB.prepare("SELECT * FROM site_demandes WHERE site_id = ? ORDER BY ts DESC LIMIT 5000").bind(row.id).all()).results || [];
+    const lignes = liste.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return [new Date(x.ts).toISOString(), TYPES[x.type] || x.type, x.nom, x.telephone, x.courriel, k.service, k.moment, k.adresse, k.message, (STATUTS.find(([s]) => s === x.statut) || [])[1] || x.statut, x.note].map(csv).join(","); });
+    await A.noter(env, "client", "demandes.export", { compte: compte.id, site: row.id, detail: `${liste.length} demandes` });
+    return new Response("\ufeff" + ["Date,Type,Nom,Téléphone,Courriel,Service,Moment,Adresse,Message,Statut,Note", ...lignes].join("\r\n"), { headers: { ...ENTETES, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="demandes-${row.slug}.csv"` } });
+  }
+
+  if (sec === "aide" && !sous) {
+    if (post) {
+      const fd = await formulaire(request), texte = fd ? para(fd.get("texte"), 2000) : "";
+      if (texte.length < 5) return vers(`/client/s/${row.id}/aide?ok=vide`);
+      await env.DB.prepare("INSERT INTO changements (site_id, compte_id, ts, texte) VALUES (?,?,?,?)").bind(row.id, compte.id, Date.now(), texte).run();
+      await A.noter(env, "client", "changement.demande", { compte: compte.id, site: row.id });
+      try { await env.EMAIL.send({ to: COURRIEL, from: { email: "site@studioatlasrimouski.ca", name: "Portail Studio Atlas" }, subject: `Changement demandé : ${row.nom}`, text: `${compte.nom} (${row.nom}) demande un changement depuis son portail.\n\n${texte}\n\nL'horloge des 48 heures est partie. Pour répondre : ${url.origin}/admin/portail` }); }
+      catch (e) { console.error("Courriel de changement non envoyé", String(e && e.message || e).slice(0, 200)); }
+      return vers(`/client/s/${row.id}/aide?ok=1`);
+    }
+    const liste = (await env.DB.prepare("SELECT * FROM changements WHERE site_id = ? ORDER BY ts DESC LIMIT 30").bind(row.id).all()).results || [];
+    const ok = url.searchParams.get("ok"), lab = { recue: "Reçue, en cours", faite: "Faite", refusee: "Pas possible" };
+    return html(page("Demander un changement", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Demander un changement</h1>
+<p class="sous">Pour tout ce que vous ne changez pas vous-même : une photo, une nouvelle section, un texte. C'est fait en 48 heures, ou votre mois est remboursé.</p>
+${ok === "1" ? `<p class="succes" role="status"><b>C'est reçu.</b> On s'en occupe et on vous répond ici.</p>` : ok === "vide" ? `<div class="alerte" role="alert">Écrivez d'abord ce que vous voulez changer.</div>` : ""}
+<form method="post" action="/client/s/${row.id}/aide"><label>Que voulez-vous changer?<textarea name="texte" rows="5" maxlength="2000" required></textarea></label><p class="aide">Pour envoyer une photo, écrivez-nous par texto : on la place pour vous.</p><button class="btn" type="submit">Envoyer ma demande</button></form>
+${liste.length ? `<h2>Vos demandes</h2><ul class="demandes">${liste.map((x) => `<li class="demande"><p class="entete"><b>${lab[x.statut] || x.statut}</b><span>Envoyée le ${esc(quand(x.ts))}${x.regle ? `, réglée le ${esc(quand(x.regle))}` : ""}</span></p><p class="message">${esc(x.texte)}</p>${x.reponse ? `<p><b>Réponse de Studio Atlas :</b> ${esc(x.reponse)}</p>` : ""}</li>`).join("")}</ul>` : ""}`, { compte }));
+  }
+
+  if (sec === "historique") {
+    if (post) {
+      if (!sous || action !== "restaurer") return introuvable(compte);
+      const v = await env.DB.prepare("SELECT * FROM versions WHERE id = ? AND site_id = ?").bind(+sous, row.id).first();
+      if (!v || !SECTIONS[v.section]) return introuvable(compte);
+      let avant = {}; try { avant = JSON.parse(v.data); } catch {}
+      const champs = {}; for (const k of SECTIONS[v.section].champs) champs[k] = avant[k];
+      if (JSON.stringify({ ...d, ...champs }) === JSON.stringify({ ...d })) return vers(`/client/s/${row.id}?ok=rien`);
+      if (!(await enregistrer(env, row, "client", compte.id, v.section, champs, `retour à l'état du ${quand(v.ts)}`))) return vers(`/client/s/${row.id}/historique?ok=conflit`);
+      return vers(`/client/s/${row.id}?ok=retour`);
+    }
+    if (sous) return introuvable(compte);
+    const liste = (await env.DB.prepare("SELECT v.id, v.ts, v.acteur, v.section, v.resume, c.nom FROM versions v LEFT JOIN comptes c ON c.id = v.compte_id WHERE v.site_id = ? ORDER BY v.ts DESC LIMIT 40").bind(row.id).all()).results || [];
+    const menu = row.theme === "bistro";
+    return html(page("Historique", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Historique</h1><p class="sous">Chaque changement fait à votre site. Une erreur? Revenez à l'état d'avant en un geste.</p>
+${url.searchParams.get("ok") === "conflit" ? `<div class="alerte" role="alert">Votre site a changé au même moment. Réessayez.</div>` : ""}
+${liste.length ? `<ul class="demandes">${liste.map((v) => `<li class="demande"><p class="entete"><b>${SECTIONS[v.section] ? TITRES[v.section](menu)[0] : "Mise à jour par Studio Atlas"}</b><span>Le ${esc(quand(v.ts))}${v.acteur === "studio" ? "" : `, par ${esc(v.nom || "vous")}`}</span></p>${SECTIONS[v.section] ? `<p>${esc(maj(v.resume))}</p>` : ""}
+${SECTIONS[v.section] ? `<form method="post" action="/client/s/${row.id}/historique/${v.id}/restaurer"><button class="btn second" type="submit">Revenir à l'état d'avant ce changement</button></form>` : ""}</li>`).join("")}</ul>` : `<p class="vide">Aucun changement pour l'instant.</p>`}`, { compte }));
+  }
+  return introuvable(compte);
+}
+
+async function pageCompte(env, compte, url) {
+  const ses = (await env.DB.prepare("SELECT id_h, cree, vu, appareil, methode FROM sessions WHERE compte_id = ? AND expire > ? ORDER BY vu DESC").bind(compte.id, Date.now()).all()).results || [];
+  const cles = (await env.DB.prepare("SELECT id, appareil, cree, vu FROM cles WHERE compte_id = ? ORDER BY cree DESC").bind(compte.id).all()).results || [];
+  return html(page("Compte", `<a class="retour" href="/client">Mon portail</a><h1>${esc(compte.nom)}</h1>${url.searchParams.get("ok") ? `<p class="succes" role="status">C'est fait.</p>` : ""}
+<h2>Accès par empreinte ou visage</h2>
+${cles.length ? `<ul class="demandes">${cles.map((k) => `<li class="demande"><p class="entete"><b>${esc(k.appareil || "Appareil")}</b><span>Activé le ${esc(quand(k.cree))}${k.vu ? `, utilisé le ${esc(quand(k.vu))}` : ""}</span></p><form method="post" action="/client/compte/cle"><input type="hidden" name="id" value="${esc(k.id)}"><button class="btn second" type="submit">Retirer cet accès</button></form></li>`).join("")}</ul>` : `<p>Aucun appareil activé pour l'instant.</p>`}
+<p><button class="btn" type="button" data-action="creer-cle">Activer sur cet appareil</button></p><p class="retourjs" role="status" aria-live="polite"></p>
+<h2>Appareils connectés</h2><ul class="demandes">${ses.map((s) => `<li class="demande"><p class="entete"><b>${esc(s.appareil || "Appareil")}${s.id_h === compte.session ? " (celui-ci)" : ""}</b><span>Dernière visite : ${esc(quand(s.vu))}</span></p>${s.id_h === compte.session ? "" : `<form method="post" action="/client/compte/appareil"><input type="hidden" name="id" value="${esc(s.id_h)}"><button class="btn second" type="submit">Déconnecter cet appareil</button></form>`}</li>`).join("")}</ul>
+<form method="post" action="/client/deconnexion"><button class="btn second" type="submit">Me déconnecter</button></form>
+<p class="pied">Un appareil perdu ou volé? Écrivez-nous tout de suite par texto, ou à ${COURRIEL} : on coupe ses accès.</p>`, { compte }));
+}

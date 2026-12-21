@@ -142,6 +142,18 @@ em{font-family:var(--ital);font-style:italic}
 .liste b{display:block}
 .bloc-givre .liste li{border-color:rgba(11,27,51,.16)}
 
+/* ---------- Démonstration du portail ---------- */
+.ph .demo-choix{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 0}
+body:has(.demo-cadres) .dock{display:none}
+.ph .demo-choix a{padding:11px 20px;border:2px solid rgba(169,217,236,.5);border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
+.ph .demo-choix a[aria-current]{background:#fff;color:var(--ink);border-color:#fff}
+.demo-cadres{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+.demo-titre{font:900 21px/1.2 var(--sans);margin:0 0 14px}
+.demo-cadre{border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(11,27,51,.14),0 24px 48px -24px rgba(11,27,51,.4)}
+.demo-cadre iframe{display:block;width:100%;height:min(740px,84vh);border:0}
+.portail-vit{max-width:340px;justify-self:center;width:100%}
+@media(max-width:900px){.demo-cadres{grid-template-columns:1fr}.demo-cadre iframe{height:640px}.portail-vit{max-width:300px}}
+
 /* ---------- Pied de page ---------- */
 @media(min-width:1181px){.ft-top{grid-template-columns:minmax(0,5fr) minmax(0,2fr) minmax(0,3.2fr) minmax(0,2.4fr)}}
 @media(min-width:981px) and (max-width:1180px){.ft-top{grid-template-columns:1fr 1fr 1fr}.ft-top>div:first-child{grid-column:1/-1}}

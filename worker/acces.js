@@ -1,0 +1,207 @@
+// Atlas Client : comptes, appareils connectés, liens d'invitation et clés d'accès du portail.
+//
+// Aucun mot de passe. Une personne entre par un lien d'invitation à usage unique (envoyé par texto),
+// puis par sa clé d'accès : l'empreinte, le visage ou le NIP de son appareil (norme WebAuthn).
+// La base ne garde que l'empreinte SHA-256 des jetons, jamais les jetons eux-mêmes.
+// Toute la cryptographie passe par WebCrypto ; rien n'est inventé ici.
+
+export const COOKIE = "__Host-atlas_client";
+const JOUR = 864e5;
+export const DUREES = { invitation: 3 * JOUR, defi: 5 * 60e3, inactif: 60 * JOUR, session: 180 * JOUR };
+export const MAX_CLES = 8;
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+export const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const deb64u = (s) => {
+  s = String(s || "");
+  if (!/^[A-Za-z0-9_-]+$/.test(s) || s.length > 4096) throw new Error("base64");
+  return Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+};
+export const alea = (n = 32) => b64u(crypto.getRandomValues(new Uint8Array(n)));
+export const empreinte = async (txt) => b64u(await crypto.subtle.digest("SHA-256", enc.encode(txt)));
+const JETON = /^[A-Za-z0-9_-]{43}$/;
+
+// Hôte et origine attendus par les clés d'accès : ceux de la requête (le portail ne répond que sur les hôtes de Studio Atlas).
+export const rp = (url) => ({ origine: url.origin, rpId: url.hostname });
+
+export function appareil(request) {
+  const ua = request.headers.get("user-agent") || "";
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Macintosh|Mac OS X/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Appareil";
+  const nav = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  return nav ? `${os}, ${nav}` : os;
+}
+
+// ---------- journal ----------
+// acteur : « client », « studio » ou « systeme ». Le détail reste court et ne contient pas de renseignements sur les clients des commerçants.
+export async function noter(env, acteur, action, { compte = null, site = null, detail = "" } = {}) {
+  try {
+    await env.DB.prepare("INSERT INTO journal (ts, acteur, compte_id, site_id, action, detail) VALUES (?,?,?,?,?,?)")
+      .bind(Date.now(), acteur, compte, site, action, String(detail || "").slice(0, 500)).run();
+  } catch (e) { console.error("Journal non écrit", action, String(e && e.message || e).slice(0, 200)); }
+}
+
+// ---------- sessions ----------
+export async function ouvrirSession(env, compteId, request, methode) {
+  const jeton = alea(), now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO sessions (id_h, compte_id, cree, vu, expire, appareil, methode) VALUES (?,?,?,?,?,?,?)").bind(await empreinte(jeton), compteId, now, now, now + DUREES.session, appareil(request), methode),
+    env.DB.prepare("UPDATE comptes SET derniere_connexion = ? WHERE id = ?").bind(now, compteId),
+  ]);
+  return `${COOKIE}=${jeton}; Path=/; Max-Age=${DUREES.session / 1000}; HttpOnly; Secure; SameSite=Lax`;
+}
+export const COOKIE_VIDE = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+
+// La personne connectée, ou null. Un compte désactivé, une session expirée ou restée 60 jours sans visite ne passent pas.
+export async function session(env, request) {
+  const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-atlas_client=([A-Za-z0-9_-]{43})(?:;|$)/);
+  if (!m) return null;
+  const now = Date.now(), id_h = await empreinte(m[1]);
+  const r = await env.DB.prepare("SELECT s.vu, c.id, c.nom FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.id_h = ? AND s.expire > ? AND s.vu > ? AND c.actif = 1")
+    .bind(id_h, now, now - DUREES.inactif).first();
+  if (!r) return null;
+  if (now - r.vu > 36e5) await env.DB.prepare("UPDATE sessions SET vu = ? WHERE id_h = ?").bind(now, id_h).run();
+  return { id: r.id, nom: r.nom, session: id_h };
+}
+
+export async function menage(env) {
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM defis WHERE expire < ?").bind(now),
+    env.DB.prepare("DELETE FROM sessions WHERE expire < ? OR vu < ?").bind(now, now - DUREES.inactif),
+    env.DB.prepare("DELETE FROM invitations WHERE expire < ?").bind(now - 30 * JOUR),
+  ]);
+}
+
+// ---------- invitations ----------
+// Un nouveau lien annule les liens précédents qui n'ont pas servi.
+export async function inviter(env, compteId) {
+  const jeton = alea(), now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM invitations WHERE compte_id = ? AND utilise IS NULL").bind(compteId),
+    env.DB.prepare("INSERT INTO invitations (jeton_h, compte_id, expire, cree) VALUES (?,?,?,?)").bind(await empreinte(jeton), compteId, now + DUREES.invitation, now),
+  ]);
+  return jeton;
+}
+// Une seule requête marque le lien comme utilisé : deux essais en même temps ne peuvent pas réussir tous les deux.
+export async function accepterInvitation(env, jeton) {
+  if (!JETON.test(String(jeton))) return null;
+  const now = Date.now();
+  const r = await env.DB.prepare("UPDATE invitations SET utilise = ? WHERE jeton_h = ? AND utilise IS NULL AND expire > ? AND compte_id IN (SELECT id FROM comptes WHERE actif = 1) RETURNING compte_id")
+    .bind(now, await empreinte(jeton), now).first();
+  return r ? r.compte_id : null;
+}
+
+// ---------- clés d'accès (WebAuthn) ----------
+const ALGS = {
+  "-7": { importer: { name: "ECDSA", namedCurve: "P-256" }, verifier: { name: "ECDSA", hash: "SHA-256" } },
+  "-257": { importer: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, verifier: { name: "RSASSA-PKCS1-v1_5" } },
+};
+
+async function nouveauDefi(env, type, compteId = null) {
+  const defi = alea();
+  await env.DB.prepare("INSERT INTO defis (defi, compte_id, type, expire) VALUES (?,?,?,?)").bind(defi, compteId, type, Date.now() + DUREES.defi).run();
+  return defi;
+}
+// Un défi ne sert qu'une fois : il est effacé au moment où il est lu.
+async function consommerDefi(env, defi, type) {
+  if (!JETON.test(String(defi))) return null;
+  return env.DB.prepare("DELETE FROM defis WHERE defi = ? AND type = ? AND expire > ? RETURNING compte_id").bind(defi, type, Date.now()).first();
+}
+
+export async function optionsCreation(env, compte, r) {
+  const c = await env.DB.prepare("SELECT poignee FROM comptes WHERE id = ?").bind(compte.id).first();
+  const deja = (await env.DB.prepare("SELECT id FROM cles WHERE compte_id = ?").bind(compte.id).all()).results || [];
+  if (deja.length >= MAX_CLES) throw new Error("trop");
+  return {
+    challenge: await nouveauDefi(env, "creation", compte.id),
+    rp: { name: "Studio Atlas", id: r.rpId },
+    user: { id: c.poignee, name: compte.nom, displayName: compte.nom },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { residentKey: "required", userVerification: "required" },
+    excludeCredentials: deja.map((k) => ({ type: "public-key", id: k.id })),
+    attestation: "none", timeout: 120000,
+  };
+}
+export async function optionsConnexion(env, r) {
+  return { challenge: await nouveauDefi(env, "connexion"), rpId: r.rpId, userVerification: "required", timeout: 120000 };
+}
+
+// Signature ECDSA : WebAuthn l'envoie en DER (ASN.1), WebCrypto la veut en r||s (64 octets).
+export function derVersBrut(der) {
+  const d = new Uint8Array(der);
+  if (d.length < 8 || d[0] !== 0x30) throw new Error("signature");
+  let i = d[1] & 0x80 ? 2 + (d[1] & 0x7f) : 2;
+  const entier = () => {
+    if (d[i++] !== 0x02) throw new Error("signature");
+    const n = d[i++];
+    if (!(n > 0) || i + n > d.length) throw new Error("signature");
+    let v = d.subarray(i, i + n); i += n;
+    while (v.length > 32 && v[0] === 0) v = v.subarray(1);
+    if (v.length > 32) throw new Error("signature");
+    const o = new Uint8Array(32); o.set(v, 32 - v.length);
+    return o;
+  };
+  const brut = new Uint8Array(64);
+  brut.set(entier(), 0); brut.set(entier(), 32);
+  if (i !== d.length) throw new Error("signature");
+  return brut;
+}
+
+// Ce que le navigateur atteste : le bon type de cérémonie, notre origine, notre hôte, la personne présente ET vérifiée
+// (empreinte, visage ou NIP). Retourne les drapeaux et le compteur de la clé, ou lève une erreur.
+export async function verifierContexte(cd, authData, { type, origine, rpId }) {
+  if (!cd || cd.type !== type) throw new Error("type");
+  if (cd.origin !== origine || cd.crossOrigin === true) throw new Error("origine");
+  const a = authData;
+  if (a.length < 37) throw new Error("authData");
+  const attendu = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(rpId)));
+  for (let i = 0; i < 32; i++) if (a[i] !== attendu[i]) throw new Error("hote");
+  if (!(a[32] & 0x01)) throw new Error("presence");
+  if (!(a[32] & 0x04)) throw new Error("verification");
+  return { drapeaux: a[32], compteur: new DataView(a.buffer, a.byteOffset + 33, 4).getUint32(0) };
+}
+
+export async function verifierSignature(cleSpki, alg, authData, clientDataJSON, signature) {
+  const a = ALGS[String(alg)];
+  if (!a) throw new Error("alg");
+  const cle = await crypto.subtle.importKey("spki", cleSpki, a.importer, false, ["verify"]);
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", clientDataJSON));
+  const signe = new Uint8Array(authData.length + 32);
+  signe.set(authData, 0); signe.set(h, authData.length);
+  return crypto.subtle.verify(a.verifier, cle, Number(alg) === -7 ? derVersBrut(signature) : signature, signe);
+}
+
+// Enregistre la clé d'accès d'une personne DÉJÀ connectée. rep vient du navigateur (tout en base64url).
+// Sans attestation (« none ») : la clé publique est celle que le navigateur remet ; on vérifie tout le reste.
+export async function enregistrerCle(env, compte, rep, r, request) {
+  const cdj = deb64u(rep.clientDataJSON), ad = deb64u(rep.authenticatorData);
+  const cd = JSON.parse(dec.decode(cdj));
+  const d = await consommerDefi(env, cd.challenge, "creation");
+  if (!d || d.compte_id !== compte.id) throw new Error("defi");
+  const v = await verifierContexte(cd, ad, { type: "webauthn.create", ...r });
+  if (!(v.drapeaux & 0x40) || ad.length < 55) throw new Error("authData");
+  // L'identifiant de la clé est lu dans ce que l'appareil a produit : aaguid (16), longueur (2), identifiant.
+  const n = (ad[53] << 8) | ad[54];
+  if (n < 1 || n > 1023 || ad.length < 55 + n || b64u(ad.subarray(55, 55 + n)) !== String(rep.id)) throw new Error("id");
+  if (!ALGS[String(rep.alg)]) throw new Error("alg");
+  await crypto.subtle.importKey("spki", deb64u(rep.cle), ALGS[String(rep.alg)].importer, false, ["verify"]);
+  const nb = await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first();
+  if ((nb?.n || 0) >= MAX_CLES) throw new Error("trop");
+  await env.DB.prepare("INSERT INTO cles (id, compte_id, cle, alg, compteur, appareil, cree) VALUES (?,?,?,?,?,?,?)")
+    .bind(String(rep.id), compte.id, String(rep.cle), Number(rep.alg), v.compteur, appareil(request), Date.now()).run();
+}
+
+// Vérifie une connexion par clé d'accès. Retourne l'identifiant du compte, ou lève une erreur (dont le nom sert au journal).
+export async function verifierConnexion(env, rep, r) {
+  const cdj = deb64u(rep.clientDataJSON), ad = deb64u(rep.authenticatorData), sig = deb64u(rep.signature);
+  const cd = JSON.parse(dec.decode(cdj));
+  if (!(await consommerDefi(env, cd.challenge, "connexion"))) throw new Error("defi");
+  const cle = await env.DB.prepare("SELECT k.id, k.compte_id, k.cle, k.alg, k.compteur FROM cles k JOIN comptes c ON c.id = k.compte_id WHERE k.id = ? AND c.actif = 1").bind(String(rep.id || "")).first();
+  if (!cle) throw new Error("cle");
+  const v = await verifierContexte(cd, ad, { type: "webauthn.get", ...r });
+  if (!(await verifierSignature(deb64u(cle.cle), cle.alg, ad, cdj, sig))) throw new Error("signature");
+  // Un compteur qui recule ou stagne (quand la clé en tient un) : la clé a peut-être été copiée.
+  if ((v.compteur || cle.compteur) && v.compteur <= cle.compteur) throw new Error("compteur");
+  await env.DB.prepare("UPDATE cles SET compteur = ?, vu = ? WHERE id = ?").bind(v.compteur, Date.now(), cle.id).run();
+  return cle.compte_id;
+}

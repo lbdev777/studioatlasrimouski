@@ -1,4 +1,5 @@
 import { genererVoix, voixBody } from "./voix.js";
+import { portailAdmin, compterChangements } from "./console-portail.js";
 import { sitesAdmin, apercusRecents } from "./sites.js";
 // Tableau de bord privé de Studio Atlas Rimouski : /admin
 // Visites, messages du formulaire et clients. Protégé par le mot de passe ADMIN_PASSWORD (secret Cloudflare).
@@ -118,7 +119,7 @@ function page(title, current, body, counts = {}) {
 <title>${esc(title)} · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
 <header class="top"><a class="brand" href="/admin">${LOGO}<span>Studio Atlas · Admin</span></a>
 <div class="right"><a href="/" target="_blank" rel="noopener">Voir le site</a><a href="/admin/logout">Se déconnecter</a></div></header>
-<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/clients", "Clients", "clients")}${item("/admin/voix", "Voix", "voix")}</nav>
+<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
 <main>${body}</main></div></body></html>`);
 }
 
@@ -137,7 +138,7 @@ const pageName = (p) => PAGE_NAMES[p] || p;
 
 async function counts(env) {
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE traite = 0 AND spam = 0").first();
-  return { nouveaux: r?.n || 0 };
+  return { nouveaux: r?.n || 0, changements: await compterChangements(env) };
 }
 
 const dureeTxt = (ms) => { const m = Math.floor(ms / 60e3), sec = Math.floor((ms % 60e3) / 1e3); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m ? m + " min " + String(sec).padStart(2, "0") + " s" : sec + " s"; };
@@ -438,6 +439,7 @@ export async function handleAdmin(request, env, url) {
   if (p === "/admin/voix/generer" && request.method === "POST") return genererVoix(request, env);
   if (p === "/admin/voix") return page("Voix", "voix", voixBody(esc));
   { const rs = await sitesAdmin(request, env, p, { page, redirect, counts }); if (rs) return rs; }
+  { const rp = await portailAdmin(request, env, p, { page, redirect, counts }, url); if (rp) return rp; }
 
   if (request.method === "POST") {
     let m;

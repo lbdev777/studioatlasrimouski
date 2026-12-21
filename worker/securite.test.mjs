@@ -58,3 +58,20 @@ assert.equal((await connexion("/admin/login//")).status, 429);
 r = await worker.fetch(new Request("https://autre.studioatlasrimouski.ca/admin"), env, ctx);
 assert.ok(!(await r.text()).includes("Admin Studio Atlas") && r.status !== 200, "un sous-domaine inconnu ne doit pas servir l'admin");
 console.log("ok : limite d'envoi insensible à la barre oblique finale, sous-domaine inconnu refusé");
+
+// Démonstration publique : aucune base n'est branchée dans cet essai, donc rien n'est lu ni écrit ;
+// et un lien fabriqué ailleurs ne peut pas faire afficher son texte sur notre domaine.
+r = await get("/demo/portail?m=garage");
+assert.equal(r.status, 200);
+assert.equal(r.headers.get("x-frame-options"), "SAMEORIGIN");
+assert.match(r.headers.get("content-security-policy"), /frame-ancestors 'self'/);
+assert.match(r.headers.get("content-security-policy"), /script-src 'self';/);
+const demoQ = "/demo/site?m=restaurant&n=Hamburger+du+Havre&p=16.99&d=";
+assert.ok(!(await (await get(demoQ, { headers: { "sec-fetch-site": "cross-site" } })).text()).includes("16,99 $"));
+assert.ok(!(await (await get(demoQ)).text()).includes("16,99 $"));
+assert.ok((await (await get(demoQ, { headers: { "sec-fetch-site": "same-origin" } })).text()).includes("16,99 $"));
+r = await get("/demo/site?m=restaurant&n=%3Cscript%3Ealert(1)%3C%2Fscript%3E&p=1&d=&annonce=%3Cimg+src%3Dx+onerror%3D1%3E", { headers: { "sec-fetch-site": "same-origin" } });
+const demoHtml = await r.text();
+assert.ok(!demoHtml.includes("<script>alert(1)") && !demoHtml.includes("<img src=x"));
+assert.equal(r.headers.get("cache-control"), "no-store");
+console.log("ok : démonstration sans base, valeurs prises seulement depuis notre page, texte échappé");

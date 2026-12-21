@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démonstration du portail pour un restaurant | Studio Atlas Rimouski</title>
+<meta name="description" content="Changez un prix dans le portail et voyez-le paraître sur le site : la démonstration de l&#x27;outil que reçoit chaque client de Studio Atlas, à Rimouski.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Studio Atlas Rimouski">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:title" content="Démonstration du portail pour un restaurant | Studio Atlas Rimouski">
+<meta property="og:description" content="Changez un prix dans le portail et voyez-le paraître sur le site : la démonstration de l&#x27;outil que reçoit chaque client de Studio Atlas, à Rimouski.">
+<meta property="og:url" content="https://studioatlasrimouski.ca/demo.html">
+<meta property="og:image" content="https://studioatlasrimouski.ca/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://studioatlasrimouski.ca/demo.html">
+<meta name="theme-color" content="#0B1B33">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/overpass-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/overpass-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/atlas.css">
+<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('loaded')},1800)</script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hd"><div class="w">
+ <a class="mark" href="/" aria-label="Studio Atlas Rimouski, accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123A6B"/><path d="M14 14h36a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="32" y="38" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="24" fill="#0B1B33">a</text></svg><b>Studio Atlas</b><span>Rimouski</span></a>
+ <nav class="nav" aria-label="Menu principal"><a href="/forfaits.html">Forfaits</a><a href="/exemples/">Exemples</a><a href="/demo.html" aria-current="page">Démo</a><a href="/cybersecurite.html">Sécurité</a><a href="/contact.html">Contact</a><a class="btn btn-signal" href="/contact.html#apercu">Aperçu gratuit</a></nav>
+ <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><i></i>Menu</button>
+</div></header>
+<div class="sheet" id="menu" aria-hidden="true">
+ <div class="sheet-top"><a class="mark" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123A6B"/><path d="M14 14h36a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="32" y="38" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="24" fill="#0B1B33">a</text></svg><b>Studio Atlas</b><span>Rimouski</span></a><button class="sheet-close" type="button">Fermer</button></div>
+ <nav aria-label="Menu"><a href="/">Accueil</a><a href="/forfaits.html">Forfaits</a><a href="/exemples/">Exemples</a><a href="/demo.html">Démo</a><a href="/cybersecurite.html">Sécurité</a><a href="/contact.html">Contact</a></nav>
+ <a class="btn btn-signal" href="/contact.html#apercu">Recevoir mon aperçu gratuit</a>
+ <p class="sheet-foot">studioatlasrimouski@gmail.com<br>Rimouski, Bas-Saint-Laurent</p>
+</div>
+<main id="contenu">
+<section class="ph"><div class="w">
+ <h1>Changez un prix. Voyez-le sur le site.</h1>
+ <p>Voici le portail que chaque client reçoit. Ici, le commerce est inventé et rien n'est enregistré. Essayez-le autant que vous voulez.</p>
+ <p class="demo-choix"><a href="/demo.html" aria-current="page">Restaurant</a><a href="/demo-garage.html">Garage</a><a href="/demo-salon.html">Salon</a></p>
+</div></section>
+<section class="bloc"><div class="w demo-cadres">
+ <div><h2 class="demo-titre">1. Le portail du commerçant</h2><div class="demo-cadre"><iframe src="/demo/portail?m=restaurant" title="Portail de démonstration : le menu et les prix"></iframe></div></div>
+ <div><h2 class="demo-titre">2. Son site, tel que ses clients le voient</h2><div class="demo-cadre"><iframe name="site-demo" id="site-demo" src="/demo/site?m=restaurant" title="Site de démonstration"></iframe></div></div>
+</div></section>
+<section class="bloc bloc-givre" aria-labelledby="h-vrai"><div class="w deux">
+ <div><h2 class="t2" id="h-vrai">Dans le vrai portail, vous gérez aussi le reste.</h2>
+ <p class="chapo">La démonstration montre les prix. Le portail de chaque client va plus loin, toujours aussi simplement.</p>
+ <div class="suite"><a class="btn btn-signal" href="/contact.html#apercu">Recevoir mon aperçu gratuit</a><a class="link" href="/forfaits.html">Voir les forfaits</a></div></div>
+ <ul class="liste">
+  <li><b>Votre horaire</b>Vos heures d'ouverture, une fermeture, une note pour les jours fériés.</li>
+  <li><b>Vos annonces et vos offres</b>Un message en haut du site, une promotion avec sa date de fin.</li>
+  <li><b>Les demandes de vos clients</b>Rendez-vous, soumissions et messages reçus par votre site, avec le numéro à rappeler.</li>
+  <li><b>L'historique</b>Chaque changement est gardé. Une erreur se corrige en un geste.</li>
+  <li><b>Une connexion sans mot de passe</b>Votre empreinte ou votre visage, sur votre propre appareil.</li>
+  <li><b>Et pour tout le reste, un texto</b>Une photo, une nouvelle section : on s'en occupe en 48 heures, ou votre mois est remboursé.</li>
+ </ul>
+</div></section>
+</main>
+<footer class="ft">
+ <div class="w ft-top">
+  <div><p class="ft-big">Voyez votre site avant de payer quoi que ce soit.</p><a class="btn btn-signal" href="/contact.html#apercu">Recevoir mon aperçu gratuit</a></div>
+  <div><h4>Le site</h4><ul><li><a href="/forfaits.html">Forfaits et prix</a></li><li><a href="/exemples/">Exemples</a></li><li><a href="/cybersecurite.html">Cybersécurité</a></li><li><a href="/a-propos.html">Le studio</a></li><li><a href="/contact.html">Questions et contact</a></li></ul></div>
+  <div><h4>Nous joindre</h4><ul><li>studioatlasrimouski@gmail.com</li><li><a href="https://www.facebook.com/profile.php?id=61593451400932">Facebook</a></li><li>Rimouski (Québec)</li></ul></div>
+  <div><h4>Déjà client</h4><ul><li>Changements : par texto</li><li><a href="/conditions.html#garantie">Garantie 48 heures</a></li><li><a href="/contact.html#apercu">Annuler mon abonnement</a></li></ul></div>
+ </div>
+ <div class="w ft-metiers"><p>Sites web pour <a href="/site-web-restaurant-rimouski.html">restaurants</a>, <a href="/site-web-salon-coiffure-rimouski.html">salons</a>, <a href="/site-web-garage-rimouski.html">garages</a>, <a href="/site-web-entrepreneur-construction-rimouski.html">entrepreneurs en construction</a> et <a href="/site-web-boutique-rimouski.html">boutiques</a> de Rimouski.</p></div>
+ <div class="w"><div class="ft-line"></div></div>
+ <div class="w ft-bot"><span>Studio Atlas Rimouski, studio web à Rimouski, Bas-Saint-Laurent.</span><span><a href="/conditions.html">Conditions d'utilisation</a> · <a href="/confidentialite.html">Confidentialité</a></span><span>Tous les prix sont avant taxes.</span></div>
+</footer>
+<div class="dock"><p><b>Aperçu gratuit</b>Dès 30 $ par mois</p><a class="btn btn-signal" href="/contact.html#apercu">Mon aperçu</a></div>
+<script src="/stats.js" defer></script>
+<script src="/atlas.js" defer></script>
+</body>
+</html>

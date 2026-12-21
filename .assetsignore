@@ -6,3 +6,9 @@ README.md
 worker/
 .git
 outils/
+donnees/
+docs/
+essais/
+.wrangler/
+.gitignore
+.dev.vars*

@@ -4,6 +4,8 @@
 import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
 import { handleApercu, handleClientDomain } from "./sites.js";
+import { handlePortail } from "./portail.js";
+import { handleDemo } from "./demo.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
@@ -69,7 +71,7 @@ const SECURITE = {
   "content-security-policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
 };
 // Formulaires publics : 5 envois par minute par connexion, pour qu'un robot ne puisse pas inonder la boîte courriel.
-const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/admin/login"];
+const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/admin/login", "/client/api/invitation", "/client/api/connexion", "/client/api/connexion/options"];
 
 // Pages du site (fichiers statiques) : seuls nos propres scripts s'exécutent. Un script injecté ne tournerait pas.
 // Chaque petit script écrit dans une page a son empreinte ici ; worker/securite.test.mjs vérifie qu'il n'en manque aucune.
@@ -110,6 +112,8 @@ async function route(request, env, ctx) {
     if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
+    if (url.pathname === "/client" || url.pathname.startsWith("/client/")) return handlePortail(request, env, ctx, url);
+    if (url.pathname.startsWith("/demo/")) { const r = handleDemo(request, url); if (r) return r; }
     if (url.pathname === "/api/v" && request.method === "POST") {
       try { return await recordVisit(request, env); } catch (e) { console.error("Visite non comptée", e); return new Response(null, { status: 204 }); }
     }
