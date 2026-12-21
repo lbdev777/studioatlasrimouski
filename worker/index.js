@@ -56,9 +56,33 @@ async function sendContact(env, f) {
   });
 }
 
+// En-têtes de sécurité sur toutes les réponses. Une route qui en fixe déjà un (l'admin, plus strict) garde le sien.
+const SECURITE = {
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "SAMEORIGIN",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "content-security-policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+};
+// Formulaires publics : 5 envois par minute par connexion, pour qu'un robot ne puisse pas inonder la boîte courriel.
+const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/admin/login"];
+
 export default {
   async fetch(request, env, ctx) {
+    const r = await route(request, env, ctx);
+    const out = new Response(r.body, r);
+    for (const [k, v] of Object.entries(SECURITE)) if (!out.headers.has(k)) out.headers.set(k, v);
+    return out;
+  },
+};
+
+async function route(request, env, ctx) {
     const url = new URL(request.url);
+    if (request.method === "POST" && env.LIMITE && FORMULAIRES.includes(url.pathname)) {
+      const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + url.pathname });
+      if (!success) return new Response(JSON.stringify({ ok: false, error: "Trop d'envois d'un coup. Réessayez dans une minute." }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
 
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);
     // Pages sur mesure : servies seulement par leur aperçu (ou le domaine du client), jamais en direct.
@@ -119,8 +143,7 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  },
-};
+}
 
 // Reconnaît les messages publicitaires envoyés en masse par des robots.
 function spamReason(c, f) {
