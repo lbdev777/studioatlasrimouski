@@ -9,7 +9,10 @@ import { handleApercu, handleClientDomain } from "./sites.js";
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
 
 // Hôtes de Studio Atlas. Tout autre domaine qui arrive ici est le domaine d'un client (site en ligne).
-const ATLAS_HOST = /(^|\.)studioatlasrimouski\.ca$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/;
+// L'adresse technique *.workers.dev n'en fait pas partie : elle contournerait le verrou Cloudflare Access de /admin.
+// La préproduction déclare son propre hôte dans HOTE_PREPROD (voir wrangler.jsonc).
+const ATLAS_HOST = /(^|\.)studioatlasrimouski\.ca$|^localhost$|^127\.0\.0\.1$/;
+const estAtlas = (hote, env) => ATLAS_HOST.test(hote) || (!!env.HOTE_PREPROD && hote === env.HOTE_PREPROD);
 
 const MAX = { nom: 120, entreprise: 160, courriel: 200, telephone: 40, message: 5000 };
 
@@ -99,7 +102,7 @@ async function route(request, env, ctx) {
       h.set("access-control-allow-origin", "*");
       return new Response(r.body, { status: r.status, headers: h });
     }
-    if (!ATLAS_HOST.test(url.hostname)) return handleClientDomain(request, env, ctx, url, url.hostname);
+    if (!estAtlas(url.hostname, env)) return handleClientDomain(request, env, ctx, url, url.hostname);
     if (ANCIENNES[url.pathname]) return Response.redirect(url.origin + ANCIENNES[url.pathname], 301);
     if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 

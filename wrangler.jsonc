@@ -4,6 +4,10 @@
   "name": "studioatlasrimouski",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-15",
+  // L'adresse technique *.workers.dev est fermée : le site répond seulement sur ses vrais domaines,
+  // pour que le verrou Cloudflare Access de /admin ne puisse pas être contourné.
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
