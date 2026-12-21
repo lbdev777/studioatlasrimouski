@@ -156,4 +156,4 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 - Code du portail : `worker/portail.js`, `worker/acces.js`, `worker/console-portail.js`, `worker/demo.js`.
 - Schéma : `donnees/`. Essais : `essais/`. Site public : `python3 outils/site.py`.
 - Architecture et menaces : [ARCHITECTURE.md](ARCHITECTURE.md). Marches à suivre : [EXPLOITATION.md](EXPLOITATION.md).
-- Rapport de phase et simulateur : liens dans la demande de fusion du portail.
+- Rapport de phase et simulateur financier : deux documents privés de Louis dans Claude, « Projet Atlas : rapport de la phase 1 » et « Simulateur financier – Studio Atlas ».
