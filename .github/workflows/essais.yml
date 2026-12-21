@@ -1,0 +1,19 @@
+# Lance tous les essais à chaque poussée sur main ou preprod. Tout se passe dans le moteur local : rien ne touche Cloudflare.
+name: Essais
+on:
+  push:
+    branches: [main, preprod]
+permissions:
+  contents: read
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Wrangler est installé hors du dépôt, pour que ses fichiers ne se mêlent pas à ceux du site.
+      - run: npm install --prefix "$RUNNER_TEMP/outils" wrangler@4
+      - run: WRANGLER="$RUNNER_TEMP/outils/node_modules/.bin/wrangler" essais/lancer.sh
