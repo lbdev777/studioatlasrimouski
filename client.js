@@ -65,7 +65,7 @@
   function accepter(btn) {
     btn.disabled = true;
     envoyer("/client/api/invitation", { jeton: jeton }).then(function (j) {
-      if (j.ok) return location.replace("/client");
+      if (j.ok) return location.replace(j.autres ? "/client/compte?autres=1" : "/client");
       btn.disabled = false; dire(btn, j.error || "Ce lien n'est plus valide.", "erreur");
     }).catch(function () { btn.disabled = false; dire(btn, "La connexion à Internet a manqué. Réessayez.", "erreur"); });
   }

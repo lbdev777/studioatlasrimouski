@@ -7,6 +7,7 @@
 
 import { PHOTOS } from "./photos.js";
 import { blocAcces } from "./console-portail.js";
+import { noter, fermerOrphelins } from "./acces.js";
 import { THEMES, POLICES_TITRE, POLICES_TEXTE, design, nettoyerDesign, nettoyerSections, SECTIONS_LIBRES, SECTIONS_MESURE } from "./design.js";
 
 const TZ = "America/Toronto";
@@ -771,7 +772,7 @@ function formulaire(row, d, { msg = "" } = {}) {
 ${msg ? `<div class="ok">${esc(msg)}</div>` : ""}
 ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><input readonly value="${esc(lien)}" aria-label="Lien de l'aperçu"><button type="button" data-copy="${esc(lien)}">Copier le lien</button><a class="btn" style="background:#E9F2F7;color:#0B1B33" href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a></div>
 <p class="muted" style="font-size:13px;margin:8px 0 0">Vos propres ouvertures ne sont pas comptées. Vous recevez un courriel quand le commerce l'ouvre.</p></section>` : ""}
-<form method="post" action="${action}" class="sf">
+<form method="post" action="${action}" class="sf">${row ? `<input type="hidden" name="m" value="${row.modifie}">` : ""}
 <section class="card"><h2>Le commerce</h2>
 <div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || "")}"></label>
 <label>Métier<input name="metier" id="metier" maxlength="60" value="${v("metier")}" placeholder="Garage, salon de coiffure, café…"></label>
@@ -979,14 +980,30 @@ export async function sitesAdmin(request, env, p, ui) {
       const row = await DB.prepare("SELECT * FROM sites WHERE id = ?").bind(id).first();
       if (!row) return redirect("/admin/sites");
       const d = lireData(row);
+      // Enregistre seulement si le site n'a pas changé depuis sa lecture (modifie) : la console n'écrase jamais un changement
+      // fait entre-temps par le commerçant ou dans un autre onglet. Retourne false s'il faut recommencer.
       const save = async (data, extra = "", binds = []) => {
-        const apres = JSON.stringify(data);
-        // L'état d'avant est gardé pour l'historique du portail client. Sans les tables du portail, on enregistre quand même.
-        if (apres !== row.data) { try { await DB.prepare("INSERT INTO versions (site_id, ts, acteur, section, resume, data) VALUES (?,?,'studio','studio','Mise à jour par Studio Atlas',?)").bind(id, now, row.data).run(); } catch {} }
-        return DB.prepare(`UPDATE sites SET data = ?, modifie = ?${extra} WHERE id = ?`).bind(apres, now, ...binds, id).run();
+        const apres = JSON.stringify(data), quand = Math.max(now, row.modifie + 1);
+        const maj = DB.prepare(`UPDATE sites SET data = ?, modifie = ?${extra} WHERE id = ? AND modifie = ?`).bind(apres, quand, ...binds, id, row.modifie);
+        // L'état d'avant est gardé pour l'historique du portail client, dans la même transaction.
+        const avant = DB.prepare("INSERT INTO versions (site_id, ts, acteur, section, resume, data) SELECT id, ?, 'studio', 'studio', 'Mise à jour par Studio Atlas', data FROM sites WHERE id = ? AND modifie = ? AND data != ?").bind(quand, id, row.modifie, apres);
+        let r;
+        try { r = (await DB.batch([avant, maj]))[1]; }
+        catch { r = await maj.run(); }                               // tables du portail absentes : on enregistre quand même
+        if (r.meta.changes !== 1) return false;
+        await noter(env, "studio", "site.modifie", { site: id });
+        return true;
+      };
+      const conflit = () => redirect(`/admin/sites/${id}?ok=conflit`);
+      // Les photos se changent seules, dans la base : le reste du site (un prix que le commerçant vient de modifier) n'est pas réécrit.
+      const savePhotos = async (photos) => {
+        await DB.prepare("UPDATE sites SET data = json_set(data, '$.photos', json(?)), modifie = MAX(?, modifie + 1) WHERE id = ?").bind(JSON.stringify(photos), now, id).run();
+        await noter(env, "studio", "site.modifie", { site: id, detail: "photos" });
       };
       if (!m[2]) {
         const fd = await request.formData();
+        // La fiche a été ouverte avant un changement : on n'enregistre pas par-dessus.
+        if (fd.get("m") !== null && String(fd.get("m")) !== String(row.modifie)) return conflit();
         const nom = String(fd.get("nom") || "").trim().slice(0, 80) || row.nom;
         const nd = lireFormulaire(fd, d);
         if (nd.adresse !== d.adresse || nd.ville !== d.ville || !d.lat) {
@@ -1002,7 +1019,7 @@ export async function sitesAdmin(request, env, p, ui) {
           const pris = await DB.prepare("SELECT id FROM sites WHERE domaine = ? AND id != ?").bind(domaine, id).first();
           if (pris) domaine = row.domaine;
         }
-        await save(nd, ", nom = ?, theme = ?, statut = ?, domaine = ?, notes = ?", [nom, theme, statut, domaine, String(fd.get("notes") || "").slice(0, 2000)]);
+        if (!(await save(nd, ", nom = ?, theme = ?, statut = ?, domaine = ?, notes = ?", [nom, theme, statut, domaine, String(fd.get("notes") || "").slice(0, 2000)]))) return conflit();
         return redirect(`/admin/sites/${id}?ok=1`);
       }
       if (m[2] === "photos") {
@@ -1017,14 +1034,14 @@ export async function sitesAdmin(request, env, p, ui) {
           await env.IMAGES.put(k, buf, { metadata: { type: "image/jpeg", site: id, at: now } });
           d.photos.push(k); ajout++;
         }
-        await save(d);
+        await savePhotos(d.photos);
         return redirect(`/admin/sites/${id}?ok=photos&n=${ajout}&r=${refus}#photos`);
       }
       if (m[2] === "photos/biblio") {
         const fd = await request.formData();
         const valides = new Set(PHOTOS.map((x) => x.k));
         for (const k of fd.getAll("k").map(String)) if (valides.has(k) && !d.photos.includes(k) && d.photos.length < 10) d.photos.push(k);
-        await save(d);
+        await savePhotos(d.photos);
         return redirect(`/admin/sites/${id}?ok=photos#photos`);
       }
       if (m[2] === "photos/premier" || m[2] === "photos/retirer") {
@@ -1033,13 +1050,17 @@ export async function sitesAdmin(request, env, p, ui) {
         if (d.photos.includes(k)) {
           d.photos = d.photos.filter((x) => x !== k);
           if (m[2] === "photos/premier") d.photos.unshift(k); else await supprimerPhoto(env, k);
-          await save(d);
+          await savePhotos(d.photos);
         }
         return redirect(`/admin/sites/${id}#photos`);
       }
       if (m[2] === "supprimer") {
+        // La base d'abord : si elle refuse, les photos sont encore là. Les accès, l'historique et les changements du portail
+        // partent avec le site (ON DELETE CASCADE), et les demandes de ses clients aussi : on ne les garde pas sans lui.
+        await DB.batch([DB.prepare("DELETE FROM site_vues WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM site_demandes WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM site_avis WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM sites WHERE id = ?").bind(id)]);
+        try { await fermerOrphelins(env); } catch {}                 // tables du portail absentes : rien à fermer
+        await noter(env, "studio", "site.supprime", { detail: row.nom });
         for (const k of d.photos) await supprimerPhoto(env, k);
-        await DB.batch([DB.prepare("DELETE FROM site_vues WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM sites WHERE id = ?").bind(id)]);
         return redirect("/admin/sites");
       }
     }
@@ -1053,7 +1074,7 @@ export async function sitesAdmin(request, env, p, ui) {
     if (!row) return redirect("/admin/sites");
     const u = new URL(request.url);
     const ok = u.searchParams.get("ok");
-    const msg = ok === "compo" ? "Aperçu créé à partir de la composition du client. Remplacez les photos d'exemple par ses vraies photos, vérifiez les textes, puis envoyez-lui le lien." : ok === "cree" ? "Aperçu créé. Ajoutez maintenant quelques photos, puis copiez le lien." : ok === "photos" ? `Photos enregistrées.${u.searchParams.get("r") > 0 ? ` ${u.searchParams.get("r")} photo(s) refusée(s) : format non reconnu, trop lourde, ou limite de 10 atteinte.` : ""}` : ok ? "Enregistré." : "";
+    const msg = ok === "compo" ? "Aperçu créé à partir de la composition du client. Remplacez les photos d'exemple par ses vraies photos, vérifiez les textes, puis envoyez-lui le lien." : ok === "cree" ? "Aperçu créé. Ajoutez maintenant quelques photos, puis copiez le lien." : ok === "photos" ? `Photos enregistrées.${u.searchParams.get("r") > 0 ? ` ${u.searchParams.get("r")} photo(s) refusée(s) : format non reconnu, trop lourde, ou limite de 10 atteinte.` : ""}` : ok === "conflit" ? "Rien n'a été enregistré : ce site a changé depuis l'ouverture de la fiche (par le commerçant dans son portail, ou dans un autre onglet). La fiche montre maintenant l'état à jour. Refaites votre changement." : ok ? "Enregistré." : "";
     const vues = (await DB.prepare("SELECT * FROM site_vues WHERE site_id = ? ORDER BY ts DESC LIMIT 50").bind(row.id).all()).results || [];
     const vuesHtml = vues.length ? `<table><tr><th>Quand</th><th>Appareil</th><th>Lieu</th></tr>${vues.map((v) => `<tr><td>${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(v.ts)))}</td><td>${esc(v.appareil || "")}</td><td>${esc(v.ville || "")}</td></tr>`).join("")}</table>` : `<p class="empty">Pas encore ouvert. Vos propres visites ne comptent pas.</p>`;
     let dem = [];

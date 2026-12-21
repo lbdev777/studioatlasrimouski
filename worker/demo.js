@@ -21,7 +21,7 @@ export const DEMOS = {
 const CADRE = { "x-frame-options": "SAMEORIGIN", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
 
 export function handleDemo(request, url) {
-  const m = DEMOS[url.searchParams.get("m")] ? url.searchParams.get("m") : "restaurant", demo = DEMOS[m], d = structuredClone(demo.data);
+  const m = Object.hasOwn(DEMOS, url.searchParams.get("m") || "") ? url.searchParams.get("m") : "restaurant", demo = DEMOS[m], d = structuredClone(demo.data);
   if (url.pathname === "/demo/portail") {
     const menu = demo.theme === "bistro";
     return new Response(page(menu ? "Menu et prix" : "Services et prix", `<p class="note">Démonstration : rien n'est enregistré, et ce commerce est inventé.</p>

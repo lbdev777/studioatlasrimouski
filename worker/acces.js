@@ -41,27 +41,42 @@ export async function noter(env, acteur, action, { compte = null, site = null, d
 }
 
 // ---------- sessions ----------
-export async function ouvrirSession(env, compteId, request, methode) {
+// generation : le numéro du compte au moment où la personne a prouvé qui elle est (lien ou clé), pas au moment d'écrire.
+// Si ses accès ont été coupés entre les deux, le numéro a changé : la session n'est pas écrite, et la fonction retourne null.
+export async function ouvrirSession(env, compteId, request, methode, generation) {
   const jeton = alea(), now = Date.now();
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO sessions (id_h, compte_id, cree, vu, expire, appareil, methode) VALUES (?,?,?,?,?,?,?)").bind(await empreinte(jeton), compteId, now, now, now + DUREES.session, appareil(request), methode),
-    env.DB.prepare("UPDATE comptes SET derniere_connexion = ? WHERE id = ?").bind(now, compteId),
-  ]);
+  const r = await env.DB.prepare("INSERT INTO sessions (id_h, compte_id, generation, cree, vu, expire, appareil, methode) SELECT ?1, ?2, ?3, ?4, ?4, ?5, ?6, ?7 WHERE (SELECT generation FROM comptes WHERE id = ?2 AND actif = 1) = ?3")
+    .bind(await empreinte(jeton), compteId, generation, now, now + DUREES.session, appareil(request), methode).run();
+  if (r.meta.changes !== 1) return null;
+  await env.DB.prepare("UPDATE comptes SET derniere_connexion = ? WHERE id = ?").bind(now, compteId).run();
   return `${COOKIE}=${jeton}; Path=/; Max-Age=${DUREES.session / 1000}; HttpOnly; Secure; SameSite=Lax`;
 }
 export const COOKIE_VIDE = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
-// La personne connectée, ou null. Un compte désactivé, une session expirée ou restée 60 jours sans visite ne passent pas.
+// La personne connectée, ou null. Un compte désactivé, une session expirée, restée 60 jours sans visite,
+// ou ouverte avant la dernière coupure des accès (numéro de génération différent) ne passent pas.
 export async function session(env, request) {
   const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-atlas_client=([A-Za-z0-9_-]{43})(?:;|$)/);
   if (!m) return null;
   const now = Date.now(), id_h = await empreinte(m[1]);
-  const r = await env.DB.prepare("SELECT s.vu, c.id, c.nom FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.id_h = ? AND s.expire > ? AND s.vu > ? AND c.actif = 1")
+  const r = await env.DB.prepare("SELECT s.vu, c.id, c.nom, c.generation FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.id_h = ? AND s.expire > ? AND s.vu > ? AND c.actif = 1 AND s.generation = c.generation")
     .bind(id_h, now, now - DUREES.inactif).first();
   if (!r) return null;
   if (now - r.vu > 36e5) await env.DB.prepare("UPDATE sessions SET vu = ? WHERE id_h = ?").bind(now, id_h).run();
-  return { id: r.id, nom: r.nom, session: id_h };
+  return { id: r.id, nom: r.nom, session: id_h, generation: r.generation };
 }
+
+// Coupe tout ce qui ouvre un compte, en une seule transaction. Le numéro de génération change en même temps :
+// une session ou une clé écrite par une requête partie juste avant la coupure porte l'ancien numéro, donc ne vaut rien.
+export const coupure = (env, id, { desactiver = false } = {}) => [
+  env.DB.prepare(`UPDATE comptes SET generation = generation + 1${desactiver ? ", actif = 0" : ""} WHERE id = ?`).bind(id),
+  env.DB.prepare("DELETE FROM sessions WHERE compte_id = ?").bind(id),
+  env.DB.prepare("DELETE FROM cles WHERE compte_id = ?").bind(id),
+  env.DB.prepare("DELETE FROM invitations WHERE compte_id = ? AND utilise IS NULL").bind(id),
+];
+// Un compte qui n'a plus aucun site est supprimé, avec ses sessions, ses clés et ses liens (ON DELETE CASCADE).
+// On ne garde pas le nom et le cellulaire de quelqu'un qui n'a plus rien à faire ici.
+export const fermerOrphelins = (env) => env.DB.prepare("DELETE FROM comptes WHERE id NOT IN (SELECT compte_id FROM acces)").run();
 
 export async function menage(env) {
   const now = Date.now();
@@ -86,9 +101,9 @@ export async function inviter(env, compteId) {
 export async function accepterInvitation(env, jeton) {
   if (!JETON.test(String(jeton))) return null;
   const now = Date.now();
-  const r = await env.DB.prepare("UPDATE invitations SET utilise = ? WHERE jeton_h = ? AND utilise IS NULL AND expire > ? AND compte_id IN (SELECT id FROM comptes WHERE actif = 1) RETURNING compte_id")
+  const r = await env.DB.prepare("UPDATE invitations SET utilise = ? WHERE jeton_h = ? AND utilise IS NULL AND expire > ? AND compte_id IN (SELECT id FROM comptes WHERE actif = 1) RETURNING compte_id, (SELECT generation FROM comptes WHERE id = invitations.compte_id) AS generation")
     .bind(now, await empreinte(jeton), now).first();
-  return r ? r.compte_id : null;
+  return r ? { id: r.compte_id, generation: r.generation } : null;
 }
 
 // ---------- clés d'accès (WebAuthn) ----------
@@ -187,21 +202,26 @@ export async function enregistrerCle(env, compte, rep, r, request) {
   await crypto.subtle.importKey("spki", deb64u(rep.cle), ALGS[String(rep.alg)].importer, false, ["verify"]);
   const nb = await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first();
   if ((nb?.n || 0) >= MAX_CLES) throw new Error("trop");
-  await env.DB.prepare("INSERT INTO cles (id, compte_id, cle, alg, compteur, appareil, cree) VALUES (?,?,?,?,?,?,?)")
-    .bind(String(rep.id), compte.id, String(rep.cle), Number(rep.alg), v.compteur, appareil(request), Date.now()).run();
+  // Écrite seulement si les accès n'ont pas été coupés depuis l'ouverture de cette session.
+  const ecrit = await env.DB.prepare("INSERT INTO cles (id, compte_id, generation, cle, alg, compteur, appareil, cree) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE (SELECT generation FROM comptes WHERE id = ?2 AND actif = 1) = ?3")
+    .bind(String(rep.id), compte.id, compte.generation, String(rep.cle), Number(rep.alg), v.compteur, appareil(request), Date.now()).run();
+  if (ecrit.meta.changes !== 1) throw new Error("coupe");
 }
 
-// Vérifie une connexion par clé d'accès. Retourne l'identifiant du compte, ou lève une erreur (dont le nom sert au journal).
+// Vérifie une connexion par clé d'accès. Retourne le compte et son numéro de génération, ou lève une erreur.
+// Une erreur qui porte « compte » concerne une vraie clé de ce compte : elle va au journal. Les autres sont du bruit anonyme.
 export async function verifierConnexion(env, rep, r) {
   const cdj = deb64u(rep.clientDataJSON), ad = deb64u(rep.authenticatorData), sig = deb64u(rep.signature);
   const cd = JSON.parse(dec.decode(cdj));
   if (!(await consommerDefi(env, cd.challenge, "connexion"))) throw new Error("defi");
-  const cle = await env.DB.prepare("SELECT k.id, k.compte_id, k.cle, k.alg, k.compteur FROM cles k JOIN comptes c ON c.id = k.compte_id WHERE k.id = ? AND c.actif = 1").bind(String(rep.id || "")).first();
+  const cle = await env.DB.prepare("SELECT k.id, k.compte_id, k.generation, k.cle, k.alg, k.compteur FROM cles k JOIN comptes c ON c.id = k.compte_id WHERE k.id = ? AND c.actif = 1 AND k.generation = c.generation").bind(String(rep.id || "")).first();
   if (!cle) throw new Error("cle");
-  const v = await verifierContexte(cd, ad, { type: "webauthn.get", ...r });
-  if (!(await verifierSignature(deb64u(cle.cle), cle.alg, ad, cdj, sig))) throw new Error("signature");
-  // Un compteur qui recule ou stagne (quand la clé en tient un) : la clé a peut-être été copiée.
-  if ((v.compteur || cle.compteur) && v.compteur <= cle.compteur) throw new Error("compteur");
-  await env.DB.prepare("UPDATE cles SET compteur = ?, vu = ? WHERE id = ?").bind(v.compteur, Date.now(), cle.id).run();
-  return cle.compte_id;
+  try {
+    const v = await verifierContexte(cd, ad, { type: "webauthn.get", ...r });
+    if (!(await verifierSignature(deb64u(cle.cle), cle.alg, ad, cdj, sig))) throw new Error("signature");
+    // Un compteur qui recule ou stagne (quand la clé en tient un) : la clé a peut-être été copiée.
+    if ((v.compteur || cle.compteur) && v.compteur <= cle.compteur) throw new Error("compteur");
+    await env.DB.prepare("UPDATE cles SET compteur = ?, vu = ? WHERE id = ?").bind(v.compteur, Date.now(), cle.id).run();
+  } catch (e) { e.compte = cle.compte_id; throw e; }
+  return { id: cle.compte_id, generation: cle.generation };
 }

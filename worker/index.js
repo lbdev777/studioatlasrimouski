@@ -79,6 +79,20 @@ export const SCRIPTS_PERMIS = ["sha256-+0J+y8OqCCjYOJHETmJ9Eh77ZFKCMH9XP5PIbNGNI
 const CSP_PAGES = "default-src 'self'; script-src 'self' " + SCRIPTS_PERMIS.map((h) => `'${h}'`).join(" ") +
   "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
+const MAX_ENVOI = 64000;
+// Lit un corps sans jamais garder plus que max octets. Retourne null s'il est plus gros.
+async function lirePlafonne(corps, max) {
+  const lecteur = corps.getReader(), morceaux = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) return new Blob(morceaux);
+    n += value.byteLength;
+    if (n > max) { await lecteur.cancel().catch(() => {}); return null; }
+    morceaux.push(value);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const r = await route(request, env, ctx);
@@ -95,6 +109,16 @@ async function route(request, env, ctx) {
     if (request.method === "POST" && env.LIMITE && FORMULAIRES.includes(chemin)) {
       const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + chemin });
       if (!success) return new Response(JSON.stringify({ ok: false, error: "Trop d'envois d'un coup. Réessayez dans une minute." }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
+
+    // Aucun envoi public ne pèse plus que quelques kilo-octets : un envoi sans longueur annoncée, ou trop gros, est refusé
+    // avant d'être lu. Les photos passent par /admin, qui a sa propre connexion.
+    if (request.method === "POST" && !chemin.startsWith("/admin")) {
+      const annonce = request.headers.get("content-length");
+      // Longueur annoncée : elle suffit (le réseau la fait respecter). Sinon, on lit avec un plafond et la suite reçoit ce qui a été lu.
+      const lu = annonce !== null ? Number(annonce) <= MAX_ENVOI : request.body ? await lirePlafonne(request.body, MAX_ENVOI) : true;
+      if (!lu) return new Response(JSON.stringify({ ok: false, error: "Envoi trop volumineux." }), { status: 413, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+      if (lu !== true) request = new Request(request, { body: lu });
     }
 
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);

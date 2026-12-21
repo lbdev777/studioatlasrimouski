@@ -5,7 +5,7 @@ import * as A from "./acces.js";
 
 const TZ = "America/Toronto";
 const GARANTIE = 48 * 36e5;
-const ROLES = { proprietaire: "Propriétaire", employe: "Employé" };
+const ROLES = Object.assign(Object.create(null), { proprietaire: "Propriétaire", employe: "Employé" });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(ts));
 const texte = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -17,11 +17,14 @@ const GENS = `SELECT c.id, c.nom, c.telephone, c.actif, c.derniere_connexion, a.
   FROM acces a JOIN comptes c ON c.id = a.compte_id JOIN sites s ON s.id = a.site_id`;
 
 const etat = (g) => (!g.actif ? '<span class="tag gris">Désactivé</span>'
-  : g.derniere_connexion ? `<span class="tag ok">Actif</span> <span class="muted">dernière connexion ${esc(quand(g.derniere_connexion))}, ${g.cles ? "empreinte ou visage activé" : "sans empreinte ni visage"}</span>`
+  : g.derniere_connexion ? `<span class="tag ok">Actif</span> <span class="muted">dernière connexion ${esc(quand(g.derniere_connexion))}, ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}, ${g.cles ? "empreinte ou visage activé" : "sans empreinte ni visage"}</span>`
   : g.invite ? `<span class="tag">Lien envoyé</span> <span class="muted">valide jusqu'au ${esc(quand(g.invite))}</span>` : '<span class="tag hot">Lien expiré</span>');
 const bouton = (action, label, classe = "light", confirmer = "") =>
   `<form class="inline" method="post" action="${action}"${confirmer ? ` onsubmit="return confirm('${confirmer}')"` : ""}><button class="${classe}" type="submit">${label}</button></form>`;
-const actions = (g) => `${bouton(`/admin/portail/comptes/${g.id}/lien`, g.derniere_connexion ? "Nouveau lien" : "Renvoyer un lien")}
+// Un nouveau lien ajoute un appareil et garde les autres. Si la personne dit n'être jamais entrée, c'est que quelqu'un d'autre a
+// pris son lien : il faut couper d'abord. La console le rappelle avant de créer le lien.
+const DEJA = "Cette personne a déjà un appareil connecté. Un nouveau lien en ajoute un et garde les autres. Si elle vous dit qu\\'elle n\\'est jamais entrée elle-même, annulez et touchez d\\'abord « Couper ses accès ». Créer le lien?";
+const actions = (g) => `${bouton(`/admin/portail/comptes/${g.id}/lien`, g.derniere_connexion ? "Nouveau lien" : "Renvoyer un lien", "light", g.appareils || g.cles ? DEJA : "")}
 ${bouton(`/admin/portail/comptes/${g.id}/couper`, "Couper ses accès", "light", "Fermer toutes ses sessions et retirer ses appareils? La personne devra recevoir un nouveau lien.")}
 ${g.actif ? bouton(`/admin/portail/comptes/${g.id}/desactiver`, "Désactiver", "danger", "Désactiver ce compte? La personne ne pourra plus entrer.") : bouton(`/admin/portail/comptes/${g.id}/reactiver`, "Réactiver")}
 ${bouton(`/admin/portail/acces/${g.id}/${g.site_id}/retirer`, "Retirer de ce site", "danger", "Retirer son accès à ce site?")}`;
@@ -48,6 +51,7 @@ function pageLien(g, jeton, origine) {
   const msg = `Bonjour ${prenom}! Voici votre accès au portail de ${g.site}, pour gérer votre site vous-même. Le lien sert une seule fois, d'ici 3 jours : ${lien}`;
   const tel = String(g.telephone || "").replace(/[^\d+]/g, "");
   return `<div class="hd"><h1>Lien d'accès de ${esc(g.nom)}</h1><span class="sub">${esc(g.site)}</span></div>
+${g.appareils || g.cles ? `<div style="background:#FFF4E5;border:1px solid #E8B45A;color:#5A3B00;padding:12px 16px;border-radius:10px;margin:0 0 16px"><strong>${esc(prenom)} a déjà ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}.</strong> Ce lien en ajoute un autre et les garde connectés. Si cette personne vous dit ne jamais avoir ouvert son portail, n'envoyez pas ce lien : revenez à la fiche, touchez « Couper ses accès », puis créez un nouveau lien.</div>` : ""}
 <section class="card"><h2>À envoyer maintenant</h2>
 <p><strong>Ce lien ne sera plus jamais affiché.</strong> Il sert une seule fois et expire dans 72 heures. Envoyez-le seulement à ${esc(prenom)}, à son propre numéro.</p>
 <label>Message prêt à envoyer<textarea id="msg" rows="4" readonly>${esc(msg)}</textarea></label>
@@ -68,11 +72,17 @@ export async function portailAdmin(request, env, p, ui, url) {
   let m;
 
   if (post && p === "/admin/portail/acces") {
-    const fd = await request.formData(), nom = texte(fd.get("nom"), 80), site = Number(fd.get("site_id")), role = ROLES[fd.get("role")] ? String(fd.get("role")) : "proprietaire";
+    const fd = await request.formData(), nom = texte(fd.get("nom"), 80), site = Number(fd.get("site_id")), role = String(fd.get("role") || "");
     const row = await DB.prepare("SELECT id FROM sites WHERE id = ?").bind(site).first();
-    if (!nom || !row) return redirect(`/admin/sites/${site || ""}#portail`);
-    const c = await DB.prepare("INSERT INTO comptes (nom, telephone, poignee, cree) VALUES (?,?,?,?) RETURNING id").bind(nom, texte(fd.get("telephone"), 30), A.alea(16), now).first();
-    await DB.prepare("INSERT INTO acces (compte_id, site_id, role, cree) VALUES (?,?,?,?)").bind(c.id, site, role, now).run();
+    // Un rôle absent ou inconnu est refusé : on ne donne jamais « propriétaire » par défaut.
+    if (!nom || !row || !ROLES[role]) return redirect(`/admin/sites/${site || ""}#portail`);
+    // Le compte et son accès naissent ensemble : un compte n'existe jamais sans site (voir fermerOrphelins).
+    const poignee = A.alea(16);
+    await DB.batch([
+      DB.prepare("INSERT INTO comptes (nom, telephone, poignee, cree) VALUES (?,?,?,?)").bind(nom, texte(fd.get("telephone"), 30), poignee, now),
+      DB.prepare("INSERT INTO acces (compte_id, site_id, role, cree) SELECT id, ?, ?, ? FROM comptes WHERE poignee = ?").bind(site, role, now, poignee),
+    ]);
+    const c = await DB.prepare("SELECT id FROM comptes WHERE poignee = ?").bind(poignee).first();
     const jeton = await A.inviter(env, c.id);
     await A.noter(env, "studio", "acces.cree", { compte: c.id, site, detail: role });
     return page("Lien d'accès", "portail", pageLien(await personne(c.id, site), jeton, url.origin), await counts(env));
@@ -87,18 +97,16 @@ export async function portailAdmin(request, env, p, ui, url) {
       return page("Lien d'accès", "portail", pageLien(g, jeton, url.origin), await counts(env));
     }
     // Couper ou désactiver : les sessions, les appareils et les liens en attente disparaissent tout de suite.
-    const coupe = [DB.prepare("DELETE FROM sessions WHERE compte_id = ?").bind(id), DB.prepare("DELETE FROM cles WHERE compte_id = ?").bind(id), DB.prepare("DELETE FROM invitations WHERE compte_id = ? AND utilise IS NULL").bind(id)];
-    if (m[2] === "couper") await DB.batch(coupe);
-    if (m[2] === "desactiver") await DB.batch([DB.prepare("UPDATE comptes SET actif = 0 WHERE id = ?").bind(id), ...coupe]);
+    if (m[2] === "couper") await DB.batch(A.coupure(env, id));
+    if (m[2] === "desactiver") await DB.batch(A.coupure(env, id, { desactiver: true }));
     if (m[2] === "reactiver") await DB.prepare("UPDATE comptes SET actif = 1 WHERE id = ?").bind(id).run();
     await A.noter(env, "studio", "compte." + m[2], { compte: id });
     return redirect(`/admin/sites/${g.site_id}#portail`);
   }
   if (post && (m = p.match(/^\/admin\/portail\/acces\/(\d+)\/(\d+)\/retirer$/))) {
     await DB.prepare("DELETE FROM acces WHERE compte_id = ? AND site_id = ?").bind(+m[1], +m[2]).run();
-    // Sans aucun site, le compte ne sert plus à rien : on ferme aussi ses sessions.
-    const reste = await DB.prepare("SELECT COUNT(*) AS n FROM acces WHERE compte_id = ?").bind(+m[1]).first();
-    if (!reste?.n) await DB.prepare("DELETE FROM sessions WHERE compte_id = ?").bind(+m[1]).run();
+    // Sans aucun site, le compte ne sert plus à rien : il est supprimé avec ses sessions, ses clés et ses liens en attente.
+    await A.fermerOrphelins(env);
     await A.noter(env, "studio", "acces.retire", { compte: +m[1], site: +m[2] });
     return redirect(`/admin/sites/${+m[2]}#portail`);
   }

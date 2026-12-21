@@ -18,7 +18,9 @@ export const DROITS = {
 };
 export const STATUTS = [["nouvelle", "Nouvelle"], ["consultee", "Consultée"], ["a_traiter", "À traiter"], ["en_attente", "En attente"], ["contacte", "Client contacté"],
   ["acceptee", "Acceptée"], ["refusee", "Refusée"], ["terminee", "Terminée"], ["archivee", "Archivée"]];
-const VUES = { ouvertes: ["nouvelle", "consultee", "a_traiter", "en_attente", "contacte"], reglees: ["acceptee", "refusee", "terminee"], archives: ["archivee"] };
+// Sans prototype : un nom pris dans l'adresse (« constructor ») n'y trouve rien d'autre que ces trois vues.
+const VUES = Object.assign(Object.create(null), { ouvertes: ["nouvelle", "consultee", "a_traiter", "en_attente", "contacte"], reglees: ["acceptee", "refusee", "terminee"], archives: ["archivee"] });
+const PAR_PAGE = 50, MAX_CHANGEMENTS_PAR_JOUR = 5;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ligne1 = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -133,6 +135,9 @@ export function resumer(section, a, b) {
     }
     for (const n of av.keys()) if (!ap.has(n)) out.push(`retrait : ${n}`);
     if (!out.length && (a.services || []).map((s) => s.n).join("\n") !== (b.services || []).map((s) => s.n).join("\n")) out.push("ordre modifié");
+    // Deux lignes du même nom se confondent plus haut : la liste entière est comparée pour ne rater aucun changement.
+    const tout = (l) => JSON.stringify((l || []).map((s) => [v(s.n), v(s.p), v(s.d)]));
+    if (!out.length && tout(a.services) !== tout(b.services)) out.push("liste modifiée");
     if (v(a.servicesNote) !== v(b.servicesNote)) out.push("note modifiée");
   } else if (section === "coordonnees") {
     for (const [k, nom] of [["telephone", "téléphone"], ["courriel", "courriel"], ["adresse", "adresse"], ["ville", "ville"], ["codepostal", "code postal"], ["facebook", "Facebook"], ["instagram", "Instagram"]]) if (v(a[k]) !== v(b[k])) out.push(nom);
@@ -212,13 +217,14 @@ async function accueilSite(env, row, compte, url) {
   const neuves = peut("demandes") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM site_demandes WHERE site_id = ? AND statut = 'nouvelle'").bind(row.id).first())?.n || 0 : 0;
   const cles = (await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first())?.n || 0;
   const dernier = await env.DB.prepare("SELECT ts, resume FROM versions WHERE site_id = ? ORDER BY ts DESC LIMIT 1").bind(row.id).first();
-  const rang = (droit, chemin, titre, etat, neuf) => (peut(droit) ? `<a href="/client/s/${row.id}/${chemin}"><b>${titre}</b><span${neuf ? ' class="neuf"' : ""}>${esc(etat)}</span></a>` : "");
+  const rang = (droit, chemin, titre, etat, neuf) => (peut(droit) && !(d.surMesure && SECTIONS[droit]) ? `<a href="/client/s/${row.id}/${chemin}"><b>${titre}</b><span${neuf ? ' class="neuf"' : ""}>${esc(etat)}</span></a>` : "");
   const msg = ok === "rien" ? `<p class="note" role="status">Rien n'a changé : votre site est resté comme il était.</p>`
     : SECTIONS[ok] || ok === "retour" ? `<p class="succes" role="status">${row.statut === "enligne" ? "<b>C'est en ligne.</b> Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "<b>C'est enregistré.</b> Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">${row.statut === "enligne" ? "Voir mon site" : "Voir l'aperçu"}</a></p>` : "";
   return html(page(row.nom, `${msg}
 ${cles ? "" : `<div class="cle" id="cle"><p><b>Revenez d'un seul geste.</b> Activez l'accès par empreinte, par visage ou par le NIP de cet appareil : vous n'aurez plus besoin d'un lien.</p><p><button class="btn" type="button" data-action="creer-cle">Activer sur cet appareil</button></p><p class="retourjs" role="status" aria-live="polite"></p></div>`}
 <p class="etat">${row.statut === "enligne" && row.domaine ? `<span class="pastille"></span>En ligne : <a href="https://${esc(row.domaine)}/" target="_blank" rel="noopener">${esc(row.domaine)}</a>` : `<span class="pastille attente"></span>Aperçu privé, pas encore en ligne. <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">Voir l'aperçu</a>`}</p>
 <h1>${esc(row.nom)}</h1>
+${d.surMesure ? `<p class="note">Votre site a été conçu sur mesure. Pour changer votre horaire, vos prix ou une annonce, touchez « Demander un changement » : c'est fait en 48 heures.</p>` : ""}
 <nav class="liste" aria-label="Gérer mon site">
 ${rang("demandes", "demandes", "Demandes reçues", neuves ? `${neuves} nouvelle${neuves > 1 ? "s" : ""}` : "Aucune nouvelle demande", neuves)}
 ${rang("horaire", "horaire", "Horaire", etatHoraire(d))}
@@ -235,7 +241,9 @@ ${rang("historique", "historique", "Historique", dernier ? `Dernier changement :
 const TYPES = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
 async function pageDemandes(env, ctx, row, compte, url) {
   const vue = VUES[url.searchParams.get("voir")] ? url.searchParams.get("voir") : "ouvertes";
-  const liste = (await env.DB.prepare(`SELECT * FROM site_demandes WHERE site_id = ? AND statut IN (${VUES[vue].map(() => "?").join(",")}) ORDER BY ts DESC LIMIT 100`).bind(row.id, ...VUES[vue]).all()).results || [];
+  const no = Math.min(Math.max(parseInt(url.searchParams.get("page"), 10) || 1, 1), 1000);
+  const lues = (await env.DB.prepare(`SELECT * FROM site_demandes WHERE site_id = ? AND statut IN (${VUES[vue].map(() => "?").join(",")}) ORDER BY ts DESC, id DESC LIMIT ? OFFSET ?`).bind(row.id, ...VUES[vue], PAR_PAGE + 1, (no - 1) * PAR_PAGE).all()).results || [];
+  const liste = lues.slice(0, PAR_PAGE), suite = lues.length > PAR_PAGE;
   const onglet = (k, nom) => `<a href="?voir=${k}"${k === vue ? ' aria-current="page"' : ""}>${nom}</a>`;
   const corps = liste.map((x) => {
     let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {}
@@ -246,20 +254,25 @@ ${[["Service", k.service], ["Moment souhaité", k.moment], ["Adresse", k.adresse
 <form method="post" action="/client/s/${row.id}/demandes/${x.id}"><input type="hidden" name="voir" value="${vue}"><div class="deux"><label>Statut<select name="statut">${STATUTS.map(([s, nom]) => `<option value="${s}"${s === x.statut ? " selected" : ""}>${nom}</option>`).join("")}</select></label>
 <label>Note pour vous (facultatif)<input name="note" maxlength="500" value="${esc(x.note || "")}"></label></div><button class="btn second" type="submit">Enregistrer</button></form></li>`;
   }).join("");
-  // Les demandes affichées ne sont plus « nouvelles » à la prochaine visite.
-  if (vue === "ouvertes" && liste.some((x) => x.statut === "nouvelle")) ctx.waitUntil(env.DB.prepare("UPDATE site_demandes SET statut = 'consultee', modifie = ? WHERE site_id = ? AND statut = 'nouvelle'").bind(Date.now(), row.id).run());
+  // Les demandes affichées ne sont plus « nouvelles » à la prochaine visite. Celles des pages suivantes le restent.
+  const neuves = liste.filter((x) => x.statut === "nouvelle").map((x) => x.id);
+  if (neuves.length) ctx.waitUntil(env.DB.prepare(`UPDATE site_demandes SET statut = 'consultee', modifie = ? WHERE site_id = ? AND statut = 'nouvelle' AND id IN (${neuves.map(() => "?").join(",")})`).bind(Date.now(), row.id, ...neuves).run());
   return html(page("Demandes reçues", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Demandes reçues</h1>
 <p class="sous">Ce que vos clients vous ont écrit à partir de votre site. Rien n'est confirmé automatiquement : c'est vous qui rappelez.</p>
 <nav class="onglets" aria-label="Filtrer">${onglet("ouvertes", "À traiter")}${onglet("reglees", "Réglées")}${onglet("archives", "Archivées")}</nav>
 ${url.searchParams.get("ok") ? `<p class="succes" role="status">Demande mise à jour.</p>` : ""}
 ${corps ? `<ul class="demandes">${corps}</ul>` : `<p class="vide">Aucune demande ici pour l'instant.</p>`}
+${no > 1 || suite ? `<nav class="onglets" aria-label="Pages">${no > 1 ? `<a href="?voir=${vue}&amp;page=${no - 1}">Plus récentes</a>` : ""}${suite ? `<a href="?voir=${vue}&amp;page=${no + 1}">Plus anciennes</a>` : ""}</nav>` : ""}
 ${(DROITS[row.role] || []).includes("export") ? `<p><a href="/client/s/${row.id}/export">Télécharger toutes mes demandes (fichier CSV)</a></p>` : ""}`, { compte }));
 }
 // Une cellule qui commence par = + - @ serait lue comme une formule par un tableur : on la neutralise.
-const csv = (v) => { v = String(v ?? "").replace(/\r?\n/g, " "); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+// Le point-virgule devient une virgule : un Excel en français coupe les colonnes aux points-virgules, même entre guillemets mal lus,
+// et le morceau suivant pourrait alors commencer par « = ».
+const csv = (v) => { v = String(v ?? "").replace(/[\r\n\t]+/g, " ").replace(/;/g, ","); if (/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
 
 // ---------- routes ----------
 async function corpsJson(request) {
+  if (!(Number(request.headers.get("content-length")) <= 12000)) throw new Error("trop long");   // vérifié avant de lire quoi que ce soit
   const t = await request.text();
   if (t.length > 12000) throw new Error("trop long");
   const j = JSON.parse(t || "{}");
@@ -290,19 +303,29 @@ export async function handlePortail(request, env, ctx, url) {
 <noscript><p class="alerte">Votre navigateur bloque JavaScript. Activez-le, puis rouvrez le lien reçu par texto.</p></noscript></div>`));
   if (post && p === "/client/api/invitation") {
     let f; try { f = await corpsJson(request); } catch { return json({ ok: false, error: "Requête illisible." }, 400); }
-    const id = await A.accepterInvitation(env, f.jeton);
-    if (!id) { await A.noter(env, "systeme", "invitation.refusee"); return json({ ok: false, error: "Ce lien a déjà servi, ou il n'est plus valide. Écrivez-nous par texto et on vous en envoie un nouveau." }, 400); }
-    const cookie = await A.ouvrirSession(env, id, request, "invitation");
-    await A.noter(env, "client", "invitation.acceptee", { compte: id, detail: A.appareil(request) });
-    return json({ ok: true }, 200, { "set-cookie": cookie });
+    const inv = await A.accepterInvitation(env, f.jeton);
+    // Un refus anonyme ne va pas au journal : n'importe qui pourrait le remplir. Il reste dans les journaux de Cloudflare.
+    if (!inv) { console.warn("Invitation refusée"); return json({ ok: false, error: "Ce lien a déjà servi, ou il n'est plus valide. Écrivez-nous par texto et on vous en envoie un nouveau." }, 400); }
+    const cookie = await A.ouvrirSession(env, inv.id, request, "invitation", inv.generation);
+    if (!cookie) return json({ ok: false, error: "Cet accès vient d'être fermé. Écrivez-nous par texto pour recevoir un nouveau lien." }, 401);
+    await A.noter(env, "client", "invitation.acceptee", { compte: inv.id, detail: A.appareil(request) });
+    // La personne qui entre par un lien est prévenue si un autre appareil est déjà connecté à son compte.
+    const deja = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM sessions WHERE compte_id = ?1 AND generation = ?2 AND expire > ?3) + (SELECT COUNT(*) FROM cles WHERE compte_id = ?1 AND generation = ?2) AS n").bind(inv.id, inv.generation, Date.now()).first();
+    return json({ ok: true, autres: (deja?.n || 0) > 1 }, 200, { "set-cookie": cookie });
   }
   if (post && p === "/client/api/connexion/options") return json(await A.optionsConnexion(env, A.rp(url)));
   if (post && p === "/client/api/connexion") {
-    let id;
-    try { id = await A.verifierConnexion(env, await corpsJson(request), A.rp(url)); }
-    catch (e) { await A.noter(env, "systeme", "connexion.echec", { detail: String(e && e.message || "").slice(0, 40) }); return json({ ok: false, error: "Cette clé d'accès n'a pas été reconnue. Réessayez, ou écrivez-nous par texto pour recevoir un nouveau lien." }, 401); }
-    const cookie = await A.ouvrirSession(env, id, request, "cle");
-    await A.noter(env, "client", "connexion", { compte: id, detail: A.appareil(request) });
+    let c;
+    try { c = await A.verifierConnexion(env, await corpsJson(request), A.rp(url)); }
+    catch (e) {
+      // Au journal seulement si l'échec concerne une vraie clé d'un compte (signature fausse, compteur qui recule).
+      if (e && e.compte) await A.noter(env, "systeme", "connexion.echec", { compte: e.compte, detail: String(e.message || "").slice(0, 40) });
+      else console.warn("Connexion refusée", String(e && e.message || "").slice(0, 40));
+      return json({ ok: false, error: "Cette clé d'accès n'a pas été reconnue. Réessayez, ou écrivez-nous par texto pour recevoir un nouveau lien." }, 401);
+    }
+    const cookie = await A.ouvrirSession(env, c.id, request, "cle", c.generation);
+    if (!cookie) return json({ ok: false, error: "Cet accès vient d'être fermé. Écrivez-nous par texto pour recevoir un nouveau lien." }, 401);
+    await A.noter(env, "client", "connexion", { compte: c.id, detail: A.appareil(request) });
     return json({ ok: true }, 200, { "set-cookie": cookie });
   }
   if (!compte) {
@@ -358,6 +381,8 @@ export async function handlePortail(request, env, ctx, url) {
 
   if (!sec) return post ? introuvable(compte) : accueilSite(env, row, compte, url);
 
+  // Une page conçue sur mesure ne se dessine pas à partir de ces champs : les changer ici ne changerait rien à l'écran.
+  if (SECTIONS[sec] && d.surMesure) return introuvable(compte);
   if (SECTIONS[sec] && !sous) {
     if (!post) return html(pageSection(row, d, sec, compte));
     const fd = await formulaire(request);
@@ -398,7 +423,10 @@ export async function handlePortail(request, env, ctx, url) {
     if (post) {
       const fd = await formulaire(request), texte = fd ? para(fd.get("texte"), 2000) : "";
       if (texte.length < 5) return vers(`/client/s/${row.id}/aide?ok=vide`);
-      await env.DB.prepare("INSERT INTO changements (site_id, compte_id, ts, texte) VALUES (?,?,?,?)").bind(row.id, compte.id, Date.now(), texte).run();
+      const now = Date.now();
+      const ins = await env.DB.prepare("INSERT INTO changements (site_id, compte_id, ts, texte) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM changements WHERE site_id = ?1 AND ts > ?5) < ?6")
+        .bind(row.id, compte.id, now, texte, now - 864e5, MAX_CHANGEMENTS_PAR_JOUR).run();
+      if (ins.meta.changes !== 1) return vers(`/client/s/${row.id}/aide?ok=trop`);
       await A.noter(env, "client", "changement.demande", { compte: compte.id, site: row.id });
       try { await env.EMAIL.send({ to: COURRIEL, from: { email: "site@studioatlasrimouski.ca", name: "Portail Studio Atlas" }, subject: `Changement demandé : ${row.nom}`, text: `${compte.nom} (${row.nom}) demande un changement depuis son portail.\n\n${texte}\n\nL'horloge des 48 heures est partie. Pour répondre : ${url.origin}/admin/portail` }); }
       catch (e) { console.error("Courriel de changement non envoyé", String(e && e.message || e).slice(0, 200)); }
@@ -408,7 +436,7 @@ export async function handlePortail(request, env, ctx, url) {
     const ok = url.searchParams.get("ok"), lab = { recue: "Reçue, en cours", faite: "Faite", refusee: "Pas possible" };
     return html(page("Demander un changement", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Demander un changement</h1>
 <p class="sous">Pour tout ce que vous ne changez pas vous-même : une photo, une nouvelle section, un texte. C'est fait en 48 heures, ou votre mois est remboursé.</p>
-${ok === "1" ? `<p class="succes" role="status"><b>C'est reçu.</b> On s'en occupe et on vous répond ici.</p>` : ok === "vide" ? `<div class="alerte" role="alert">Écrivez d'abord ce que vous voulez changer.</div>` : ""}
+${ok === "1" ? `<p class="succes" role="status"><b>C'est reçu.</b> On s'en occupe et on vous répond ici.</p>` : ok === "vide" ? `<div class="alerte" role="alert">Écrivez d'abord ce que vous voulez changer.</div>` : ok === "trop" ? `<div class="alerte" role="alert">Vous avez déjà envoyé ${MAX_CHANGEMENTS_PAR_JOUR} demandes depuis 24 heures. Pour une urgence, écrivez-nous par texto.</div>` : ""}
 <form method="post" action="/client/s/${row.id}/aide"><label>Que voulez-vous changer?<textarea name="texte" rows="5" maxlength="2000" required></textarea></label><p class="aide">Pour envoyer une photo, écrivez-nous par texto : on la place pour vous.</p><button class="btn" type="submit">Envoyer ma demande</button></form>
 ${liste.length ? `<h2>Vos demandes</h2><ul class="demandes">${liste.map((x) => `<li class="demande"><p class="entete"><b>${lab[x.statut] || x.statut}</b><span>Envoyée le ${esc(quand(x.ts))}${x.regle ? `, réglée le ${esc(quand(x.regle))}` : ""}</span></p><p class="message">${esc(x.texte)}</p>${x.reponse ? `<p><b>Réponse de Studio Atlas :</b> ${esc(x.reponse)}</p>` : ""}</li>`).join("")}</ul>` : ""}`, { compte }));
   }
@@ -429,7 +457,7 @@ ${liste.length ? `<h2>Vos demandes</h2><ul class="demandes">${liste.map((x) => `
     const menu = row.theme === "bistro";
     return html(page("Historique", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Historique</h1><p class="sous">Chaque changement fait à votre site. Une erreur? Revenez à l'état d'avant en un geste.</p>
 ${url.searchParams.get("ok") === "conflit" ? `<div class="alerte" role="alert">Votre site a changé au même moment. Réessayez.</div>` : ""}
-${liste.length ? `<ul class="demandes">${liste.map((v) => `<li class="demande"><p class="entete"><b>${SECTIONS[v.section] ? TITRES[v.section](menu)[0] : "Mise à jour par Studio Atlas"}</b><span>Le ${esc(quand(v.ts))}${v.acteur === "studio" ? "" : `, par ${esc(v.nom || "vous")}`}</span></p>${SECTIONS[v.section] ? `<p>${esc(maj(v.resume))}</p>` : ""}
+${liste.length ? `<ul class="demandes">${liste.map((v) => `<li class="demande"><p class="entete"><b>${SECTIONS[v.section] ? TITRES[v.section](menu)[0] : "Mise à jour par Studio Atlas"}</b><span>Le ${esc(quand(v.ts))}${v.acteur === "studio" ? "" : `, par ${esc(v.nom || "une personne qui n'a plus d'accès")}`}</span></p>${SECTIONS[v.section] ? `<p>${esc(maj(v.resume))}</p>` : ""}
 ${SECTIONS[v.section] ? `<form method="post" action="/client/s/${row.id}/historique/${v.id}/restaurer"><button class="btn second" type="submit">Revenir à l'état d'avant ce changement</button></form>` : ""}</li>`).join("")}</ul>` : `<p class="vide">Aucun changement pour l'instant.</p>`}`, { compte }));
   }
   return introuvable(compte);
@@ -439,6 +467,7 @@ async function pageCompte(env, compte, url) {
   const ses = (await env.DB.prepare("SELECT id_h, cree, vu, appareil, methode FROM sessions WHERE compte_id = ? AND expire > ? ORDER BY vu DESC").bind(compte.id, Date.now()).all()).results || [];
   const cles = (await env.DB.prepare("SELECT id, appareil, cree, vu FROM cles WHERE compte_id = ? ORDER BY cree DESC").bind(compte.id).all()).results || [];
   return html(page("Compte", `<a class="retour" href="/client">Mon portail</a><h1>${esc(compte.nom)}</h1>${url.searchParams.get("ok") ? `<p class="succes" role="status">C'est fait.</p>` : ""}
+${url.searchParams.get("autres") ? `<div class="alerte" role="alert"><b>Un autre appareil est déjà connecté à votre compte.</b> Regardez la liste ci-dessous. Si vous ne le reconnaissez pas, déconnectez-le et retirez son accès, puis écrivez-nous tout de suite par texto.</div><p><a class="btn second" href="/client">Tout est beau, continuer vers mon portail</a></p>` : ""}
 <h2>Accès par empreinte ou visage</h2>
 ${cles.length ? `<ul class="demandes">${cles.map((k) => `<li class="demande"><p class="entete"><b>${esc(k.appareil || "Appareil")}</b><span>Activé le ${esc(quand(k.cree))}${k.vu ? `, utilisé le ${esc(quand(k.vu))}` : ""}</span></p><form method="post" action="/client/compte/cle"><input type="hidden" name="id" value="${esc(k.id)}"><button class="btn second" type="submit">Retirer cet accès</button></form></li>`).join("")}</ul>` : `<p>Aucun appareil activé pour l'instant.</p>`}
 <p><button class="btn" type="button" data-action="creer-cle">Activer sur cet appareil</button></p><p class="retourjs" role="status" aria-live="polite"></p>

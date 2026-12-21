@@ -75,3 +75,13 @@ const demoHtml = await r.text();
 assert.ok(!demoHtml.includes("<script>alert(1)") && !demoHtml.includes("<img src=x"));
 assert.equal(r.headers.get("cache-control"), "no-store");
 console.log("ok : démonstration sans base, valeurs prises seulement depuis notre page, texte échappé");
+
+// Un envoi public trop gros est refusé avant d'être lu, que sa longueur soit annoncée ou non. Un envoi normal passe.
+const gros = "x".repeat(70000);
+r = await get("/api/contact", { method: "POST", headers: { "content-type": "application/json", "content-length": String(gros.length), "cf-connecting-ip": "9.9.9.1" }, body: gros });
+assert.equal(r.status, 413);
+r = await get("/api/contact", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "9.9.9.2" }, body: gros });   // sans longueur annoncée
+assert.equal(r.status, 413);
+r = await get("/api/contact", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "9.9.9.3" }, body: JSON.stringify({ site_web: "robot" }) });
+assert.ok(r.status === 200 || r.status === 303, "un envoi normal sans longueur annoncée doit être traité comme avant");   // ici : un robot, ignoré poliment
+console.log("ok : envoi public plafonné à 64 000 octets, avec ou sans longueur annoncée");

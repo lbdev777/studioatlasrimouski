@@ -59,6 +59,10 @@ Il n'y a aucun mot de passe côté commerçant.
    appareil. À la connexion suivante, aucun lien n'est nécessaire. Le serveur vérifie le défi
    (à usage unique, 5 minutes), l'origine, l'identifiant du site, la présence et la vérification de
    l'utilisateur, la signature (ES256 ou RS256, par WebCrypto) et le compteur. Au plus 8 clés par compte.
+4. **Coupure.** Chaque compte porte un numéro de génération. « Couper ses accès » et « Désactiver »
+   l'augmentent dans la même transaction que l'effacement des sessions et des clés. Une session ou une
+   clé n'est écrite que si le numéro n'a pas changé depuis que la personne a prouvé qui elle est : une
+   connexion partie une milliseconde avant la coupure ne laisse donc rien derrière elle.
 
 Rien de cryptographique n'est inventé : hasard, empreintes et signatures viennent de WebCrypto.
 
@@ -82,7 +86,12 @@ page n'existait pas.
 Chaque enregistrement passe par `enregistrer()` : une copie de l'état d'avant va dans `versions`,
 puis le site est mis à jour seulement si personne ne l'a modifié entre-temps (`sites.modifie`).
 Deux personnes qui enregistrent en même temps : la deuxième est refusée et rien n'est écrasé.
-Chaque action importante laisse une ligne dans `journal`.
+La console suit la même règle : une fiche ouverte avant un changement du commerçant ne s'enregistre pas par-dessus.
+Chaque action importante laisse une ligne dans `journal`. Les refus anonymes (lien inconnu, clé inconnue)
+n'y vont pas, pour que personne ne puisse le remplir : ils restent dans les journaux de Cloudflare.
+
+Un site conçu sur mesure (page fixe du dépôt) ne se dessine pas à partir de ces champs : le portail
+n'y offre que les demandes reçues, l'historique et « Demander un changement ».
 
 ## Données
 
@@ -149,18 +158,29 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
 | Requête forgée depuis un autre site (CSRF) | origine vérifiée sur chaque envoi, SameSite=Lax | essais 11, 21 |
 | Code injecté dans un champ (XSS) | tout texte est échappé à l'affichage ; CSP sans script en ligne sur le portail | essais 18, 33 |
 | Injection SQL | requêtes préparées partout, aucun texte collé dans une requête | lecture du code |
-| Formule piégée dans l'export CSV | préfixe `'` devant `= + - @` | essai 27 |
-| Écrasement d'un changement par un autre | verrou sur `sites.modifie`, historique, retour en arrière | essais 16, 20 |
-| Inondation de formulaires | 5 envois par minute par connexion et par formulaire | essai 34, `securite.test.mjs` |
+| Formule piégée dans l'export CSV | préfixe `'` devant `= + - @`, point-virgule remplacé | essais 27, 45 |
+| Écrasement d'un changement par un autre | verrou sur `sites.modifie`, historique, retour en arrière | essais 16, 20, 40 |
+| Inondation de formulaires | 5 envois par minute par connexion et par formulaire, barre oblique finale comprise | essais 34, 36, `securite.test.mjs` |
+| Envoi énorme pour épuiser le serveur | tout envoi public est plafonné à 64 000 octets avant d'être lu | essai 37, `securite.test.mjs` |
+| Connexion lancée à l'instant où le studio coupe un accès | numéro de génération vérifié à l'écriture | essai 35, et 100 tentatives du script de la revue |
+| Lien d'invitation ouvert par quelqu'un d'autre avant la vraie personne | la console et la personne sont prévenues qu'un appareil est déjà connecté | essai 38 |
+| La console écrase un changement du commerçant | même verrou que le portail, sur chaque enregistrement | essai 39 |
+| Suppression d'un site qui échoue à moitié | la base d'abord, les photos ensuite ; ce qui dépend du site part avec lui | essai 46 |
 | Contournement de Cloudflare Access par `workers.dev` | adresse fermée en production | `securite.test.mjs` |
 | Démonstration détournée pour afficher un faux contenu | valeurs acceptées seulement depuis notre propre page, texte échappé, rien en base | `securite.test.mjs` |
 | Perte de la base | D1 Time Travel, 30 jours | essai de restauration du 21 décembre 2026, en préproduction |
 
 ### Ce qui n'est pas couvert
 
-- **Aucun audit indépendant.** Les vérifications sont les nôtres : essais automatisés et une relecture
-  par un second agent qui n'a pas écrit le code. Un test d'intrusion par une firme reste à faire avant
-  de dépasser quelques clients.
+- **Aucun audit indépendant par une firme.** Les vérifications sont les nôtres : essais automatisés,
+  et une revue adversariale par un second agent qui n'avait pas vu le code s'écrire (21 décembre 2026).
+  Cette revue n'a trouvé aucun accès entre commerces ; ses 14 constats (2 élevés, 4 moyens, 8 faibles)
+  sont corrigés, chacun avec son essai. Un test d'intrusion par une firme reste à faire avant de
+  dépasser quelques clients.
+- **Un lien d'invitation pris par quelqu'un d'autre ne déconnecte personne automatiquement.** La console
+  et la vraie personne voient l'appareil en trop ; c'est le studio qui coupe.
+- **Un changement fait par le studio ne s'annule pas d'un geste.** L'état d'avant est gardé, mais ni la
+  console ni le portail n'ont encore de bouton pour y revenir.
 - **Le lien d'invitation vaut ce que vaut le téléphone.** Qui lit les textos du commerçant dans les
   72 heures peut entrer à sa place. Le commerçant le voit ensuite dans « Mes appareils ».
 - **La console repose sur un seul mot de passe** derrière Cloudflare Access. Il n'y a pas encore de

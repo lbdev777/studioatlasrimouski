@@ -12,3 +12,4 @@ essais/
 .wrangler/
 .gitignore
 .dev.vars*
+.github/

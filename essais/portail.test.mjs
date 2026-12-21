@@ -15,12 +15,12 @@ const MDP = readFileSync(new URL("../.dev.vars", import.meta.url), "utf8").match
 let reussis = 0; const rates = [];
 async function essai(nom, f) { try { await f(); reussis++; } catch (e) { rates.push(nom); console.log("ÉCHEC", nom, "\n   ", String(e && e.message || e).split("\n").slice(0, 6).join("\n    ")); } }
 
-function appel(chemin, { method = "GET", cookie = "", form, json, hote = "localhost:8787", origine = ORIGINE, ip = "10.0.0.1", brut, entetes = {} } = {}) {
+function appel(chemin, { method = "GET", cookie = "", form, json, hote = "localhost:8787", origine = ORIGINE, ip = "10.0.0.1", brut, entetes = {}, sansLongueur = false } = {}) {
   return new Promise((ok, ko) => {
     const corps = brut !== undefined ? brut : form ? new URLSearchParams(form).toString() : json !== undefined ? JSON.stringify(json) : null;
     const h = { host: hote, "cf-connecting-ip": ip, ...entetes };
     if (cookie) h.cookie = cookie;
-    if (method === "POST") { if (origine) h.origin = origine; h["content-type"] = form ? "application/x-www-form-urlencoded" : "application/json"; h["content-length"] = Buffer.byteLength(corps || ""); }
+    if (method === "POST") { if (origine) h.origin = origine; h["content-type"] = form ? "application/x-www-form-urlencoded" : "application/json"; if (!sansLongueur) h["content-length"] = Buffer.byteLength(corps || ""); }
     const r = http.request({ host: "127.0.0.1", port: 8787, path: chemin, method, headers: h }, (res) => {
       let t = ""; res.setEncoding("utf8"); res.on("data", (c) => (t += c));
       res.on("end", () => ok({ status: res.statusCode, headers: res.headers, texte: t, cookie: (res.headers["set-cookie"] || []).map((c) => c.split(";")[0]).join("; "), json: () => JSON.parse(t) }));
@@ -229,7 +229,7 @@ await essai("deux modifications en même temps : la deuxième est refusée, rien
   assert.ok((await appel(`/apercu/${A.slug}`)).texte.includes("Fermé lundi"));
 });
 await essai("formulaire trop gros ou d'un autre site : refusé", async () => {
-  assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, form: { m: await m_("annonce"), annonce: "x".repeat(70000) } })).status, 400);
+  assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, form: { m: await m_("annonce"), annonce: "x".repeat(70000) } })).status, 413);
   assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, origine: "https://pirate.example", form: { m: await m_("annonce"), annonce: "Depuis un autre site" } })).status, 403);
   assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, origine: null, form: { m: await m_("annonce"), annonce: "Sans origine" } })).status, 403);
   assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, origine: "null", entetes: { "sec-fetch-site": "cross-site" }, form: { m: await m_("annonce"), annonce: "Origine masquée, autre site" } })).status, 403);
@@ -377,6 +377,132 @@ await essai("limite : pas plus de 5 essais de lien par minute par connexion", as
   const codes = []; for (let i = 0; i < 7; i++) codes.push((await accepter("y".repeat(43), "10.0.7.7")).status);
   assert.deepEqual(codes, [400, 400, 400, 400, 400, 429, 429]);
   assert.equal((await accepter("y".repeat(43), "10.0.7.8")).status, 400, "une autre connexion n'est pas bloquée");
+});
+
+
+// ---------- 12. ce que la revue indépendante a trouvé (un essai par correctif) ----------
+const C = {}, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const idCompte = async (site, nom) => (await appel(`/admin/sites/${site}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(new RegExp(nom + "[\\s\\S]*?/admin/portail/comptes/(\\d+)/lien"))?.[1];
+async function entrer(site, nom, role = "proprietaire") { const r = await accepter(await inviter(site, nom, role), ipNeuve()); assert.equal(r.status, 200); return r.cookie; }
+async function activer(cookie, appareil = new Appareil()) {
+  const o = (await appel("/client/api/cle/options", { method: "POST", json: {}, cookie })).json();
+  assert.equal((await appel("/client/api/cle", { method: "POST", json: await appareil.creer(o), cookie })).status, 200); return appareil;
+}
+const admPost = (chemin, form = {}) => appel(chemin, { method: "POST", cookie: admin, ip: "10.0.9.1", form });
+
+await essai("coupure : une connexion partie au même instant ne survit pas, et un compte réactivé ne retrouve rien", async () => {
+  C.id = await creerSite("Commerce Essai C", "Boutique", "Soupe | du jour | 6 $\nSoupe | de la semaine | 7 $\nPain | | 4 $");
+  for (let t = 0; t < 4; t++) {
+    const nom = "Cible " + t, cookie = await entrer(C.id, nom), cle = await activer(cookie), id = await idCompte(C.id, nom);
+    const reps = [];
+    for (let i = 0; i < 6; i++) { const o = (await appel("/client/api/connexion/options", { method: "POST", json: {}, ip: ipNeuve() })).json(); reps.push(await cle.signer(o, { avancer: false })); }
+    const envois = reps.map((rep, i) => pause(i * 0.4).then(() => appel("/client/api/connexion", { method: "POST", json: rep, ip: ipNeuve() })));
+    const coupe = pause(1).then(() => admPost(`/admin/portail/comptes/${id}/${t % 2 ? "desactiver" : "couper"}`));
+    const rs = await Promise.all(envois); assert.equal((await coupe).status, 303);
+    if (t % 2) assert.equal((await admPost(`/admin/portail/comptes/${id}/reactiver`)).status, 303);
+    await pause(30);
+    for (const r of [...rs.filter((x) => x.status === 200), { cookie }]) assert.equal((await appel(`/client/s/${C.id}`, { cookie: r.cookie })).status, 303, "aucune session d'avant la coupure ne vit encore");
+    assert.equal((await connexionPar(cle, { avancer: false })).status, 401, "la clé d'avant la coupure ne vaut plus rien");
+  }
+});
+await essai("limite : une barre oblique à la fin de l'adresse ne contourne rien", async () => {
+  const codes = []; for (let i = 0; i < 7; i++) codes.push((await appel("/client/api/invitation/", { method: "POST", json: { jeton: "z".repeat(43) }, ip: "10.0.7.9" })).status);
+  assert.deepEqual(codes, [400, 400, 400, 400, 400, 429, 429]);
+  const avant = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
+  assert.ok(!avant.includes("invitation.refusee"), "un refus anonyme ne remplit pas le journal");
+});
+await essai("envoi sans longueur annoncée : plafonné s'il est gros, traité s'il est normal", async () => {
+  C.cookie = await entrer(C.id, "Dana Essai");
+  const m = (await appel(`/client/s/${C.id}/annonce`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
+  assert.equal((await appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "x".repeat(3e6) } })).status, 413);
+  assert.equal((await appel("/client/api/invitation", { method: "POST", sansLongueur: true, brut: "x".repeat(3e6), ip: ipNeuve() })).status, 413);
+  assert.equal((await appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "Ouvert le dimanche" } })).status, 303);
+  assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("Ouvert le dimanche"));
+});
+await essai("nouveau lien : la console et la personne sont prévenues qu'un appareil est déjà connecté", async () => {
+  const id = await idCompte(C.id, "Dana Essai");
+  assert.ok((await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes("1 appareil connecté"));
+  const page = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte;
+  assert.ok(page.includes("a déjà 1 appareil connecté") && page.includes("Couper ses accès"), "la console le dit avant l'envoi du lien");
+  const r = await accepter(page.match(/bienvenue#([A-Za-z0-9_-]{43})/)[1], ipNeuve());
+  assert.equal(r.json().autres, true);
+  assert.ok((await appel("/client/compte?autres=1", { cookie: r.cookie })).texte.includes("Un autre appareil est déjà connecté"));
+  const seule = await accepter(await inviter(C.id, "Fred Essai", "employe"), ipNeuve()); assert.equal(seule.json().autres, false);
+});
+await essai("console : n'écrase pas un changement que le commerçant vient de faire", async () => {
+  const fiche = (await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte, vieux = fiche.match(/name="m" value="(\d+)"/)[1];
+  const m = (await appel(`/client/s/${C.id}/prix`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
+  assert.equal((await appel(`/client/s/${C.id}/prix`, { method: "POST", cookie: C.cookie, form: [["m", m], ["n", "Soupe"], ["p", "6 $"], ["d", "du jour"], ["n", "Soupe"], ["p", "7 $"], ["d", "de la semaine"], ["n", "Pain"], ["p", "4,50 $"], ["d", ""]] })).headers.location, `/client/s/${C.id}?ok=prix`);
+  const champs = champsSite("Commerce Essai C", "Boutique", "Soupe | du jour | 6 $\nSoupe | de la semaine | 7 $\nPain | | 4 $");
+  const r = await admPost(`/admin/sites/${C.id}`, { ...champs, m: vieux });
+  assert.equal(r.headers.location, `/admin/sites/${C.id}?ok=conflit`);
+  assert.ok((await appel(r.headers.location, { cookie: admin, ip: "10.0.9.1" })).texte.includes("ce site a changé depuis l"));
+  assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("4,50 $"), "le prix du commerçant est toujours là");
+  const frais = (await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(/name="m" value="(\d+)"/)[1];
+  assert.equal((await admPost(`/admin/sites/${C.id}`, { ...champs, services: "Soupe | du jour | 6 $\nSoupe | de la semaine | 7 $\nPain | | 4,50 $", m: frais })).headers.location, `/admin/sites/${C.id}?ok=1`);
+  assert.ok((await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte.includes("site.modifie"), "le journal note aussi les changements du studio");
+});
+await essai("prix : deux lignes du même nom, le changement de la première est bien enregistré", async () => {
+  const m = (await appel(`/client/s/${C.id}/prix`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
+  const r = await appel(`/client/s/${C.id}/prix`, { method: "POST", cookie: C.cookie, form: [["m", m], ["n", "Soupe"], ["p", "6,75 $"], ["d", "du jour"], ["n", "Soupe"], ["p", "7 $"], ["d", "de la semaine"], ["n", "Pain"], ["p", "4,50 $"], ["d", ""]] });
+  assert.equal(r.headers.location, `/client/s/${C.id}?ok=prix`);
+  assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("6,75 $"));
+  assert.equal(resumer("prix", { services: [{ n: "Soupe", p: "6 $" }, { n: "Soupe", p: "7 $" }] }, { services: [{ n: "Soupe", p: "6,75 $" }, { n: "Soupe", p: "7 $" }] }), "liste modifiée");
+});
+await essai("retirer le dernier accès : la clé et le lien en attente ne servent plus, et le compte disparaît", async () => {
+  const cookie = await entrer(C.id, "Gina Essai", "employe"), cle = await activer(cookie), id = await idCompte(C.id, "Gina Essai");
+  const attente = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte.match(/bienvenue#([A-Za-z0-9_-]{43})/)[1];
+  assert.equal((await admPost(`/admin/portail/acces/${id}/${C.id}/retirer`)).status, 303);
+  assert.equal((await connexionPar(cle)).status, 401, "sa clé");
+  assert.equal((await accepter(attente, ipNeuve())).status, 400, "son lien en attente");
+  assert.equal((await appel("/client", { cookie })).texte.includes("Gina"), false, "sa session");
+  assert.ok(!(await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte.includes("Gina Essai</strong>"));
+});
+await essai("console : un rôle absent ou inconnu est refusé, jamais « propriétaire » par défaut", async () => {
+  for (const role of ["", "constructor", "admin"]) {
+    const r = await admPost("/admin/portail/acces", { site_id: C.id, nom: "Sans Role", telephone: "", role });
+    assert.equal(r.status, 303); assert.ok(!r.texte.includes("bienvenue#"));
+  }
+  assert.ok(!(await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes("Sans Role"));
+});
+await essai("adresses piégées : un nom comme « constructor » ne casse rien", async () => {
+  assert.equal((await appel(`/client/s/${C.id}/demandes?voir=constructor`, { cookie: C.cookie })).status, 200);
+  assert.equal((await appel("/demo/portail?m=constructor")).status, 200);
+  assert.equal((await appel("/demo/site?m=__proto__")).status, 200);
+});
+await essai("changements demandés : pas plus de 5 par jour pour un commerce", async () => {
+  const lieux = [];
+  for (let i = 0; i < 7; i++) lieux.push((await appel(`/client/s/${C.id}/aide`, { method: "POST", cookie: C.cookie, form: { texte: "Changement numéro " + i } })).headers.location.split("ok=")[1]);
+  assert.deepEqual(lieux, ["1", "1", "1", "1", "1", "trop", "trop"]);
+  assert.ok((await appel(`/client/s/${C.id}/aide?ok=trop`, { cookie: C.cookie })).texte.includes("déjà envoyé 5 demandes"));
+});
+await essai("demandes : au-delà d'une page, les suivantes restent nouvelles ; l'export neutralise aussi le point-virgule", async () => {
+  const hote = "commerce-essai-c.test";
+  assert.equal((await admPost(`/admin/sites/${C.id}`, champsSite("Commerce Essai C", "Boutique", "Pain | | 4,50 $", { statut: "enligne", domaine: hote }))).status, 303);
+  const env = (nom, message) => appel("/api/site-demande", { method: "POST", hote, origine: "http://" + hote, ip: ipNeuve(), json: { type: "rdv", nom, telephone: "418 555-0142", message, duree: 9000 } });
+  assert.equal((await env("Piège Excel", "bonjour;=cmd|' /C calc'!A0")).json().ok, true);
+  for (let i = 0; i < 54; i++) assert.equal((await env("Cliente " + i, "Message " + i)).json().ok, true);
+  const p1 = (await appel(`/client/s/${C.id}/demandes`, { cookie: C.cookie })).texte;
+  assert.equal((p1.match(/<li class="demande/g) || []).length, 50); assert.ok(p1.includes("page=2") && p1.includes("Plus anciennes"));
+  await pause(300);
+  assert.ok((await appel(`/client/s/${C.id}`, { cookie: C.cookie })).texte.includes("5 nouvelles"), "les 5 demandes de la page 2 n'ont pas été marquées comme vues");
+  const p2 = (await appel(`/client/s/${C.id}/demandes?page=2`, { cookie: C.cookie })).texte;
+  assert.equal((p2.match(/<li class="demande/g) || []).length, 5); assert.ok(p2.includes("Plus récentes") && p2.includes("Piège Excel"));
+  const csv = (await appel(`/client/s/${C.id}/export`, { cookie: C.cookie })).texte;
+  assert.ok(csv.includes("bonjour,=cmd") && !csv.includes(";="), "aucune cellule ne peut commencer par = dans un tableur qui coupe aux points-virgules");
+});
+await essai("supprimer un site : ses accès, son historique et ses demandes partent avec lui, sans erreur", async () => {
+  const id = await creerSite("Commerce À Supprimer", "Boutique", "Thé | | 3 $");
+  const cookie = await entrer(id, "Hugo Essai");
+  const m = (await appel(`/client/s/${id}/annonce`, { cookie })).texte.match(/name="m" value="(\d+)"/)[1];
+  assert.equal((await appel(`/client/s/${id}/annonce`, { method: "POST", cookie, form: { m, annonce: "Bientôt fermé" } })).status, 303);   // une ligne d'historique existe
+  assert.equal((await appel(`/client/s/${id}/aide`, { method: "POST", cookie, form: { texte: "Une demande de changement" } })).status, 303);
+  const r = await admPost(`/admin/sites/${id}/supprimer`);
+  assert.equal(r.status, 303); assert.equal(r.headers.location, "/admin/sites");
+  assert.equal((await appel(`/admin/sites/${id}`, { cookie: admin, ip: "10.0.9.1" })).status, 303, "la fiche n'existe plus");
+  assert.equal((await appel("/client", { cookie })).texte.includes("Hugo"), false, "la session de la personne ne vaut plus rien");
+  const console_ = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
+  assert.ok(!console_.includes("Hugo Essai</strong>") && !console_.includes("Une demande de changement") && console_.includes("site.supprime"));
 });
 
 console.log(`\n${reussis} essais réussis, ${rates.length} ratés${rates.length ? " : " + rates.join(" | ") : ""}`);

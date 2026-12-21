@@ -21,15 +21,15 @@ Rien dans la plateforme n'est simulé : la seule page de démonstration le dit e
 
 | Partie | État | Preuve | Limite connue |
 | --- | --- | --- | --- |
-| Entrée sans mot de passe : lien à usage unique, puis clé d'accès | Préproduction | essais 11, 12, 22, 23, 24 ; parcours complet dans Chrome | pas encore essayé sur un vrai iPhone ou Android |
+| Entrée sans mot de passe : lien à usage unique, puis clé d'accès | Préproduction | essais 11, 12, 22, 23, 24, 35, 38 ; parcours complet dans Chrome | pas encore essayé sur un vrai iPhone ou Android |
 | Horaire, coordonnées, prix, annonces et offres, modifiables par le commerçant | Préproduction | essais 2 à 5, 16 à 20 | pas de téléversement de photos |
-| Demandes reçues : liste, statut, note, export CSV | Préproduction | essais 25, 26, 27 | le commerçant n'est pas averti d'une nouvelle demande |
-| Historique et retour en arrière | Préproduction | essais 16, 20 | 60 versions par commerce ; pas de bouton dans la console |
-| Demande de changement au studio, horloge de 48 heures | Préproduction | essai 28 | le nombre de changements compris par mois n'est pas compté |
+| Demandes reçues : liste par pages de 50, statut, note, export CSV | Préproduction | essais 25, 26, 27, 45 | le commerçant n'est pas averti d'une nouvelle demande |
+| Historique et retour en arrière | Préproduction | essais 16, 20, 39, 40 | 60 versions par commerce ; un changement du studio ne s'annule pas d'un geste |
+| Demande de changement au studio, horloge de 48 heures | Préproduction | essais 28, 44 | 5 par jour au plus ; le nombre compris dans le forfait n'est pas compté |
 | Rôles propriétaire et employé | Préproduction | essais 8, 15 | le propriétaire ne gère pas lui-même ses employés |
 | Mes appareils : fermer une session, retirer une clé | Préproduction | essai 29 | |
-| Console : donner, couper, retirer un accès ; journal | Préproduction | essais 9, 10, 30, 31, 32 | un seul compte pour tout le studio |
-| Cloisonnement entre commerces | Préproduction | essais 13, 14, 25, 26, 27 | revue par un second agent, pas par une firme |
+| Console : donner, couper, retirer un accès ; journal | Préproduction | essais 9, 10, 30, 31, 32, 35, 41, 42, 46 | un seul compte pour tout le studio |
+| Cloisonnement entre commerces | Préproduction | essais 13, 14, 25, 26, 27 ; revue adversariale : aucun accès trouvé | revue par un second agent, pas par une firme |
 | Démonstration publique `/demo.html` | Préproduction | `securite.test.mjs`, parcours Chrome en bureau et en cellulaire | trois commerces inventés |
 | Environnement de préproduction | Voir « Environnements » | | |
 | Simulateur financier | Livré | formules relues cellule par cellule | hypothèses non mesurées |
@@ -37,12 +37,38 @@ Rien dans la plateforme n'est simulé : la seule page de démonstration le dit e
 
 Les numéros d'essais renvoient à `essais/portail.test.mjs`. Lancer tout : `essais/lancer.sh`.
 
+## Revue de sécurité indépendante du 21 décembre 2026
+
+Faite par un second agent qui n'avait pas vu le code s'écrire, avec des attaques réelles contre le moteur local.
+Aucun constat critique, et aucun accès entre commerces. Les 14 constats sont corrigés ; chacun a son essai, sauf F4.
+
+| Constat | Gravité | Correctif | Essai |
+| --- | --- | --- | --- |
+| É1. Supprimer un site effaçait ses photos, puis échouait | Élevée | la base d'abord, `ON DELETE CASCADE`, photos ensuite | 46 |
+| É2. « Couper ses accès » ne coupait pas une connexion partie au même instant | Élevée | numéro de génération vérifié à l'écriture | 35 |
+| M1. Une barre oblique finale contournait la limite d'envoi | Moyenne | chemin comparé sans ses barres de fin ; refus anonymes hors du journal | 36 |
+| M2. Taille des envois non bornée | Moyenne | 64 000 octets au plus, avant lecture | 37 |
+| M3. « Nouveau lien » ne signalait pas un appareil déjà connecté | Moyenne | avertissement dans la console et pour la personne | 38 |
+| M4. La console écrasait un changement du commerçant | Moyenne | verrou sur chaque enregistrement de la console | 39 |
+| F1. Deux lignes du même nom : changement ignoré | Faible | la liste entière est comparée | 40 |
+| F2. « Retirer de ce site » laissait la clé et le lien actifs | Faible | compte sans site supprimé | 41 |
+| F3. Rôle absent : « propriétaire » par défaut | Faible | refusé | 42 |
+| F4. Site sur mesure : le portail disait « en ligne » sans effet | Faible | sections retirées pour ces sites | vérifié à la main |
+| F5. Demandes au-delà de 100 invisibles, mais marquées vues | Faible | pages de 50, seules les affichées sont marquées | 45 |
+| F6. Export : formule possible après un point-virgule | Faible | point-virgule remplacé | 45 |
+| F7. Adresse piégée (`constructor`) : erreur 500 | Faible | tables sans prototype | 43 |
+| F8. 25 demandes de changement en rafale | Faible | 5 par jour, compté à l'écriture | 44 |
+
+La même revue a signalé, hors du portail, une adresse de secours du formulaire de contact qui exposait un nom :
+retirée en production (demande de fusion 88).
+
 ## Corrections faites en production pendant la phase
 
 | Date | Quoi | Demande de fusion |
 | --- | --- | --- |
 | 21 déc. | Adresse `workers.dev` fermée : elle contournait Cloudflare Access devant `/admin` | 85 |
 | 21 déc. | Pied de page illisible sur cellulaire ; liens du menu des sites clients cachés sous l'en-tête | 86 |
+| 21 déc. | Adresse de secours qui exposait un nom retirée ; limite d'envoi insensible à la barre oblique finale ; seuls le domaine et son « www » sont reconnus | 88 |
 
 ## Environnements
 
@@ -108,7 +134,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par Louis sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui |
+| Les essais passent | `essais/lancer.sh` sans échec | oui, 46 essais |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |
