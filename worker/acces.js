@@ -230,8 +230,9 @@ export async function verifierConnexion(env, rep, r) {
 
 // ---------- mot de passe (facultatif) ----------
 // Format gardé : pbkdf2-sha256$<tours>$<sel>$<dérivé>. Les tours sont écrits avec le dérivé : on peut les augmenter
-// sans rien casser. 600 000 est la recommandation de l'OWASP pour PBKDF2-SHA256.
-const TOURS = 600000;
+// sans rien casser. 600 000 est la recommandation de l'OWASP pour PBKDF2-SHA256 ; si la plateforme refuse ce nombre
+// (Cloudflare Workers a déjà plafonné à 100 000), on prend son plafond plutôt que d'échouer.
+const TOURS = 600000, TOURS_PLAFOND = 100000;
 export const MDP_MIN = 10, MDP_MAX = 200;
 const FACILES = ["1234567890", "0123456789", "0987654321", "motdepasse", "motdepasse1", "password123", "qwertyuiop", "azertyuiop", "1q2w3e4r5t", "abcdefghij", "iloveyou123", "studioatlas"];
 // Ce qui ne va pas avec ce mot de passe, ou "" s'il est acceptable. La longueur compte plus que les symboles.
@@ -247,12 +248,14 @@ async function deriver(mdp, sel, tours) {
 }
 export async function hacherMdp(mdp) {
   const sel = crypto.getRandomValues(new Uint8Array(16));
-  return `pbkdf2-sha256$${TOURS}$${b64u(sel)}$${b64u(await deriver(mdp, sel, TOURS))}`;
+  for (const tours of [TOURS, TOURS_PLAFOND]) {
+    try { return `pbkdf2-sha256$${tours}$${b64u(sel)}$${b64u(await deriver(mdp, sel, tours))}`; } catch (e) { if (tours === TOURS_PLAFOND) throw e; }
+  }
 }
 // Comparaison en temps constant. Un format inconnu ne passe jamais.
 export async function verifierMdp(mdp, garde) {
   const m = String(garde || "").match(/^pbkdf2-sha256\$(\d{5,7})\$([A-Za-z0-9_-]{22})\$([A-Za-z0-9_-]{43})$/);
-  const a = await deriver(String(mdp).slice(0, MDP_MAX), m ? deb64u(m[2]) : new Uint8Array(16), m ? +m[1] : TOURS), b = m ? deb64u(m[3]) : new Uint8Array(32);
+  const a = await deriver(String(mdp).slice(0, MDP_MAX), m ? deb64u(m[2]) : new Uint8Array(16), m ? +m[1] : TOURS_PLAFOND), b = m ? deb64u(m[3]) : new Uint8Array(32);
   let d = m ? 0 : 1;
   for (let i = 0; i < 32; i++) d |= a[i] ^ b[i];
   return d === 0;
