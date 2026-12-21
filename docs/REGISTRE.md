@@ -10,7 +10,7 @@ Dernière mise à jour : 21 décembre 2026, fin de la phase 1.
 | État | Ce que ça veut dire |
 | --- | --- |
 | En production | En ligne sur studioatlasrimouski.ca, vérifié |
-| Préproduction | Fonctionne et est essayé ; attend la validation de Louis avant la production |
+| Préproduction | Fonctionne et est essayé ; attend la validation du propriétaire avant la production |
 | Partiel | Une partie fonctionne ; ce qui manque est écrit |
 | Reporté | Pas commencé ; la phase prévue est indiquée |
 | Bloqué | Attend une décision, une dépense ou un tiers |
@@ -112,15 +112,15 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 | La démonstration n'enregistre rien | aucune base à protéger, aucun abus possible du stockage |
 | Aucune dépendance npm en ligne | rien à mettre à jour, rien à compromettre par un paquet |
 
-## Ce qui attend une décision de Louis
+## Ce qui attend une décision du propriétaire
 
 1. Valider le portail sur la préproduction, puis autoriser la mise en production.
-2. Poser le secret `ADMIN_PASSWORD` sur le Worker de préproduction (personne d'autre ne doit le connaître).
+2. Poser le secret `ADMIN_PASSWORD` sur le Worker de préproduction (personne d'autre ne doit le connaître) : Cloudflare, Workers & Pages, `studioatlasrimouski-preprod`, Settings, Variables and Secrets, Add, type Secret, puis Deploy.
 3. Immatriculation au Registraire des entreprises.
 4. Annexe au contrat sur les renseignements personnels, à faire relire par un juriste.
 5. Prospection par courriel ou par texto : rien n'est envoyé tant que le consentement n'est pas validé.
 6. Courriels automatiques aux commerçants (nouvelle demande reçue) : service possiblement payant.
-7. Dépôt GitHub public ou privé, et compte GitHub verrouillé pour un problème de facturation (à régler par Louis).
+7. Dépôt GitHub public ou privé, et compte GitHub verrouillé pour un problème de facturation (à régler par le propriétaire).
 8. Offre : trois forfaits d'abord, prix de rachat du site.
 
 ## Dépenses
@@ -143,7 +143,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 
 | Critère | Mesure | État |
 | --- | --- | --- |
-| Le portail est validé par Louis sur un vrai cellulaire | parcours complet sans aide | à faire |
+| Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
 | Les essais passent | `essais/lancer.sh` sans échec | oui, 46 essais |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
@@ -156,4 +156,4 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 - Code du portail : `worker/portail.js`, `worker/acces.js`, `worker/console-portail.js`, `worker/demo.js`.
 - Schéma : `donnees/`. Essais : `essais/`. Site public : `python3 outils/site.py`.
 - Architecture et menaces : [ARCHITECTURE.md](ARCHITECTURE.md). Marches à suivre : [EXPLOITATION.md](EXPLOITATION.md).
-- Rapport de phase et simulateur financier : deux documents privés de Louis dans Claude, « Projet Atlas : rapport de la phase 1 » et « Simulateur financier – Studio Atlas ».
+- Rapport de phase et simulateur financier : deux documents privés du propriétaire dans Claude, « Projet Atlas : rapport de la phase 1 » et « Simulateur financier – Studio Atlas ».
