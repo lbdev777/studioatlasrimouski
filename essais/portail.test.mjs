@@ -127,7 +127,7 @@ async function creerSite(nom, metier, services) {
 }
 async function inviter(site, nom, role) {
   const r = await appel("/admin/portail/acces", { method: "POST", cookie: admin, form: { site_id: site, nom, telephone: "418 555-0199", role }, ip: "10.0.9.1" });
-  assert.equal(r.status, 200); const m = r.texte.match(/\/client\/bienvenue#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien d'invitation est affiché"); return m[1];
+  assert.equal(r.status, 200); const m = r.texte.match(/\/admin#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien d'invitation est affiché"); return m[1];
 }
 async function accepter(jeton, ip) { const r = await appel("/client/api/invitation", { method: "POST", json: { jeton }, ip }); return r; }
 await essai("console : deux commerces, trois personnes", async () => {
@@ -155,7 +155,7 @@ await essai("invitation : un nouveau lien annule l'ancien", async () => {
   const fiche = await appel(`/admin/sites/${B.id}`, { cookie: admin, ip: "10.0.9.1" });
   const id = fiche.texte.match(/Carl Essai[\s\S]*?\/admin\/portail\/comptes\/(\d+)\/lien/)[1];
   const r = await appel(`/admin/portail/comptes/${id}/lien`, { method: "POST", cookie: admin, form: {}, ip: "10.0.9.1" });
-  const neuf = r.texte.match(/\/client\/bienvenue#([A-Za-z0-9_-]{43})/)[1]; assert.notEqual(neuf, ancien);
+  const neuf = r.texte.match(/\/admin#([A-Za-z0-9_-]{43})/)[1]; assert.notEqual(neuf, ancien);
   assert.equal((await accepter(ancien, "10.0.4.1")).status, 400); B.carl = { id, jeton: neuf };
 });
 
@@ -295,13 +295,14 @@ await essai("demandes : le site en ligne reçoit, le bon commerçant voit, l'aut
   }
   assert.equal((await appel("/", { hote: "resto-essai-a.test" })).status, 200);
   assert.equal((await appel("/client", { hote: "resto-essai-a.test" })).status, 302, "le portail ne répond pas sur le domaine d'un client");
-  assert.equal((await appel("/admin", { hote: "resto-essai-a.test" })).status, 302, "l'admin non plus");
+  const entree = await appel("/admin", { hote: "resto-essai-a.test" });
+  assert.equal(entree.status, 200); assert.ok(entree.texte.includes("Resto Essai A") && !entree.texte.includes("Admin Studio Atlas"), "sur le domaine d'un client, /admin est son portail, jamais la console du studio");
   const env = (hote, nom, message, ip) => appel("/api/site-demande", { method: "POST", hote, origine: "http://" + hote, ip, json: { type: "rdv", nom, telephone: "418 555-0142", moment: "Vendredi 18 h", message, duree: 9000 } });
   assert.equal((await env("resto-essai-a.test", "Client du resto", "=HYPERLINK(\"http://pirate\")", "10.0.5.1")).json().ok, true);
   assert.equal((await env("garage-essai-b.test", "Client du garage", "Mes freins grincent", "10.0.5.2")).json().ok, true);
   const a = (await appel(`/client/s/${A.id}/demandes`, { cookie: A.cookie })).texte, b = (await appel(`/client/s/${B.id}/demandes`, { cookie: B.cookie, ip: "10.0.2.1" })).texte;
   assert.ok(a.includes("Client du resto") && !a.includes("Client du garage")); assert.ok(b.includes("Client du garage") && !b.includes("Client du resto"));
-  assert.ok((await appel(`/client/s/${A.id}`, { cookie: A.eve, ip: "10.0.3.1" })).texte.match(/Aucune nouvelle demande|1 nouvelle/));
+  assert.ok((await appel(`/client/s/${A.id}`, { cookie: A.eve, ip: "10.0.3.1" })).texte.match(/Aucune nouvelle|1 nouvelle/));
   A.demande = a.match(/demandes\/(\d+)"/)[1]; B.demande = b.match(/demandes\/(\d+)"/)[1];
 });
 await essai("demandes : statut et note, seulement sur ses propres demandes", async () => {
@@ -346,7 +347,7 @@ await essai("console : couper les accès ferme tout, tout de suite", async () =>
   assert.equal((await connexionPar(tel)).status, 401, "sa clé d'accès est retirée");
   assert.equal((await appel(`/client/s/${A.id}`, { cookie: A.eve, ip: "10.0.3.1" })).status, 200, "Ève n'est pas touchée");
   // Désactiver : même un lien neuf ne fonctionne plus.
-  const jeton = (await appel(`/admin/portail/comptes/${B.carl.id}/lien`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: {} })).texte.match(/bienvenue#([A-Za-z0-9_-]{43})/)[1];
+  const jeton = (await appel(`/admin/portail/comptes/${B.carl.id}/lien`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: {} })).texte.match(/admin#([A-Za-z0-9_-]{43})/)[1];
   assert.equal((await appel(`/admin/portail/comptes/${B.carl.id}/desactiver`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: {} })).status, 303);
   assert.equal((await accepter(jeton, "10.0.4.2")).status, 400);
   // Retirer Ève du site : sa session ne lui ouvre plus rien.
@@ -357,7 +358,7 @@ await essai("console : couper les accès ferme tout, tout de suite", async () =>
 await essai("console : fermée sans connexion", async () => {
   for (const p of ["/admin/portail", `/admin/portail/comptes/1/lien`, "/admin/portail/acces"]) {
     const r = await appel(p, { method: p === "/admin/portail" ? "GET" : "POST", form: { site_id: A.id, nom: "Intrus", role: "proprietaire" }, ip: "10.0.9.2" });
-    assert.ok(!r.texte.includes("bienvenue#") && !r.texte.includes("Journal"), p);
+    assert.ok(!r.texte.includes("/admin#") && !r.texte.includes("Journal"), p);
   }
 });
 await essai("journal : les actions importantes y sont, sans renseignement sur les clients des commerçants", async () => {
@@ -424,7 +425,7 @@ await essai("nouveau lien : la console et la personne sont prévenues qu'un appa
   assert.ok((await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes("1 appareil connecté"));
   const page = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte;
   assert.ok(page.includes("a déjà 1 appareil connecté") && page.includes("Couper ses accès"), "la console le dit avant l'envoi du lien");
-  const r = await accepter(page.match(/bienvenue#([A-Za-z0-9_-]{43})/)[1], ipNeuve());
+  const r = await accepter(page.match(/admin#([A-Za-z0-9_-]{43})/)[1], ipNeuve());
   assert.equal(r.json().autres, true);
   assert.ok((await appel("/client/compte?autres=1", { cookie: r.cookie })).texte.includes("Un autre appareil est déjà connecté"));
   const seule = await accepter(await inviter(C.id, "Fred Essai", "employe"), ipNeuve()); assert.equal(seule.json().autres, false);
@@ -451,7 +452,7 @@ await essai("prix : deux lignes du même nom, le changement de la première est 
 });
 await essai("retirer le dernier accès : la clé et le lien en attente ne servent plus, et le compte disparaît", async () => {
   const cookie = await entrer(C.id, "Gina Essai", "employe"), cle = await activer(cookie), id = await idCompte(C.id, "Gina Essai");
-  const attente = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte.match(/bienvenue#([A-Za-z0-9_-]{43})/)[1];
+  const attente = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte.match(/admin#([A-Za-z0-9_-]{43})/)[1];
   assert.equal((await admPost(`/admin/portail/acces/${id}/${C.id}/retirer`)).status, 303);
   assert.equal((await connexionPar(cle)).status, 401, "sa clé");
   assert.equal((await accepter(attente, ipNeuve())).status, 400, "son lien en attente");
@@ -461,7 +462,7 @@ await essai("retirer le dernier accès : la clé et le lien en attente ne serven
 await essai("console : un rôle absent ou inconnu est refusé, jamais « propriétaire » par défaut", async () => {
   for (const role of ["", "constructor", "admin"]) {
     const r = await admPost("/admin/portail/acces", { site_id: C.id, nom: "Sans Role", telephone: "", role });
-    assert.equal(r.status, 303); assert.ok(!r.texte.includes("bienvenue#"));
+    assert.equal(r.status, 303); assert.ok(!r.texte.includes("/admin#"));
   }
   assert.ok(!(await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes("Sans Role"));
 });
@@ -503,6 +504,64 @@ await essai("supprimer un site : ses accès, son historique et ses demandes part
   assert.equal((await appel("/client", { cookie })).texte.includes("Hugo"), false, "la session de la personne ne vaut plus rien");
   const console_ = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
   assert.ok(!console_.includes("Hugo Essai</strong>") && !console_.includes("Une demande de changement") && console_.includes("site.supprime"));
+});
+
+// ---------- 12. le portail à l'adresse du site ----------
+// A est en ligne sur resto-essai-a.test, B sur garage-essai-b.test (essai « demandes »). C n'a pas de domaine : son portail est sous son aperçu.
+const HA = "resto-essai-a.test", HB = "garage-essai-b.test", OA = "http://" + HA, OB = "http://" + HB;
+const sur = (hote, chemin, o = {}) => appel(chemin, { hote, origine: "http://" + hote, ...o });
+const S = {};
+await essai("adresse du site : le lien mène au domaine du commerce, et la page ne parle que de « /admin »", async () => {
+  const page = (await admPost("/admin/portail/acces", { site_id: A.id, nom: "Sam Essai", telephone: "418 555-0188", role: "proprietaire" })).texte;
+  const m = page.match(/https:\/\/resto-essai-a\.test\/admin#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien est à l'adresse du site");
+  const e = await sur(HA, "/admin");
+  assert.ok(e.texte.includes('data-base="/admin"') && e.texte.includes("Activer et entrer") && e.texte.includes('src="/client.js"') && !/"\/client["\/?#]/.test(e.texte));
+  assert.equal(e.headers["cache-control"], "no-store"); assert.match(e.headers["content-security-policy"], /default-src 'none'/);
+  for (const f of ["/client.js", "/client.css"]) assert.equal((await sur(HA, f)).status, 200, f);
+  assert.ok((await sur(HA, "/robots.txt")).texte.includes("Disallow: /admin"));
+  assert.equal((await sur(HA, "/admin/api/invitation", { method: "POST", json: { jeton: m[1] }, origine: OB, ip: ipNeuve() })).status, 403, "refusé depuis un autre site");
+  const r = await sur(HA, "/admin/api/invitation", { method: "POST", json: { jeton: m[1] }, ip: ipNeuve() });
+  assert.equal(r.status, 200); S.cookie = r.cookie;
+});
+await essai("adresse du site : gérer, s'activer et revenir par la clé, tout sous « /admin »", async () => {
+  const acc = await sur(HA, "/admin", { cookie: S.cookie });
+  assert.equal(acc.status, 200); assert.ok(acc.texte.includes('href="/admin/horaire"') && acc.texte.includes('href="/admin/prix"') && !acc.texte.includes("/client/s/"));
+  const h = await sur(HA, "/admin/horaire", { cookie: S.cookie }); assert.ok(h.texte.includes('action="/admin/horaire"'));
+  const r = await sur(HA, "/admin/horaire", { method: "POST", cookie: S.cookie, form: { m: h.texte.match(/name="m" value="(\d+)"/)[1], o_lun: "10:00", f_lun: "20:00" } });
+  assert.equal(r.status, 303); assert.equal(r.headers.location, "/admin?ok=horaire");
+  assert.ok((await sur(HA, "/")).texte.includes("10 h"), "le site public a suivi");
+  assert.equal((await sur(HA, "/admin/s/" + B.id, { cookie: S.cookie })).status, 404);
+  const o = (await sur(HA, "/admin/api/cle/options", { method: "POST", cookie: S.cookie, json: {} })).json(); assert.equal(o.rp.id, HA);
+  S.app = new Appareil();
+  assert.equal((await sur(HA, "/admin/api/cle", { method: "POST", cookie: S.cookie, json: await S.app.creer(o, { origine: OA }) })).status, 200);
+  const d = await sur(HA, "/admin/deconnexion", { method: "POST", cookie: S.cookie, form: {} }); assert.equal(d.headers.location, "/admin");
+  assert.equal((await sur(HA, "/admin/horaire", { cookie: S.cookie })).headers.location, "/admin", "sans connexion, retour à l'entrée du site");
+  const ip = ipNeuve(), oc = (await sur(HA, "/admin/api/connexion/options", { method: "POST", json: {}, ip })).json();
+  const c = await sur(HA, "/admin/api/connexion", { method: "POST", json: await S.app.signer(oc, { origine: OA }), ip });
+  assert.equal(c.status, 200); S.cookie = c.cookie;
+});
+await essai("adresse du site : une session ou une clé d'un commerce n'ouvre pas le portail d'un autre", async () => {
+  assert.equal((await sur(HB, "/admin", { cookie: S.cookie })).status, 404, "la session de A ne montre rien sur le domaine de B");
+  assert.equal((await sur(HB, "/admin/horaire", { cookie: S.cookie })).status, 404);
+  assert.equal((await sur(HB, "/admin/demandes", { cookie: S.cookie })).status, 404);
+  const ip = ipNeuve(), o = (await sur(HB, "/admin/api/connexion/options", { method: "POST", json: {}, ip })).json(); assert.equal(o.rpId, HB);
+  assert.equal((await sur(HB, "/admin/api/connexion", { method: "POST", json: await S.app.signer(o, { origine: OB }), ip })).status, 401, "la clé créée pour A est refusée chez B");
+  const codes = []; for (let i = 0; i < 7; i++) codes.push((await sur(HA, "/admin/api/invitation", { method: "POST", json: { jeton: "z".repeat(43) }, ip: "10.0.7.77" })).status);
+  assert.ok(codes.includes(429), "la limite d'envoi vaut aussi à l'adresse du site : " + codes.join(","));
+});
+await essai("adresse du site : sans domaine, le portail vit sous l'aperçu ; avec domaine, l'aperçu y renvoie", async () => {
+  const id = await creerSite("Aperçu Essai P", "Salon", "Coupe | | 30 $");
+  const page = (await admPost("/admin/portail/acces", { site_id: id, nom: "Paul Essai", telephone: "418 555-0177", role: "proprietaire" })).texte;
+  const m = page.match(/http:\/\/localhost:8787(\/apercu\/[a-z0-9-]+\/admin)#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien est sous l'aperçu");
+  const base = m[1], e = await appel(base);
+  assert.equal(e.status, 200); assert.ok(e.texte.includes(`data-base="${base}"`) && e.texte.includes("Aperçu Essai P"));
+  const r = await appel(base + "/api/invitation", { method: "POST", json: { jeton: m[2] }, ip: ipNeuve() }); assert.equal(r.status, 200);
+  const acc = await appel(base, { cookie: r.cookie }); assert.ok(acc.texte.includes(`href="${base}/horaire"`) && acc.texte.includes("Aperçu Essai P"));
+  assert.equal((await appel(base + "/compte", { cookie: r.cookie })).status, 200);
+  const slugA = (await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(/\/apercu\/([a-z0-9-]+)/)[1];
+  const renvoi = await appel(`/apercu/${slugA}/admin`); assert.equal(renvoi.status, 302); assert.equal(renvoi.headers.location, "https://resto-essai-a.test/admin");
+  assert.equal((await appel(`/apercu/${slugA}/admin`, { cookie: r.cookie })).status, 302);
+  assert.equal((await appel("/apercu/nexiste-pas-abc/admin")).status, 404);
 });
 
 console.log(`\n${reussis} essais réussis, ${rates.length} ratés${rates.length ? " : " + rates.join(" | ") : ""}`);

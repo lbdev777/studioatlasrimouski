@@ -115,7 +115,7 @@ QUESTIONS = [
     ("Qu'est-ce qui arrive si mon changement n'est pas fait en 48 heures?", "On vous rembourse l'abonnement du mois. Les 48 heures commencent quand on a tout ce qu'il faut pour faire le changement, et l'heure de votre texto fait foi. Les détails sont dans <a href=\"/conditions.html#garantie\">nos conditions</a>."),
     ("Est-ce que je suis engagé longtemps?", "Le contrat dure 12 mois, puis continue de mois en mois. Vous pouvez annuler avant : vous payez alors seulement le mois commencé et les frais de création qui vous avaient été offerts, sans autre pénalité."),
     ("J'ai déjà une page Facebook. Pourquoi un site?", "Gardez-la, elle est utile. Votre site, c'est une adresse à votre nom que Google peut afficher, avec votre menu ou vos prix au complet, et qui ne disparaît pas dans un fil d'actualité."),
-    ("Est-ce que je peux changer mon site moi-même?", "Oui. Chaque client reçoit un portail pour changer son horaire, ses prix et ses annonces, et pour voir les demandes de ses clients. Vous entrez avec votre empreinte ou votre visage, sans mot de passe. Vous pouvez <a href=\"/demo.html\">l'essayer en démonstration</a>. Et si vous préférez ne toucher à rien, un texto suffit."),
+    ("Est-ce que je peux changer mon site moi-même?", "Oui. Vous ouvrez votresite.ca/admin sur votre cellulaire et vous entrez avec Face ID ou votre empreinte, sans mot de passe. Vous y changez votre horaire, vos prix et vos annonces, et vous y voyez les demandes de vos clients. Vous pouvez <a href=\"/demo.html\">l'essayer en démonstration</a>. Et si vous préférez ne toucher à rien, un texto suffit."),
     ("Je ne connais rien aux sites web. C'est grave?", "Non, c'est fait pour ça. Vous n'avez rien à installer ni à apprendre : vous nous envoyez un texto, et on fait le changement."),
     ("À qui appartient le site?", "Vos textes, vos photos et votre logo sont à vous. Le site lui-même est loué : si vous arrêtez, on le met hors ligne et on vous renvoie votre contenu sur demande."),
     ("Quelles villes servez-vous?", "Rimouski, Le Bic, Pointe-au-Père, Sainte-Luce, Saint-Anaclet, Sainte-Blandine, Saint-Narcisse, Saint-Fabien, Mont-Joli et les environs. Tout se fait par texto et par courriel, alors on travaille aussi avec les commerces d'ailleurs au Bas-Saint-Laurent."),
@@ -172,8 +172,8 @@ def accueil():
 </div></section>''')
     o.append('''<section class="bloc bloc-givre" id="portail" aria-labelledby="h-portail"><div class="w promesse">
  <div>
-  <h2 class="t2" id="h-portail">Ou changez-le vous-même, sur votre cellulaire.</h2>
-  <p class="chapo">Chaque client reçoit son portail : son horaire, ses prix, ses annonces et les demandes de ses clients. Aucun mot de passe à retenir : vous entrez avec votre empreinte ou votre visage.</p>
+  <h2 class="t2" id="h-portail">Ou gérez-le vous-même, avec Face ID ou votre empreinte.</h2>
+  <p class="chapo">Ouvrez votresite.ca/admin sur votre cellulaire : votre visage ou votre empreinte suffit. Aucun mot de passe, aucune application à installer. Vous y changez votre horaire, vos prix et vos annonces, et vous y lisez les demandes de vos clients.</p>
   <ul class="precis">
    <li><b>En ligne tout de suite.</b>Vous changez un prix, vos clients le voient.</li>
    <li><b>Une erreur? On revient en arrière.</b>Chaque changement est gardé dans l'historique.</li>
@@ -377,7 +377,7 @@ def demos():
   <li><b>Vos annonces et vos offres</b>Un message en haut du site, une promotion avec sa date de fin.</li>
   <li><b>Les demandes de vos clients</b>Rendez-vous, soumissions et messages reçus par votre site, avec le numéro à rappeler.</li>
   <li><b>L'historique</b>Chaque changement est gardé. Une erreur se corrige en un geste.</li>
-  <li><b>Une connexion sans mot de passe</b>Votre empreinte ou votre visage, sur votre propre appareil.</li>
+  <li><b>Face ID ou votre empreinte, sans mot de passe</b>Vous ouvrez votresite.ca/admin, et c'est votre visage qui ouvre la porte.</li>
   <li><b>Et pour tout le reste, un texto</b>Une photo, une nouvelle section : on s'en occupe en 48 heures, ou votre mois est remboursé.</li>
  </ul>
 </div></section>''' % (choix, m, m)

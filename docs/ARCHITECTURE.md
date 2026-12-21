@@ -13,7 +13,7 @@ ni dépendance npm dans le code qui tourne en ligne.
 | Atlas Web (site du studio) | `/` | fichiers HTML produits par `outils/site.py` | En production |
 | Moteur de sites clients | domaine du client, `/apercu/<nom>` | `worker/sites.js`, `worker/photos.js` | En production |
 | Atlas Console (studio) | `/admin` | `worker/admin.js`, `worker/sites.js`, `worker/console-portail.js` | En production, sauf la page « Portail » (préproduction) |
-| Atlas Client (portail des commerçants) | `/client` | `worker/portail.js`, `worker/acces.js`, `client.js`, `client.css` | Préproduction, à valider |
+| Atlas Client (portail des commerçants) | adresse du site + `/admin` (et `/client`) | `worker/portail.js`, `worker/acces.js`, `client.js`, `client.css` | Préproduction, à valider |
 | Démonstration publique | `/demo.html`, `/demo/portail`, `/demo/site` | `worker/demo.js` | Préproduction, à valider |
 
 Les autres modules de la directive (facturation, contrats, surveillance, rapports) n'existent pas encore.
@@ -37,8 +37,15 @@ navigateur ──> Cloudflare (TLS 1.2+, pare-feu, Access devant /admin)
 2. `/img/…` : photos.
 3. Hôte qui n'est pas celui du studio : c'est le domaine d'un client, servi par `handleClientDomain`
    (seulement les sites au statut `enligne`). L'adresse `*.workers.dev` de production est fermée.
-4. `/admin` : console. `/client` : portail. `/demo/…` : démonstration.
+4. `/admin` : console du studio (sur nos hôtes seulement). `/demo/…` : démonstration.
+5. Portail d'un commerce : à l'adresse de son site, `sondomaine.ca/admin`, ou `/apercu/<slug>/admin` tant qu'il n'a pas de domaine
+   (`portailDuSite` dans `worker/portail.js`). Ce sont les pages de `/client`, limitées à ce site ; `/client` reste l'entrée
+   commune, utile à une personne qui a plusieurs commerces.
 5. Le reste : fichiers statiques, avec les en-têtes de sécurité.
+
+Une clé d'accès est liée à l'hôte où elle a été créée : celle d'un domaine ne sert sur aucun autre, et un commerce qui
+reçoit son domaine après coup a besoin d'un nouveau lien. La session l'est aussi (témoin `__Host-`), et à l'adresse d'un
+site elle n'ouvre que ce site.
 
 `estAtlas()` reconnaît l'hôte du studio. En préproduction, l'hôte déclaré dans `HOTE_PREPROD` est reconnu aussi.
 
@@ -47,10 +54,11 @@ navigateur ──> Cloudflare (TLS 1.2+, pare-feu, Access devant /admin)
 Il n'y a aucun mot de passe côté commerçant.
 
 1. **Invitation.** Dans la console, « Donner un accès » crée le compte et un lien
-   `/client/bienvenue#<jeton>`. Le jeton fait 32 octets aléatoires. Il est dans le fragment de
+   `<adresse du site>/admin#<jeton>`. Le jeton fait 32 octets aléatoires. Il est dans le fragment de
    l'adresse : il n'est donc jamais envoyé au serveur par la simple ouverture du lien, ni écrit dans
    les journaux d'accès. Le lien vaut 72 heures et une seule fois. Un nouveau lien annule l'ancien.
-   Le commerçant doit toucher « Ouvrir mon portail » : l'aperçu d'un lien dans une application de
+   Le commerçant doit toucher « Activer et entrer » : ce geste accepte le lien, puis active tout de suite la clé
+   d'accès de l'appareil (un refus de l'appareil n'empêche pas d'entrer). L'aperçu d'un lien dans une application de
    messagerie ne peut pas consommer l'invitation.
 2. **Session.** Le serveur pose le témoin `__Host-atlas_client` (HttpOnly, Secure, SameSite=Lax).
    La base garde seulement l'empreinte SHA-256 du jeton de session. Une session s'éteint après

@@ -110,6 +110,8 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 | Un seul Worker, une seule base | rien de plus à entretenir, coût fixe |
 | Préproduction derrière Access, sur un hôte à part | le portail n'est pas public tant qu'il n'est pas validé |
 | La démonstration n'enregistre rien | aucune base à protéger, aucun abus possible du stockage |
+| Le portail vit à l'adresse du site du commerce (`sondomaine.ca/admin`) | demandé par le propriétaire après son essai sur iPhone : plus simple à retenir, et Face ID affiche le domaine du commerce (essais 47 à 50) |
+| Le lien du texto active l'empreinte ou le visage dans le même geste | une étape de moins à la première entrée |
 | Aucune dépendance npm en ligne | rien à mettre à jour, rien à compromettre par un paquet |
 
 ## Ce qui attend une décision du propriétaire
@@ -144,7 +146,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui, 46 essais |
+| Les essais passent | `essais/lancer.sh` sans échec | oui, 50 essais |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |

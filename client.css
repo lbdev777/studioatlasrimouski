@@ -25,14 +25,22 @@ p{margin:0 0 14px}
 .pastille{width:10px;height:10px;border-radius:50%;background:var(--vert);align-self:center;flex:none}
 .pastille.attente{background:#B7791F}
 
-/* La liste de l'accueil : chaque ligne dit où en est le site */
-.liste{border-top:3px solid var(--marine);margin-top:22px}
-.liste a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:17px 2px;border-bottom:1px solid var(--ligne);text-decoration:none;color:inherit}
-.liste a::after{content:"›";grid-row:1/3;grid-column:2;font-size:28px;line-height:1;color:var(--gris)}
-.liste b{font-size:20px;line-height:1.25}
-.liste span{grid-column:1;color:var(--gris);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.liste .neuf{color:var(--signal);font-weight:700}
+/* Accueil : quatre tuiles pour le quotidien, puis le reste en lignes simples */
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 8px}
+.tuiles a{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:104px;padding:14px 16px;border:1.5px solid var(--ligne);border-radius:12px;text-decoration:none;color:inherit;min-width:0}
+.tuiles b{font-size:19px;line-height:1.2}
+.tuiles span{color:var(--gris);font-size:15px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tuiles .neuf{border-color:var(--signal);background:#FFF6F3}
+.tuiles .neuf span{color:var(--signal);font-weight:700}
+.tuiles a:hover{border-color:var(--bleu)}
+.liste{margin-top:14px}
+.liste a{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;border-bottom:1px solid var(--ligne);text-decoration:none;color:inherit}
+.liste a::after{content:"›";font-size:24px;line-height:1;color:var(--gris)}
+.liste b{font-size:17px;font-weight:700}
+.liste span{display:block;color:var(--gris);font-size:15px;font-weight:400}
 .liste a:hover b{text-decoration:underline}
+.surtitre{color:var(--gris);font-weight:700;margin:18px 0 0}
+.btn.gros{display:block;width:100%;max-width:420px;font-size:20px;padding:18px 22px;margin-top:22px}
 
 /* Formulaires */
 label{display:block;font-weight:700;margin:18px 0 0}
@@ -51,17 +59,18 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--bleu);outline-offse
 .barre .btn{flex:0 1 420px}
 .barre .retourjs{min-height:0;margin:0;white-space:nowrap}
 
-/* Horaire */
+/* Horaire : le jour et « Fermé » sur une ligne, les heures dessous seulement quand c'est ouvert */
 .jours{border-top:3px solid var(--marine);margin-top:8px}
-.jour{border:0;border-bottom:1px solid var(--ligne);margin:0;padding:12px 0 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
-.jour legend{float:left;font:900 19px/1.2 Overpass,sans-serif;padding:0}
-.coche{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;justify-self:end}
+.jour{border-bottom:1px solid var(--ligne);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.jour b{font-size:19px;font-weight:900}
+.coche{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;justify-self:end;min-height:44px}
 .coche input{width:24px;height:24px;min-height:0;margin:0;padding:0;accent-color:var(--bleu)}
-.heures{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0}
-.heures label{min-width:0}
-input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
-.heures label{margin:0;font-weight:400;color:var(--gris);font-size:16px}
-.est-ferme .heures{opacity:.35}
+.heures{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:0;color:var(--gris)}
+/* iOS : un champ d'heure a une largeur minimale propre et déborde d'une colonne 1fr */
+input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:center;min-height:46px;padding:8px 10px}
+.est-ferme .heures{display:none}
+.est-ferme b{color:var(--gris)}
+@media(min-width:560px){.jour{grid-template-columns:7em minmax(0,1fr) auto}.jour .coche{grid-column:3;grid-row:1}.heures{grid-column:2;grid-row:1}}
 
 /* Menu ou services */
 .lignes{list-style:none;margin:8px 0 16px;padding:0;border-top:3px solid var(--marine);counter-reset:l}
@@ -80,7 +89,8 @@ input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:n
 .note{background:var(--givre)}
 .alerte{background:#FCE9E6;color:var(--rouge)}
 .alerte ul{margin:6px 0 0;padding-left:20px}
-.cle{background:var(--givre);border-left:5px solid var(--bleu)}
+.cle{background:var(--givre);margin-top:26px}
+.cle p{margin-bottom:8px}
 .cle p:last-child{margin:0}
 .retourjs{min-height:1.5em;font-weight:700}
 .retourjs.erreur{color:var(--rouge)}

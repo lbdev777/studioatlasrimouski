@@ -7,6 +7,7 @@
 
 import { PHOTOS } from "./photos.js";
 import { blocAcces } from "./console-portail.js";
+import { portailDuSite } from "./portail.js";
 import { noter, fermerOrphelins } from "./acces.js";
 import { THEMES, POLICES_TITRE, POLICES_TEXTE, design, nettoyerDesign, nettoyerSections, SECTIONS_LIBRES, SECTIONS_MESURE } from "./design.js";
 
@@ -327,7 +328,7 @@ ${theme === "chantier" && d.rbq ? `<div class="rbq-bar"><div class="w">Licence R
 ${heroHtml}
 ${corps}
 ${finApercu}</main>
-<footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}</p></div></footer>
+<footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}${enligne ? `${credit ? " · " : ""}<a href="/admin" rel="nofollow">Gestion</a>` : ""}</p></div></footer>
 ${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
 <script>(function(){var T0=Date.now();var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
 function mn(t){var a=t.split(':');return +a[0]*60+(+a[1]);}function f(t){var a=t.split(':'),h=+a[0],m=+a[1];return h+' h'+(m?' '+(m<10?'0':'')+m:'');}
@@ -537,9 +538,15 @@ async function sha(data) {
 
 // /apercu/<slug> (page) et /apercu/<slug>/v (ouverture, envoyée par la page après 1,5 s)
 export async function handleApercu(request, env, ctx, url) {
-  const m = url.pathname.match(/^\/apercu\/([a-z0-9-]{3,60})(\/v)?\/?$/);
+  const m = url.pathname.match(/^\/apercu\/([a-z0-9-]{3,60})(\/v|\/admin(?:\/.*)?)?\/?$/);
   if (!m || !env.DB) return null;
   const row = await env.DB.prepare("SELECT * FROM sites WHERE slug = ? AND statut != 'archive'").bind(m[1]).first();
+  // Le portail du commerce vit à l'adresse de son site : ici tant qu'il n'a pas son domaine, puis sur son domaine.
+  if (m[2] && m[2] !== "/v") {
+    if (!row) return new Response(PAGE_INTROUVABLE, { status: 404, headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex" } });
+    if (row.statut === "enligne" && row.domaine) return Response.redirect(`https://${row.domaine}/admin`, 302);
+    return portailDuSite(request, env, ctx, url, row, `/apercu/${m[1]}/admin`, url.origin);
+  }
   if (m[2]) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
     const corps = (await request.text().catch(() => "")).slice(0, 500);
@@ -621,7 +628,9 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   const row = await env.DB.prepare("SELECT * FROM sites WHERE domaine = ? AND statut = 'enligne'").bind(nu).first();
   if (!row) return new Response("Ce site n'est pas en ligne.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (host !== nu) return Response.redirect("https://" + nu + url.pathname + url.search, 301);
-  if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return portailDuSite(request, env, ctx, url, row, "/admin", ORIGINE);
+  if (["/client.css", "/client.js", "/favicon.svg"].includes(url.pathname)) return env.ASSETS.fetch(request);   // les fichiers du portail
+  if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${nu}/</loc><lastmod>${new Date(row.modifie).toISOString().slice(0, 10)}</lastmod></url></urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });
   if (url.pathname === "/api/site-demande") return siteDemande(request, env, row);
   if (url.pathname === "/api/site-avis") return siteAvis(request, env, row);

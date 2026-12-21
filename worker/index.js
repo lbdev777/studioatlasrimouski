@@ -106,14 +106,16 @@ async function route(request, env, ctx) {
     const url = new URL(request.url);
     // Le chemin est comparé sans ses barres obliques de fin : « /admin/login/ » mène au même endroit que « /admin/login ».
     const chemin = url.pathname.replace(/\/+$/, "") || "/";
-    if (request.method === "POST" && env.LIMITE && FORMULAIRES.includes(chemin)) {
+    // Le portail vit aussi à l'adresse de chaque site (« …/admin/api/… ») : mêmes limites que sous /client.
+    if (request.method === "POST" && env.LIMITE && (FORMULAIRES.includes(chemin) || /\/admin\/api\/(invitation|connexion|connexion\/options)$/.test(chemin))) {
       const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + chemin });
       if (!success) return new Response(JSON.stringify({ ok: false, error: "Trop d'envois d'un coup. Réessayez dans une minute." }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
 
     // Aucun envoi public ne pèse plus que quelques kilo-octets : un envoi sans longueur annoncée, ou trop gros, est refusé
     // avant d'être lu. Les photos passent par /admin, qui a sa propre connexion.
-    if (request.method === "POST" && !chemin.startsWith("/admin")) {
+    // (« /admin » est la console du studio sur nos hôtes seulement ; sur le domaine d'un client, c'est son portail.)
+    if (request.method === "POST" && !(chemin.startsWith("/admin") && estAtlas(url.hostname, env))) {
       const annonce = request.headers.get("content-length");
       // Longueur annoncée : elle suffit (le réseau la fait respecter). Sinon, on lit avec un plafond et la suite reçoit ce qui a été lu.
       const lu = annonce !== null ? Number(annonce) <= MAX_ENVOI : request.body ? await lirePlafonne(request.body, MAX_ENVOI) : true;

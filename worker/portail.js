@@ -42,11 +42,15 @@ const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" heigh
 
 // vitrine : nom du commerce inventé de la démonstration publique (l'en-tête n'y mène nulle part).
 export function page(titre, corps, { compte = null, vitrine = "" } = {}) {
-  return `<!DOCTYPE html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0B1B33">
+  return `<!DOCTYPE html><html lang="fr-CA" data-base="/client"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0B1B33">
 <title>${esc(titre)} · Studio Atlas</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/client.css"><script src="/client.js" defer></script></head><body>
 <header class="haut">${vitrine ? `<span class="marque">${LOGO}<span>Studio Atlas</span></span><span class="qui">${esc(vitrine)}</span>` : `<a class="marque" href="/client">${LOGO}<span>Studio Atlas</span></a>${compte ? `<a class="qui" href="/client/compte">${esc(compte.nom)}</a>` : ""}`}</header>
 <main class="page">${corps}</main></body></html>`;
 }
+// Première entrée, par le lien du texto : un seul geste accepte le lien et active l'empreinte ou le visage.
+const BIENVENUE = `<h1>Bienvenue</h1><p class="sous">Un seul geste, et c'est votre visage ou votre empreinte qui ouvre votre site. Aucun mot de passe à retenir.</p>
+<p><button class="btn gros" type="button" data-action="accepter" data-ios="Activer Face ID et entrer" data-touch="Activer Touch ID et entrer" data-android="Activer mon empreinte et entrer">Activer et entrer</button></p><p class="retourjs" role="status" aria-live="polite"></p>
+<noscript><p class="alerte">Votre navigateur bloque JavaScript. Activez-le, puis rouvrez le lien reçu par texto.</p></noscript>`;
 const introuvable = (compte) => html(page("Introuvable", `<h1>Page introuvable</h1><p>Cette page n'existe pas, ou vous n'y avez pas accès.</p><p><a href="/client">Revenir à mon portail</a></p>`, { compte }), 404);
 
 // ---------- les sections qu'un commerçant modifie lui-même ----------
@@ -173,7 +177,7 @@ export async function siteDe(env, compte, id, droit) {
 // ---------- formulaires (les mêmes servent à la démonstration publique) ----------
 const ligne = (s = {}) => `<li class="ligne"><label>Nom<input name="n" maxlength="90" value="${esc(s.n || "")}"></label><label>Prix<input name="p" maxlength="30" value="${esc(s.p || "")}" placeholder="16,99 $"></label><label class="large">Détail (facultatif)<input name="d" maxlength="220" value="${esc(s.d || "")}"></label><p class="outils"><button type="button" data-action="monter">Monter</button><button type="button" data-action="retirer">Retirer</button></p></li>`;
 export const FORMS = {
-  horaire: (d) => `<div class="jours">${JOURS.map(([k, nom]) => { const h = d.horaire?.[k]; return `<fieldset class="jour"><legend>${nom}</legend><label class="coche"><input type="checkbox" name="ferme_${k}"${h ? "" : " checked"}> Fermé</label><p class="heures"><label>De<input type="time" name="o_${k}" value="${h ? esc(h[0]) : ""}"></label><label>à<input type="time" name="f_${k}" value="${h ? esc(h[1]) : ""}"></label></p></fieldset>`; }).join("")}</div>
+  horaire: (d) => `<div class="jours">${JOURS.map(([k, nom]) => { const h = d.horaire?.[k]; return `<div class="jour${h ? "" : " est-ferme"}" role="group" aria-label="${nom}"><b>${nom}</b><label class="coche"><input type="checkbox" name="ferme_${k}"${h ? "" : " checked"}> Fermé</label><p class="heures"><input type="time" name="o_${k}" aria-label="${nom}, ouverture" value="${h ? esc(h[0]) : ""}"><span>à</span><input type="time" name="f_${k}" aria-label="${nom}, fermeture" value="${h ? esc(h[1]) : ""}"></p></div>`; }).join("")}</div>
 <label>Note sous l'horaire (facultatif)<input name="horaire_note" maxlength="160" value="${esc(d.horaireNote || "")}" placeholder="Exemple : fermé les jours fériés"></label>`,
   coordonnees: (d) => `<label>Téléphone<input name="telephone" type="tel" maxlength="30" autocomplete="tel" value="${esc(d.telephone || "")}"></label>
 <label>Courriel affiché sur le site (facultatif)<input name="courriel" type="email" maxlength="120" autocomplete="email" value="${esc(d.courriel || "")}"></label>
@@ -209,31 +213,33 @@ function pageSection(row, d, section, compte, erreurs = []) {
 const adresseSite = (row) => (row.statut === "enligne" && row.domaine ? `https://${row.domaine}/` : `/apercu/${encodeURIComponent(row.slug)}`);
 function etatHoraire(d) {
   const k = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"][new Date(aujourdhui() + "T12:00:00Z").getUTCDay()], h = d.horaire?.[k];
-  return h ? `Aujourd'hui : ${hh(h[0])} à ${hh(h[1])}` : Object.keys(d.horaire || {}).length ? "Aujourd'hui : fermé" : "Aucun horaire affiché";
+  return h ? `Aujourd'hui : ${hh(h[0])} à ${hh(h[1])}` : Object.keys(d.horaire || {}).length ? "Aujourd'hui : fermé" : "Aucun horaire";
 }
 
 async function accueilSite(env, row, compte, url) {
   const d = lireData(row), peut = (x) => (DROITS[row.role] || []).includes(x), menu = row.theme === "bistro", ok = url.searchParams.get("ok");
   const neuves = peut("demandes") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM site_demandes WHERE site_id = ? AND statut = 'nouvelle'").bind(row.id).first())?.n || 0 : 0;
   const cles = (await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first())?.n || 0;
-  const dernier = await env.DB.prepare("SELECT ts, resume FROM versions WHERE site_id = ? ORDER BY ts DESC LIMIT 1").bind(row.id).first();
-  const rang = (droit, chemin, titre, etat, neuf) => (peut(droit) && !(d.surMesure && SECTIONS[droit]) ? `<a href="/client/s/${row.id}/${chemin}"><b>${titre}</b><span${neuf ? ' class="neuf"' : ""}>${esc(etat)}</span></a>` : "");
+  const voit = (droit) => peut(droit) && !(d.surMesure && SECTIONS[droit]);
+  const tuile = (droit, titre, etat, neuf) => (voit(droit) ? `<a href="/client/s/${row.id}/${droit}"${neuf ? ' class="neuf"' : ""}><b>${titre}</b><span>${esc(etat)}</span></a>` : "");
+  const rang = (droit, titre) => (voit(droit) ? `<a href="/client/s/${row.id}/${droit}"><b>${titre}</b></a>` : "");
+  const enLigne = row.statut === "enligne" && row.domaine;
   const msg = ok === "rien" ? `<p class="note" role="status">Rien n'a changé : votre site est resté comme il était.</p>`
-    : SECTIONS[ok] || ok === "retour" ? `<p class="succes" role="status">${row.statut === "enligne" ? "<b>C'est en ligne.</b> Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "<b>C'est enregistré.</b> Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">${row.statut === "enligne" ? "Voir mon site" : "Voir l'aperçu"}</a></p>` : "";
+    : ok === "cle" ? `<p class="succes" role="status"><b>C'est activé.</b> ${enLigne ? `Pour revenir : <b>${esc(row.domaine)}/admin</b>, et votre visage ou votre empreinte suffit.` : "La prochaine fois, votre visage ou votre empreinte suffit."}</p>`
+    : SECTIONS[ok] || ok === "retour" ? `<p class="succes" role="status">${enLigne ? "<b>C'est en ligne.</b> Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "<b>C'est enregistré.</b> Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">${enLigne ? "Voir mon site" : "Voir l'aperçu"}</a></p>` : "";
+  const plus = rang("coordonnees", "Coordonnées") + rang("aide", "Demander un changement") + rang("historique", "Historique");
   return html(page(row.nom, `${msg}
-${cles ? "" : `<div class="cle" id="cle"><p><b>Revenez d'un seul geste.</b> Activez l'accès par empreinte, par visage ou par le NIP de cet appareil : vous n'aurez plus besoin d'un lien.</p><p><button class="btn" type="button" data-action="creer-cle">Activer sur cet appareil</button></p><p class="retourjs" role="status" aria-live="polite"></p></div>`}
-<p class="etat">${row.statut === "enligne" && row.domaine ? `<span class="pastille"></span>En ligne : <a href="https://${esc(row.domaine)}/" target="_blank" rel="noopener">${esc(row.domaine)}</a>` : `<span class="pastille attente"></span>Aperçu privé, pas encore en ligne. <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">Voir l'aperçu</a>`}</p>
 <h1>${esc(row.nom)}</h1>
+<p class="etat">${enLigne ? `<span class="pastille"></span>En ligne : <a href="https://${esc(row.domaine)}/" target="_blank" rel="noopener">${esc(row.domaine)}</a>` : `<span class="pastille attente"></span>Aperçu privé. <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">Voir l'aperçu</a>`}</p>
 ${d.surMesure ? `<p class="note">Votre site a été conçu sur mesure. Pour changer votre horaire, vos prix ou une annonce, touchez « Demander un changement » : c'est fait en 48 heures.</p>` : ""}
-<nav class="liste" aria-label="Gérer mon site">
-${rang("demandes", "demandes", "Demandes reçues", neuves ? `${neuves} nouvelle${neuves > 1 ? "s" : ""}` : "Aucune nouvelle demande", neuves)}
-${rang("horaire", "horaire", "Horaire", etatHoraire(d))}
-${rang("prix", "prix", menu ? "Menu et prix" : "Services et prix", d.services.length ? `${d.services.length} ligne${d.services.length > 1 ? "s" : ""}` : "Liste vide")}
-${rang("annonce", "annonce", "Annonce et offre", d.annonce || (d.promo ? d.promo.titre || "Offre en cours" : "Aucune annonce"))}
-${rang("coordonnees", "coordonnees", "Coordonnées", d.telephone || d.adresse || "À compléter")}
-${rang("aide", "aide", "Demander un changement", "Une photo, une nouvelle section, autre chose : on s'en occupe")}
-${rang("historique", "historique", "Historique", dernier ? `Dernier changement : ${quand(dernier.ts)}` : "Aucun changement pour l'instant")}
+<nav class="tuiles" aria-label="Gérer mon site">
+${tuile("demandes", "Demandes", neuves ? `${neuves} nouvelle${neuves > 1 ? "s" : ""}` : "Aucune nouvelle", neuves)}
+${tuile("horaire", "Horaire", etatHoraire(d))}
+${tuile("prix", menu ? "Menu et prix" : "Services et prix", d.services.length ? `${d.services.length} ligne${d.services.length > 1 ? "s" : ""}` : "Liste vide")}
+${tuile("annonce", "Annonce", d.annonce || (d.promo ? d.promo.titre || "Offre en cours" : "Aucune"))}
 </nav>
+${plus ? `<nav class="liste" aria-label="Autres réglages">${plus}</nav>` : ""}
+${cles ? "" : `<div class="cle" id="cle"><p><b>Entrez plus vite la prochaine fois.</b> Activez votre visage ou votre empreinte sur cet appareil.</p><p><button class="btn second" type="button" data-action="creer-cle" data-ios="Activer Face ID" data-touch="Activer Touch ID" data-android="Activer mon empreinte">Activer</button></p><p class="retourjs" role="status" aria-live="polite"></p></div>`}
 <p class="pied">Une question? Écrivez-nous par texto, ou à ${COURRIEL}.</p>`, { compte }));
 }
 
@@ -284,9 +290,10 @@ async function formulaire(request) {
   try { return await request.formData(); } catch { return null; }
 }
 
-export async function handlePortail(request, env, ctx, url) {
+// portee : présent quand le portail est ouvert à l'adresse d'un site (portailDuSite). Il ne montre alors que ce site.
+export async function handlePortail(request, env, ctx, url, portee = null) {
   if (!env.DB) return html("Le portail n'est pas disponible pour l'instant.", 503);
-  if (url.hostname.startsWith("www.")) return Response.redirect(`https://${url.hostname.slice(4)}${url.pathname}${url.search}`, 301);
+  if (!portee && url.hostname.startsWith("www.")) return Response.redirect(`https://${url.hostname.slice(4)}${url.pathname}${url.search}`, 301);
   const p = url.pathname.replace(/\/+$/, "") || "/client", post = request.method === "POST";
   if (!post && request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: ENTETES });
   // Une action ne peut partir que de nos propres pages. Le navigateur l'atteste de deux façons, qu'une page ne peut pas falsifier :
@@ -298,9 +305,7 @@ export async function handlePortail(request, env, ctx, url) {
   const compte = await A.session(env, request);
 
   // --- sans connexion ---
-  if (p === "/client/bienvenue") return html(page("Bienvenue", `<div data-bienvenue><h1>Bienvenue dans votre portail</h1><p class="sous">C'est ici que vous gérez votre horaire, vos prix et les demandes de vos clients.</p>
-<p><button class="btn" type="button" data-action="accepter">Ouvrir mon portail</button></p><p class="retourjs" role="status" aria-live="polite"></p>
-<noscript><p class="alerte">Votre navigateur bloque JavaScript. Activez-le, puis rouvrez le lien reçu par texto.</p></noscript></div>`));
+  if (p === "/client/bienvenue") return html(page("Bienvenue", `<div data-bienvenue>${BIENVENUE}</div>`));
   if (post && p === "/client/api/invitation") {
     let f; try { f = await corpsJson(request); } catch { return json({ ok: false, error: "Requête illisible." }, 400); }
     const inv = await A.accepterInvitation(env, f.jeton);
@@ -331,10 +336,13 @@ export async function handlePortail(request, env, ctx, url) {
   if (!compte) {
     if (p.startsWith("/client/api/")) return json({ ok: false, error: "Connexion requise." }, 401);
     if (p !== "/client") return vers("/client");
-    return html(page("Connexion", `<h1>Votre portail</h1><p class="sous">Gérez votre horaire, vos prix et les demandes de vos clients.</p>
-<p><button class="btn" type="button" data-action="entrer">Ouvrir mon portail</button></p><p class="retourjs" role="status" aria-live="polite"></p>
-<p class="aide">Vous entrez avec l'empreinte, le visage ou le NIP de votre appareil. Il n'y a aucun mot de passe à retenir.</p>
-<h2>Première visite, ou nouvel appareil?</h2><p>Ouvrez le lien qu'on vous a envoyé par texto. Vous ne l'avez plus? Écrivez-nous par texto, ou à ${COURRIEL} : on vous en envoie un nouveau.</p>`));
+    // Avec le lien du texto (jeton après le #), client.js montre le bloc de bienvenue à la place du bloc de retour.
+    const nom = portee?.nom ? esc(portee.nom) : "Votre site";
+    return html(page("Gérer mon site", `<p class="surtitre">${nom}</p><div data-bienvenue hidden>${BIENVENUE}</div>
+<div data-retour><h1>Gérer mon site</h1>
+<p><button class="btn gros" type="button" data-action="entrer" data-ios="Entrer avec Face ID" data-touch="Entrer avec Touch ID" data-android="Entrer avec mon empreinte">Entrer</button></p><p class="retourjs" role="status" aria-live="polite"></p>
+<p class="aide">Votre visage ou votre empreinte ouvre votre site. Aucun mot de passe.</p>
+<p class="aide">Première fois, ou nouvel appareil? Touchez le lien reçu par texto. Vous ne l'avez plus? Écrivez-nous par texto, ou à ${COURRIEL}.</p></div>`));
   }
 
   // --- connecté ---
@@ -351,7 +359,7 @@ export async function handlePortail(request, env, ctx, url) {
     await A.noter(env, "client", "cle.ajoutee", { compte: compte.id, detail: A.appareil(request) });
     return json({ ok: true });
   }
-  if (p === "/client") {
+  if (p === "/client" && !portee) {
     const sites = (await env.DB.prepare("SELECT s.id, s.nom, s.statut, s.domaine FROM sites s JOIN acces a ON a.site_id = s.id WHERE a.compte_id = ? AND s.statut != 'archive' ORDER BY s.nom").bind(compte.id).all()).results || [];
     if (sites.length === 1) return vers(`/client/s/${sites[0].id}${url.search}`);
     return html(page("Mes sites", sites.length ? `<h1>Vos sites</h1><nav class="liste" aria-label="Vos sites">${sites.map((s) => `<a href="/client/s/${s.id}"><b>${esc(s.nom)}</b><span>${s.statut === "enligne" && s.domaine ? esc(s.domaine) : "Aperçu privé"}</span></a>`).join("")}</nav>`
@@ -371,8 +379,8 @@ export async function handlePortail(request, env, ctx, url) {
     return vers("/client/compte?ok=1");
   }
 
-  const m = p.match(/^\/client\/s\/(\d{1,9})(?:\/([a-z]+)(?:\/(\d{1,12})(?:\/(restaurer))?)?)?$/);
-  if (!m) return introuvable(compte);
+  const m = (portee && p === "/client" ? `/client/s/${portee.site}` : p).match(/^\/client\/s\/(\d{1,9})(?:\/([a-z]+)(?:\/(\d{1,12})(?:\/(restaurer))?)?)?$/);
+  if (!m || (portee && +m[1] !== portee.site)) return introuvable(compte);
   const [, sid, sec, sous, action] = m;
   if (sec && !DROITS.proprietaire.includes(sec)) return introuvable(compte);
   const row = await siteDe(env, compte, +sid, sec || null);
@@ -428,7 +436,7 @@ export async function handlePortail(request, env, ctx, url) {
         .bind(row.id, compte.id, now, texte, now - 864e5, MAX_CHANGEMENTS_PAR_JOUR).run();
       if (ins.meta.changes !== 1) return vers(`/client/s/${row.id}/aide?ok=trop`);
       await A.noter(env, "client", "changement.demande", { compte: compte.id, site: row.id });
-      try { await env.EMAIL.send({ to: COURRIEL, from: { email: "site@studioatlasrimouski.ca", name: "Portail Studio Atlas" }, subject: `Changement demandé : ${row.nom}`, text: `${compte.nom} (${row.nom}) demande un changement depuis son portail.\n\n${texte}\n\nL'horloge des 48 heures est partie. Pour répondre : ${url.origin}/admin/portail` }); }
+      try { await env.EMAIL.send({ to: COURRIEL, from: { email: "site@studioatlasrimouski.ca", name: "Portail Studio Atlas" }, subject: `Changement demandé : ${row.nom}`, text: `${compte.nom} (${row.nom}) demande un changement depuis son portail.\n\n${texte}\n\nL'horloge des 48 heures est partie. Pour répondre : ${portee?.studio || url.origin}/admin/portail` }); }
       catch (e) { console.error("Courriel de changement non envoyé", String(e && e.message || e).slice(0, 200)); }
       return vers(`/client/s/${row.id}/aide?ok=1`);
     }
@@ -474,4 +482,22 @@ ${cles.length ? `<ul class="demandes">${cles.map((k) => `<li class="demande"><p 
 <h2>Appareils connectés</h2><ul class="demandes">${ses.map((s) => `<li class="demande"><p class="entete"><b>${esc(s.appareil || "Appareil")}${s.id_h === compte.session ? " (celui-ci)" : ""}</b><span>Dernière visite : ${esc(quand(s.vu))}</span></p>${s.id_h === compte.session ? "" : `<form method="post" action="/client/compte/appareil"><input type="hidden" name="id" value="${esc(s.id_h)}"><button class="btn second" type="submit">Déconnecter cet appareil</button></form>`}</li>`).join("")}</ul>
 <form method="post" action="/client/deconnexion"><button class="btn second" type="submit">Me déconnecter</button></form>
 <p class="pied">Un appareil perdu ou volé? Écrivez-nous tout de suite par texto, ou à ${COURRIEL} : on coupe ses accès.</p>`, { compte }));
+}
+
+// ---------- le portail à l'adresse du site ----------
+// « monsite.ca/admin », ou « …/apercu/<slug>/admin » tant que le site n'a pas son domaine. Ce sont les pages de /client,
+// limitées à ce site : seules les adresses changent, à l'entrée (ici) et à la sortie (liens, redirections).
+// studio : l'adresse de la console du studio, pour le courriel d'une demande de changement.
+const HORS_SITE = /^\/(api|compte|bienvenue|deconnexion)(\/|$)/;
+export async function portailDuSite(request, env, ctx, url, row, base, studio) {
+  if (url.hostname.startsWith("www.")) return Response.redirect(`https://${url.hostname.slice(4)}${url.pathname}${url.search}`, 301);
+  const reste = url.pathname.slice(base.length).replace(/\/+$/, ""), u = new URL(url);
+  u.pathname = !reste ? "/client" : HORS_SITE.test(reste) ? "/client" + reste : `/client/s/${row.id}${reste}`;
+  const r = await handlePortail(request, env, ctx, u, { site: row.id, nom: row.nom, studio });
+  const duSite = new RegExp(`^/client/s/${row.id}(?=[/?#]|$)`), h = new Headers(r.headers), loc = h.get("location");
+  if (loc) h.set("location", loc.replace(duSite, base).replace(/^\/client(?=[/?#]|$)/, base));
+  if (!(h.get("content-type") || "").includes("text/html")) return new Response(r.body, { status: r.status, headers: h });
+  // Dans une page, une adresse du portail est toujours entre guillemets (href, action, data-base) ; « /client.css » n'en est pas une.
+  const page = (await r.text()).replace(new RegExp(`"/client/s/${row.id}(?=["/?#])`, "g"), `"${base}`).replace(/"\/client(?=["\/?#])/g, `"${base}`);
+  return new Response(page, { status: r.status, headers: h });
 }

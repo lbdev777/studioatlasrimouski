@@ -10,7 +10,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(ts));
 const texte = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 
-const GENS = `SELECT c.id, c.nom, c.telephone, c.actif, c.derniere_connexion, a.role, a.site_id, s.nom AS site,
+const GENS = `SELECT c.id, c.nom, c.telephone, c.actif, c.derniere_connexion, a.role, a.site_id, s.nom AS site, s.slug, s.statut, s.domaine,
   (SELECT COUNT(*) FROM cles k WHERE k.compte_id = c.id) AS cles,
   (SELECT COUNT(*) FROM sessions x WHERE x.compte_id = c.id AND x.expire > ?1) AS appareils,
   (SELECT MAX(i.expire) FROM invitations i WHERE i.compte_id = c.id AND i.utilise IS NULL AND i.expire > ?1) AS invite
@@ -47,8 +47,9 @@ ${gens.length ? `<table><tr><th>Personne</th><th>Rôle</th><th>État</th><th></t
 
 // Page affichée une seule fois après la création d'un lien. Le lien n'est gardé nulle part en clair.
 function pageLien(g, jeton, origine) {
-  const lien = `${origine}/client/bienvenue#${jeton}`, prenom = String(g.nom).split(" ")[0];
-  const msg = `Bonjour ${prenom}! Voici votre accès au portail de ${g.site}, pour gérer votre site vous-même. Le lien sert une seule fois, d'ici 3 jours : ${lien}`;
+  // Le portail vit à l'adresse du site : son domaine s'il est en ligne, sinon son aperçu.
+  const lien = `${g.statut === "enligne" && g.domaine ? `https://${g.domaine}` : `${origine}/apercu/${g.slug}`}/admin#${jeton}`, prenom = String(g.nom).split(" ")[0];
+  const msg = `Bonjour ${prenom}! Voici votre accès pour gérer le site de ${g.site} vous-même. Touchez le lien, puis le bouton. Il sert une seule fois, d'ici 3 jours : ${lien}`;
   const tel = String(g.telephone || "").replace(/[^\d+]/g, "");
   return `<div class="hd"><h1>Lien d'accès de ${esc(g.nom)}</h1><span class="sub">${esc(g.site)}</span></div>
 ${g.appareils || g.cles ? `<div style="background:#FFF4E5;border:1px solid #E8B45A;color:#5A3B00;padding:12px 16px;border-radius:10px;margin:0 0 16px"><strong>${esc(prenom)} a déjà ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}.</strong> Ce lien en ajoute un autre et les garde connectés. Si cette personne vous dit ne jamais avoir ouvert son portail, n'envoyez pas ce lien : revenez à la fiche, touchez « Couper ses accès », puis créez un nouveau lien.</div>` : ""}
