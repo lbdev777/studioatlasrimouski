@@ -606,8 +606,10 @@ const TEL_SAM = "418 555-0188", BON = "tarte au sucre 418";
 const entre = (hote, tel, mdp, o = {}) => sur(hote, "/admin/api/connexion/mdp", { method: "POST", json: { tel, mdp }, ip: ipNeuve(), ...o });
 await essai("mot de passe : refusé s'il est faible ou devinable, accepté sinon, et il n'ouvre que le compte nommé, sur son propre site", async () => {
   const def = (mdp, o = {}) => sur(HA, "/admin/api/mdp", { method: "POST", cookie: S.cookie, json: { mdp }, ...o });
-  for (const faible of ["court", "1234567890", "aaaaaaaaaaaa", "MotDePasse", "motdepasse12", "Password1234", "１２３４５６７８９０", "resto essai 2026", "mon 4185550188 a moi", "samessai-secret", 12345678901, null, { toString: 1 }])
+  for (const faible of ["court", "1234567890", "aaaaaaaaaaaa", "MotDePasse", "motdepasse12", "Password1234", "１２３４５６７８９０", "resto essai 2026", "mon 4185550188 a moi", "samessai-secret", "passwordpassword", "monmotdepasse", "abc123456xyz", "1234512345", 12345678901, null, { toString: 1 }])
     assert.equal((await def(faible)).status, 400, JSON.stringify(faible));
+  // Un mot de passe dans un autre alphabet est aussi valable qu'un autre ; il est remplacé juste après.
+  assert.equal((await def("пароль-для-сайта-26")).status, 200); assert.equal((await sur(HA, "/admin/compte/mdp/retirer", { method: "POST", cookie: S.cookie, form: { ancien: "пароль-для-сайта-26" } })).headers.location, "/admin/compte?ok=1");
   assert.equal((await sur(HA, "/admin/api/mdp", { method: "POST", json: { mdp: BON } })).status, 401, "il faut être connecté pour en créer un");
   assert.equal((await def(BON, { origine: OB })).status, 403);
   assert.equal((await def(BON)).status, 200);
@@ -628,15 +630,29 @@ await essai("mot de passe : refusé s'il est faible ou devinable, accepté sinon
   assert.equal((await changer({ ancien: BON, mdp: "court" })).headers.location, "/admin/compte?ok=mdp-refuse");
   assert.equal((await changer({ ancien: BON, mdp: "pouding chomeur 2026" })).headers.location, "/admin/compte?ok=1");
   assert.equal((await entre(HA, TEL_SAM, BON)).status, 401, "l'ancien mot de passe ne vaut plus rien"); assert.equal((await entre(HA, TEL_SAM, "pouding chomeur 2026")).status, 200);
-  assert.equal((await sur(HA, "/admin/compte/mdp/retirer", { method: "POST", cookie: r.cookie, form: {} })).status, 303);
+  assert.equal((await sur(HA, "/admin", { cookie: S.cookie })).texte.includes("/admin/horaire"), false, "changer le mot de passe a fermé les autres appareils");
+  // Retirer demande aussi le mot de passe actuel : sinon on le remplacerait en deux gestes sans le connaître.
+  const retirer = (form) => sur(HA, "/admin/compte/mdp/retirer", { method: "POST", cookie: r.cookie, form });
+  assert.equal((await retirer({})).headers.location, "/admin/compte?ok=mdp-ancien"); assert.equal((await retirer({ ancien: BON })).headers.location, "/admin/compte?ok=mdp-ancien");
+  assert.equal((await entre(HA, TEL_SAM, "pouding chomeur 2026")).status, 200, "rien n'a été retiré");
+  assert.equal((await retirer({ ancien: "pouding chomeur 2026" })).headers.location, "/admin/compte?ok=1");
   assert.equal((await entre(HA, TEL_SAM, "pouding chomeur 2026")).status, 401, "retiré : il n'ouvre plus rien");
-  assert.equal((await def(BON)).status, 200);
+  assert.equal((await sur(HA, "/admin/api/mdp", { method: "POST", cookie: r.cookie, json: { mdp: BON } })).status, 200);
+  // Dix faux « mot de passe actuel » ferment aussi cette porte, même pour le bon.
+  for (let i = 0; i < 10; i++) assert.equal((await changer({ ancien: "faux actuel " + i, mdp: "sirop derable 2027" })).headers.location, "/admin/compte?ok=mdp-ancien");
+  assert.equal((await changer({ ancien: BON, mdp: "sirop derable 2027" })).headers.location, "/admin/compte?ok=mdp-ancien");
+  assert.equal((await entre(HA, TEL_SAM, BON)).status, 200, "le mot de passe n'a pas bougé");
+  assert.ok(!(await sur(HA, "/admin/compte?ok=nimporte&autres=x", { cookie: r.cookie })).texte.match(/C'est fait|déjà connecté/), "aucun message ne s'affiche sur commande");
   assert.ok((await sur(HA, "/admin?ok=__proto__", { cookie: r.cookie })).texte.includes("C'est enregistré") === false, "un faux message ne s'affiche pas");
 });
 await essai("mot de passe : le même que celui d'un collègue n'ouvre pas son compte, et l'entrée d'un employé n'efface pas les essais contre le propriétaire", async () => {
   // Une employée sur le même site, avec son propre cellulaire et, par hasard, le même mot de passe que Sam.
   const code = lire((await admPost("/admin/portail/acces", { site_id: A.id, nom: "Emma Aide", telephone: "418 555-0333", role: "employe" })).texte);
   assert.ok((await admPost("/admin/portail/acces", { site_id: A.id, nom: "Autre Sam", telephone: "1 (418) 555-0188", role: "proprietaire" })).texte.includes("a déjà un accès"), "un cellulaire, un seul accès par site");
+  // Deux envois au même instant (double clic) : un seul compte naît.
+  const double = await Promise.all([1, 2, 3].map(() => admPost("/admin/portail/acces", { site_id: A.id, nom: "Double Clic", telephone: "418 555-0777", role: "employe" })));
+  assert.equal(double.filter((x) => x.texte.includes("Code d'accès de")).length, 1, "un seul des envois crée l'accès");
+  assert.equal(((await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(/<strong>Double Clic<\/strong>/g) || []).length, 1);
   const e = await sur(HA, "/admin/api/invitation", { method: "POST", json: { jeton: code }, ip: ipNeuve() });
   assert.equal((await sur(HA, "/admin/api/mdp", { method: "POST", cookie: e.cookie, json: { mdp: BON } })).status, 200);
   const emma = await entre(HA, "418 555-0333", BON), sam = await entre(HA, TEL_SAM, BON);
@@ -677,6 +693,7 @@ await essai("ventes : le temps noté s'additionne par commerce, se retire, et le
   assert.equal((await admPost(`/admin/sites/${A.id}/temps/${ligne}/retirer`)).status, 303); assert.ok((await fiche()).texte.includes("Temps de vente : 2 h"), "une séance ne se retire pas par la fiche d'un autre commerce");
   await admPost(`/admin/sites/${id}/temps/${ligne}/retirer`); t = (await fiche()).texte;
   assert.ok(t.includes("Temps de vente : 1 h 30") || t.includes("Temps de vente : 30 min"));
+  assert.equal((await appel(`/admin/sites/${id}/temps`, { method: "POST", cookie: admin, ip: "10.0.9.1", json: { minutes: 30 } })).status, 303, "un envoi qui n'est pas un formulaire ne fait pas d'erreur");
   await admPost(`/admin/sites/${id}/supprimer`);
 });
 

@@ -84,8 +84,26 @@ passe. Aucun accès entre commerces ni à la console du studio. Tous ses constat
 | I8. `?ok=__proto__` affichait un faux message | Info | seules les vraies sections | 52 |
 | I4, I6. Attache de la clé non vérifiable sans attestation ; le portail partage l'origine du site public | Info | notés, rien à corriger aujourd'hui | — |
 
-**Cette deuxième revue a précédé le code à 8 chiffres et les correctifs ci-dessus.** Ils sont couverts par les essais, pas
-encore par une revue indépendante.
+### Contre-revue, le soir même : le code à 8 chiffres et les correctifs du mot de passe
+
+Un agent neuf a rejoué les douze constats ci-dessus et attaqué ce qui avait été ajouté. Aucun accès entre commerces ni à la
+console, aucun constat critique, élevé ou moyen. Dix correctifs tenaient ; deux ne tenaient pas complètement.
+
+| Constat | Gravité | Correctif | Essai |
+| --- | --- | --- | --- |
+| N1. On changeait le mot de passe sans l'ancien en le retirant d'abord ; l'ancien se devinait sans limite | Faible | retirer demande aussi le mot de passe actuel ; dix faux « actuel » ferment cette porte | 52 |
+| N2. Un code à 8 chiffres se retrouvait à partir de son empreinte, pour qui lirait la base | Faible | HMAC dont la clé est un secret du Worker | lecture |
+| N3. Un double clic créait deux comptes avec le même cellulaire | Faible | cellulaire normalisé dans `comptes.tel`, création conditionnelle dans la requête | 53 |
+| N4. Des mots de passe très courants passaient le filtre | Faible | suites courantes refusées où qu'elles soient ; noms coupés au trait d'union, reconnus à leurs 6 premières lettres ; refus journalisé si le compte existe | 52 |
+| N5. Chaque essai sur un cellulaire inventé écrivait une ligne, sans autre borne | Faible | plafond de 300 essais par site en 15 minutes ; index sur la date | lecture |
+| N7. Le premier calcul d'un isolat neuf révélait encore si le compte a un mot de passe | Info | le dérivé factice est fabriqué avant de regarder le compte | lecture |
+| N9. Un bon code effaçait les essais inscrits à la même milliseconde | Info | retrait par rangée | lecture |
+| N10, N14. Limites sans ordre ; cellulaire vérifié en entier mais gardé tronqué | Info | recherche par `comptes.tel`, tiré de la même valeur que celle gardée | 53 |
+| N11. Changer le mot de passe ne fermait pas les autres appareils | Info | les autres sessions sont fermées | 52 |
+| N12, N13, N15, N16. Messages affichables par l'adresse ; erreur 500 sur un envoi qui n'est pas un formulaire ; mots de passe raisonnables refusés à tort ; témoin jamais retiré | Info | corrigés | 52, 55 |
+| N6, N8. Une seule adresse peut tenir fermée la porte du code d'un site ou d'un cellulaire ; le temps de réponse dit si un site a des codes en attente | Info | **risques acceptés** (voir ARCHITECTURE) : la clé d'accès ouvre toujours | — |
+
+**Les correctifs de cette contre-revue (N1 à N16) sont couverts par les essais, pas par une quatrième revue.**
 
 La même revue a signalé, hors du portail, une adresse de secours du formulaire de contact qui exposait un nom :
 retirée en production (demande de fusion 88).

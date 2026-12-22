@@ -75,22 +75,24 @@ export async function portailAdmin(request, env, p, ui, url) {
   let m;
 
   if (post && p === "/admin/portail/acces") {
-    const fd = await request.formData(), nom = texte(fd.get("nom"), 80), site = Number(fd.get("site_id")), role = String(fd.get("role") || "");
+    let fd; try { fd = await request.formData(); } catch { return redirect("/admin/portail"); }
+    const nom = texte(fd.get("nom"), 80), site = Number(fd.get("site_id")), role = String(fd.get("role") || "");
     const row = await DB.prepare("SELECT id FROM sites WHERE id = ?").bind(site).first();
     // Un rôle absent ou inconnu est refusé : on ne donne jamais « propriétaire » par défaut.
     if (!nom || !row || !ROLES[role]) return redirect(`/admin/sites/${site || ""}#portail`);
     // Le cellulaire est l'identifiant de la personne pour entrer par mot de passe : il en faut un, et un seul par site.
-    const tel = A.chiffresTel(String(fd.get("telephone") || "")), retour = `<p><a href="/admin/sites/${site}#portail">Revenir à la fiche du site</a></p>`;
+    // La forme gardée (telephone) et sa forme normalisée (tel) viennent de la même valeur.
+    const telephone = texte(fd.get("telephone"), 30), tel = A.chiffresTel(telephone), retour = `<p><a href="/admin/sites/${site}#portail">Revenir à la fiche du site</a></p>`;
     if (!tel) return page("Accès", "portail", `<div class="hd"><h1>Il manque le cellulaire</h1></div><p>Écrivez le numéro au complet, avec l'indicatif régional (exemple : 418 555-1234). Il sert à envoyer le code, et à entrer par mot de passe.</p>${retour}`, await counts(env));
-    const deja = (await DB.prepare("SELECT c.telephone FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ?").bind(site).all()).results || [];
-    if (deja.some((x) => A.chiffresTel(x.telephone) === tel)) return page("Accès", "portail", `<div class="hd"><h1>Ce cellulaire a déjà un accès à ce site</h1></div><p>Chaque personne a son propre accès, avec son propre cellulaire. Pour cette personne, utilisez « Nouveau code » dans la fiche.</p>${retour}`, await counts(env));
-    // Le compte et son accès naissent ensemble : un compte n'existe jamais sans site (voir fermerOrphelins).
+    // Le compte et son accès naissent ensemble (un compte n'existe jamais sans site), et seulement si ce cellulaire n'a pas
+    // déjà un accès à ce site. La condition est dans la requête : deux envois en même temps n'en créent qu'un.
     const poignee = A.alea(16);
     await DB.batch([
-      DB.prepare("INSERT INTO comptes (nom, telephone, poignee, cree) VALUES (?,?,?,?)").bind(nom, texte(fd.get("telephone"), 30), poignee, now),
+      DB.prepare("INSERT INTO comptes (nom, telephone, tel, poignee, cree) SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ?6 AND c.tel = ?3)").bind(nom, telephone, tel, poignee, now, site),
       DB.prepare("INSERT INTO acces (compte_id, site_id, role, cree) SELECT id, ?, ?, ? FROM comptes WHERE poignee = ?").bind(site, role, now, poignee),
     ]);
     const c = await DB.prepare("SELECT id FROM comptes WHERE poignee = ?").bind(poignee).first();
+    if (!c) return page("Accès", "portail", `<div class="hd"><h1>Ce cellulaire a déjà un accès à ce site</h1></div><p>Chaque personne a son propre accès, avec son propre cellulaire. Pour cette personne, utilisez « Nouveau code » dans la fiche.</p>${retour}`, await counts(env));
     const jeton = await A.inviter(env, c.id);
     await A.noter(env, "studio", "acces.cree", { compte: c.id, site, detail: role });
     return page("Lien d'accès", "portail", pageLien(await personne(c.id, site), jeton, url.origin), await counts(env));
