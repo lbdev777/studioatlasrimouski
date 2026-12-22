@@ -15,9 +15,6 @@ for i in $(seq 1 40); do sleep 1; curl -s -o /dev/null http://localhost:8787/cli
 node worker/securite.test.mjs && node essais/portail.test.mjs && node essais/bureau.test.mjs && {
   # Un site sur mesure d'essai (commerce inventé) : la console ne sait pas en créer, il est posé dans la base locale.
   node essais/commerces-essai.mjs | grep ebenisterie-estran > "$ETAT/mesure.sql"; $W d1 execute atlas-preprod --env preprod --local --persist-to "$ETAT" --file "$ETAT/mesure.sql" > /dev/null 2>&1
-  node essais/equipe.test.mjs && {
-    # Phase 2 : les trois sites de démonstration publics, posés dans la base locale pour être modifiables depuis le bureau.
-    node essais/vitrines-essai.mjs > "$ETAT/vitrines.sql"; $W d1 execute atlas-preprod --env preprod --local --persist-to "$ETAT" --file "$ETAT/vitrines.sql" > /dev/null 2>&1
-    node essais/vitrine.test.mjs; }; }; code=$?
+  node essais/equipe.test.mjs && node essais/vitrine.test.mjs && node essais/phase3.test.mjs; }; code=$?
 [ -n "$GARDER" ] || arreter
 exit $code

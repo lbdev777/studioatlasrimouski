@@ -45,14 +45,13 @@ const html = (corps, status = 200, h = {}) => new Response(corps, { status, head
 const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...ENTETES, ...h } });
 const vers = (ou, h = {}) => new Response(null, { status: 303, headers: { location: ou, ...ENTETES, ...h } });
 
-const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123A6B"/><path d="M14 14h36a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="32" y="38" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="24" fill="#0B1B33">a</text></svg>';
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#D22B1F"/><path fill="#fff" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg>';
 
-// vitrine : nom du commerce inventé de la démonstration publique (l'en-tête n'y mène nulle part).
 // onglets : la barre du bas des pages principales d'un site (voir C.onglets). Une page de formulaire n'en a pas : elle a sa barre d'enregistrement.
-export function page(titre, corps, { compte = null, vitrine = "", onglets = "" } = {}) {
-  return `<!DOCTYPE html><html lang="fr-CA" data-base="/client"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0B1B33">
-<title>${esc(titre)} · Studio Atlas</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/client.css"><link rel="stylesheet" href="/suivi.css"><script src="/client.js" defer></script><script src="/suivi.js" defer></script></head><body${onglets ? ' class="avec-onglets"' : ""} data-maintenant="${Date.now()}">
-<header class="haut">${vitrine ? `<span class="marque">${LOGO}<span>Studio Atlas</span></span><span class="qui">${esc(vitrine)}</span>` : `<a class="marque" href="/client">${LOGO}<span>Studio Atlas</span></a>${compte ? `<a class="qui" href="/client/compte">${esc(compte.nom)}</a>` : ""}`}</header>
+export function page(titre, corps, { compte = null, onglets = "" } = {}) {
+  return `<!DOCTYPE html><html lang="fr-CA" data-base="/client"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#000000">
+<title>${esc(titre)} · Studio Atlas</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/suivi.css"><link rel="stylesheet" href="/client.css"><script src="/client.js" defer></script><script src="/suivi.js" defer></script></head><body${onglets ? ' class="avec-onglets"' : ""} data-maintenant="${Date.now()}">
+<header class="haut"><a class="marque" href="/client">${LOGO}<span>Studio Atlas</span></a>${compte ? `<a class="qui" href="/client/compte">${esc(compte.nom)}</a>` : ""}</header>
 <main class="page">${corps}</main>${onglets}</body></html>`;
 }
 // La page d'entrée du portail d'un site. Trois portes : la clé d'accès (empreinte, visage, NIP), le mot de passe,

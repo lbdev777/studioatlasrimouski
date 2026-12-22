@@ -1,20 +1,21 @@
 /* Portail client de Studio Atlas. Pensé pour le cellulaire d'abord : gros caractères, une colonne, de grandes zones à toucher. */
-@font-face{font-family:Overpass;src:url(/fonts/overpass-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Overpass;src:url(/fonts/overpass-700.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:Overpass;src:url(/fonts/overpass-900.woff2) format("woff2");font-weight:900;font-display:swap}
-:root{--marine:#0B1B33;--bleu:#123A6B;--glacier:#A9D9EC;--givre:#EEF6FA;--ligne:#D5E3EC;--gris:#4E5F76;--rouge:#A1261B;--vert:#17633A;--signal:#C63D24}
+@font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+/* Même identité que le site public : blanc, noir, rouge signal. Le rouge ne sert qu'à ce qui demande l'attention. */
+:root{--marine:#000;--bleu:#000;--glacier:#D9DCDF;--givre:#F1F2F3;--ligne:#D9DCDF;--gris:#5B6166;--rouge:#A61F15;--vert:#17633A;--signal:#D22B1F;
+  --s-encre:#000;--s-gris:#5B6166;--s-ligne:#D9DCDF;--s-fond:#F1F2F3;--s-lien:#000;--s-signal:#D22B1F}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font:400 18px/1.5 Overpass,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--marine);background:#fff}
+body{margin:0;font:400 18px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--marine);background:#fff}
 a{color:var(--bleu);text-underline-offset:3px}
 [hidden]{display:none!important}
 .haut{background:var(--marine);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;height:56px}
 .marque{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:900;font-size:19px}
 .marque svg{width:28px;height:28px;flex:none}
+.marque span{font-stretch:114%;font-weight:800}
 .qui{color:var(--glacier);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:14px 0}
 .page{max-width:680px;margin:0 auto;padding:20px 20px 132px}
-h1{font:900 30px/1.1 Overpass,sans-serif;letter-spacing:-.02em;margin:6px 0 8px;overflow-wrap:anywhere}
-h2{font:900 21px/1.2 Overpass,sans-serif;margin:36px 0 10px}
+h1{font:800 30px/1.06 Archivo,sans-serif;font-stretch:118%;letter-spacing:-.02em;margin:6px 0 8px;overflow-wrap:anywhere}
+h2{font:800 21px/1.2 Archivo,sans-serif;font-stretch:112%;margin:36px 0 10px}
 p{margin:0 0 14px}
 .sous{color:var(--gris);margin-bottom:22px}
 .aide,.pied{color:var(--gris);font-size:16px}
@@ -55,13 +56,13 @@ form[data-mdp=code] h2{margin-top:22px}
 /* Formulaires */
 label{display:block;font-weight:700;margin:18px 0 0}
 label input,label textarea,label select{margin-top:6px}
-input,textarea,select{display:block;width:100%;font:inherit;font-weight:400;color:inherit;padding:12px 14px;border:1.5px solid #7F93A8;border-radius:8px;background:#fff;min-height:50px}
+input,textarea,select{display:block;width:100%;font:inherit;font-weight:400;color:inherit;padding:12px 14px;border:1.5px solid #6B7176;border-radius:0;background:#fff;min-height:50px}
 textarea{resize:vertical}
-input:focus,textarea:focus,select:focus{outline:3px solid var(--glacier);outline-offset:1px;border-color:var(--bleu)}
-a:focus-visible,button:focus-visible{outline:3px solid var(--bleu);outline-offset:3px}
+input:focus,textarea:focus,select:focus{outline:3px solid var(--signal);outline-offset:1px;border-color:#000}
+a:focus-visible,button:focus-visible{outline:3px solid var(--signal);outline-offset:3px}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-.btn{display:inline-block;font:700 18px/1.2 Overpass,sans-serif;color:#fff;background:var(--bleu);border:2px solid var(--bleu);border-radius:8px;padding:14px 22px;min-height:52px;cursor:pointer;text-decoration:none}
-.btn:hover{background:var(--marine);border-color:var(--marine)}
+.btn{display:inline-block;font:700 18px/1.2 Archivo,sans-serif;color:#fff;background:var(--bleu);border:2px solid var(--bleu);border-radius:0;padding:14px 22px;min-height:52px;cursor:pointer;text-decoration:none}
+.btn:hover{background:#333;border-color:#333}
 .btn.second{background:#fff;color:var(--bleu);padding:10px 16px;min-height:46px;font-size:16px}
 .btn.second:hover{background:var(--givre)}
 .btn:disabled{opacity:.55;cursor:default}
@@ -197,10 +198,13 @@ form .btn.second{margin-top:12px}
 .regle{margin:30px 0 0;border-top:1px solid var(--ligne);padding-top:10px}
 .regle summary{font-weight:700;padding:10px 0;cursor:pointer}
 .regle p{font-size:16px}
-.code-acces{font:900 40px/1.1 Overpass,sans-serif;letter-spacing:.08em;margin:10px 0 16px}
+.code-acces{font:900 40px/1.1 Archivo,sans-serif;letter-spacing:.08em;margin:10px 0 16px}
 .depart-bloc{border-top:3px solid var(--marine);margin-top:30px}
 .depart-bloc h2{margin-top:16px}
 .depart-bloc .btn{margin-top:14px}
 .depart-bloc .coche{justify-self:start;align-items:flex-start;margin:8px 0}
 .depart-bloc .coche input{flex:none;margin-top:2px}
 @media(max-width:420px){.onglets-bas a{font-size:12px}.fil li{max-width:100%}}
+.fil .msg-moi{background:#000;color:#fff}
+.fil .msg-moi .msg-qui span,.fil .msg-moi .msg-lu{color:#C9CDD1}
+.ech-temps{font-stretch:112%}
