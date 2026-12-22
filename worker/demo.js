@@ -2,7 +2,7 @@
 // Rien n'est enregistré nulle part : le formulaire envoie ses valeurs au cadre voisin, qui redessine le site avec.
 // Les pages qui montrent les deux cadres côte à côte sont /demo.html, /demo-garage.html et /demo-salon.html (outils/site.py).
 
-import { renderSite, PUBLIC_HEADERS } from "./sites.js";
+import { renderSite, PUBLIC_HEADERS, pageSurMesure, lireData } from "./sites.js";
 import { PHOTOS } from "./photos.js";
 import { SECTIONS, FORMS, page, ENTETES } from "./portail.js";
 
@@ -44,4 +44,20 @@ export function handleDemo(request, url) {
     return new Response(renderSite(row, { mode: "demo", origine: url.origin }), { headers: { ...PUBLIC_HEADERS, ...CADRE } });
   }
   return null;
+}
+
+// Vitrines publiques : trois commerces inventés, chacun avec son propre site sur mesure (sur-mesure/<slug>/), à /exemples/<slug>.
+// Si la base contient ce commerce et qu'il pointe vers la même page, ses valeurs publiées servent (on le modifie donc depuis le bureau,
+// comme un vrai site). Sinon, les valeurs par défaut de champs.json : la vitrine n'a besoin d'aucune donnée pour exister.
+export const VITRINES = { "salon-maree": "Salon Marée", "bistro-du-havre": "Bistro du Havre", "garage-boreal": "Garage Boréal" };
+export async function handleVitrine(request, env, url) {
+  const m = url.pathname.match(/^\/exemples\/([a-z0-9-]+)$/);
+  if (!m || !Object.hasOwn(VITRINES, m[1]) || (request.method !== "GET" && request.method !== "HEAD")) return null;
+  const chemin = "sur-mesure/" + m[1] + "/index.html";
+  let row = null;
+  try { if (env.DB) row = await env.DB.prepare("SELECT slug, nom, data FROM sites WHERE slug = ? AND statut != 'archive'").bind(m[1]).first(); } catch (e) { console.error("Vitrine : base illisible", e); }
+  if (!row || lireData(row).surMesure !== chemin) row = { slug: m[1], nom: VITRINES[m[1]], data: JSON.stringify({ surMesure: chemin }) };
+  const html = await pageSurMesure(env, url, row, url.searchParams.has("cadre") ? "cadre" : "demo");
+  if (!html) return null;
+  return new Response(html, { headers: { ...PUBLIC_HEADERS, "content-security-policy": PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'", "x-frame-options": "SAMEORIGIN", "x-robots-tag": "noindex, follow", "cache-control": "no-cache" } });
 }

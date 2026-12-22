@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ROBOTS}}
+<title>Bistro du Havre, Rimouski : la carte, l'horaire et les réservations</title>
+<meta name="description" content="La carte complète du Bistro du Havre avec ses prix, son horaire et la demande de réservation. Site de démonstration de Studio Atlas Rimouski : ce commerce est inventé.">
+<meta name="theme-color" content="#1F2528">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231F2528'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='21' fill='%23E9C46A' text-anchor='middle'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/caslon-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/caslon-titre.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Caslon Titre";src:url(/fonts/caslon-titre.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Caslon";src:url(/fonts/caslon-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Caslon";src:url(/fonts/caslon-400i.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Caslon";src:url(/fonts/caslon-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--nuit:#1F2528;--ardoise:#2A3135;--trait:#49535A;--craie:#F1EDE4;--pale:#BDB9AE;--beurre:#E9C46A;--bordeaux:#6E2632}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{font:400 17px/1.55 Caslon,Georgia,"Times New Roman",serif;color:var(--craie);background:var(--nuit)}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--beurre);outline-offset:2px}
+h1,h2,h3{font-weight:400;font-family:"Caslon Titre",Caslon,Georgia,serif;line-height:1.1}
+.sa-apercu{background:#0B1B33;color:#E8F2F8;font:400 14px/1.4 system-ui,sans-serif;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px;text-align:center}
+.sa-apercu a,.sa-btn{background:#A9D9EC;color:#0B1B33;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:4px}
+.sa-fin{background:#0B1B33;color:#E8F2F8;font:400 16px/1.5 system-ui,sans-serif;padding:40px 20px}.sa-in{max-width:720px;margin:auto}.sa-fin h2{font:700 24px/1.2 system-ui,sans-serif;margin-bottom:10px}.sa-ghost{background:none;color:#fff;border:1px solid #fff}.sa-petit{font-size:14px;margin-top:14px}
+
+.annonce{background:var(--beurre);color:#1F2528;text-align:center;padding:10px 18px;font-weight:700;font-size:16px}
+.page{max-width:1180px;margin:0 auto}
+.rail{padding:28px 20px 18px;text-align:center}
+.enseigne{font:400 38px/1 "Caslon Titre",Caslon,Georgia,serif;letter-spacing:.005em}
+.enseigne small{display:block;font:italic 400 17px/1.4 Caslon,Georgia,serif;color:var(--pale);margin-top:10px}
+.etat{display:inline-flex;align-items:center;gap:9px;margin-top:16px;font-size:16px}
+.etat i{width:9px;height:9px;border-radius:50%;background:var(--pale);flex:none}
+.etat.ouvert i{background:#7BD389}.etat.ferme i{background:#E0796B}
+.coord{font-size:15px;color:var(--pale);margin-top:6px}
+.coord a{color:var(--craie)}
+.chercher{display:block;margin:20px auto 0;max-width:420px;text-align:left}
+.chercher span{display:block;font-size:14px;color:var(--pale);margin-bottom:5px}
+.chercher input{width:100%;background:var(--ardoise);border:1px solid var(--trait);border-radius:3px;padding:12px 14px;font-size:17px}
+.chercher input::placeholder{color:#8E9499}
+.onglets{position:sticky;top:0;z-index:5;background:var(--nuit);border-block:1px solid var(--trait);display:flex;overflow-x:auto;scrollbar-width:none}
+.onglets::-webkit-scrollbar{display:none}
+.onglets a{flex:none;padding:14px 16px;text-decoration:none;font-size:16px;white-space:nowrap}
+.onglets a:first-child{padding-left:20px}
+.onglets a.reserver{margin-left:auto;background:var(--beurre);color:#1F2528;font-weight:700}
+main{padding:0 20px 56px;min-width:0}
+.salle{margin:0 -20px}
+.salle img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.salle img+img{display:none}
+
+.jour{margin:28px 0 8px;border:1px solid var(--beurre);outline:1px solid var(--beurre);outline-offset:3px;padding:18px 20px;text-align:center}
+.jour h2{font:italic 400 17px/1.3 Caslon,Georgia,serif;color:var(--beurre)}
+.jour p{font:400 25px/1.25 "Caslon Titre",Caslon,Georgia,serif;margin-top:6px}
+.jour p b{font:400 20px/1 Caslon,Georgia,serif;color:var(--beurre);white-space:nowrap;margin-left:8px}
+
+.cat{padding-top:34px}
+.cat h2{font-size:32px;padding-bottom:10px;border-bottom:1px solid var(--trait)}
+.carte{list-style:none;padding:0}
+.plat{padding:16px 0;border-bottom:1px solid #353D42;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:start}
+.plat-l{display:flex;align-items:baseline;gap:8px;grid-column:1}
+.plat-n{font-weight:700;font-size:18px}
+.plat-f{flex:1;min-width:14px;border-bottom:1px dotted #7C858B;transform:translateY(-4px)}
+.plat-p{font-size:18px;color:var(--beurre);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.plat-d{grid-column:1;font-style:italic;color:var(--pale);font-size:16px;max-width:36em}
+.plat-v{grid-column:2;grid-row:1/span 2;background:none;border:0;padding:0;cursor:pointer;border-radius:3px;overflow:hidden;width:68px;height:68px}
+.plat-v img{width:68px;height:68px;object-fit:cover}
+.plat-g{grid-column:1/-1;margin-top:12px}
+.plat-g img{width:100%;border-radius:3px}
+.rien{padding:26px 0;font-style:italic;color:var(--pale)}
+.compte{font-size:15px;color:var(--pale);margin-top:8px;min-height:1.5em}
+[hidden]{display:none!important}
+
+.infos{padding-top:44px;display:grid;gap:36px}
+.infos h2{font-size:32px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:lining-nums tabular-nums}
+th,td{text-align:left;padding:9px 0;border-bottom:1px solid #353D42;font-weight:400}
+td{text-align:right;color:var(--pale)}
+tr.auj th,tr.auj td{color:var(--beurre);font-weight:700}
+.lieu p{color:var(--pale);margin-top:6px}
+.lieu p a{color:var(--craie)}
+.lieu img{margin-top:16px;border-radius:3px;aspect-ratio:16/10;object-fit:cover;width:100%}
+
+.resa{margin:48px -20px 0;background:var(--bordeaux);padding:36px 20px 40px}
+.resa h2{font-size:32px}
+.resa>p{margin-top:8px;max-width:34em}
+form{margin-top:22px;display:grid;gap:16px;max-width:560px}
+label,.champ{display:block;font-size:15px}
+label>span,.champ>span{display:block;margin-bottom:6px}
+form input,form select,form textarea{width:100%;background:#fff;color:#1F2528;border:1px solid #1F2528;border-radius:3px;padding:12px 13px;font-size:17px;min-height:48px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.nb{display:flex;align-items:center;gap:0}
+.nb button{width:52px;height:48px;background:#1F2528;color:var(--craie);border:1px solid #1F2528;font-size:24px;line-height:1;cursor:pointer;border-radius:3px}
+.nb output{flex:1;text-align:center;font-size:20px;font-weight:700;background:#fff;color:#1F2528;height:48px;line-height:48px;margin:0 6px;border-radius:3px}
+.envoi{background:var(--beurre);color:#1F2528;border:0;border-radius:3px;font-weight:700;font-size:18px;padding:15px 22px;cursor:pointer;min-height:52px}
+.erreur{background:#fff;color:#8A1F1F;border-left:5px solid #8A1F1F;padding:11px 14px;font-size:16px}
+.note{font-size:14.5px;color:#EBD9DC}
+.billet{margin-top:22px;background:var(--craie);color:#1F2528;padding:24px 22px;max-width:560px;border-radius:3px}
+.billet h3{font-size:27px}
+.billet dl{margin:14px 0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+.billet dt{color:#5B6166}.billet dd{font-weight:700}
+.billet p{font-size:15.5px}
+.billet button{margin-top:16px;background:none;border:1px solid #1F2528;border-radius:3px;padding:10px 16px;cursor:pointer;color:#1F2528}
+footer{padding:30px 20px 40px;text-align:center;font-size:15px;color:var(--pale);border-top:1px solid var(--trait)}
+footer p+p{margin-top:6px}
+
+@media (min-width:900px){
+ .page{display:grid;grid-template-columns:320px 1fr;gap:0 56px;padding:0 32px;align-items:start}
+ .cote{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:44px 0 32px;overflow:auto}
+ .rail{padding:0;text-align:left}
+ .enseigne{font-size:46px}
+ .chercher{margin-left:0}
+ .onglets{position:static;flex-direction:column;border:0;margin-top:26px;overflow:visible}
+ .onglets a,.onglets a:first-child{padding:10px 0;border-bottom:1px solid #353D42;font-size:18px}
+ .onglets a.reserver{margin:22px 0 0;padding:14px 18px;text-align:center;border:0;border-radius:3px}
+ main{padding:44px 0 72px}
+ .salle{margin:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}
+ .salle img,.salle img+img{display:block;aspect-ratio:auto;height:300px;border-radius:3px}
+ .infos{grid-template-columns:1fr 1fr;gap:56px}
+ .resa{margin:56px 0 0;padding:44px 44px 48px;border-radius:3px}
+ .plat-v,.plat-v img{width:84px;height:84px}
+ html{scroll-padding-top:24px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+{{BANDEAU}}
+<p class="annonce" data-champ="annonce" data-demo="annonce" id="annonce">{{champ:annonce}}</p>
+<div class="page">
+ <div class="cote">
+  <header class="rail">
+   <h1 class="enseigne">Bistro du Havre<small data-champ="accroche">{{champ:accroche}}</small></h1>
+   <p class="etat" id="etat"><i aria-hidden="true"></i><span>Voir l'horaire plus bas</span></p>
+   <p class="coord">100, rue de l'Exemple, Rimouski<br><a href="tel:+14185550134" data-champ="telephone" data-demo="telephone">{{champ:telephone}}</a></p>
+   <label class="chercher"><span>Chercher un plat dans la carte</span><input type="search" id="q" placeholder="Exemple : chaudrée, moules, tarte" autocomplete="off"></label>
+   <p class="compte" id="compte" role="status" aria-live="polite"></p>
+  </header>
+  <nav class="onglets" aria-label="Sections de la carte">
+   <a href="#entrees">Entrées</a><a href="#plats">Plats</a><a href="#desserts">Desserts</a><a href="#boissons">À boire</a><a href="#horaire">Horaire</a><a class="reserver" href="#reserver">Réserver</a>
+  </nav>
+ </div>
+ <main>
+  <div class="salle">
+   <img src="/img/bistro/s-salle.jpg?w=960" srcset="/img/bistro/s-salle.jpg?w=480 480w, /img/bistro/s-salle.jpg?w=960 960w" sizes="(min-width:900px) 320px, 100vw" width="960" height="707" alt="La salle du bistro au coucher du soleil, avec vue sur le fleuve" fetchpriority="high">
+   <img src="/img/bistro/s-comptoir.jpg?w=480" width="480" height="353" alt="Le comptoir et la machine à café" loading="lazy">
+   <img src="/img/bistro/s-terrasse.jpg?w=480" width="480" height="353" alt="La terrasse éclairée, au bord de l'eau" loading="lazy">
+  </div>
+
+  <section class="jour" aria-labelledby="t-jour">
+   <h2 id="t-jour">Le plat du jour</h2>
+   <p><span data-champ="plat-du-jour" data-demo="plat-du-jour">{{champ:plat-du-jour}}</span></p>
+  </section>
+
+  <p class="rien" id="rien" hidden></p>
+
+  <section class="cat" id="entrees" aria-labelledby="t-entrees">
+   <h2 id="t-entrees">Entrées</h2>
+   <ul class="carte" data-champ="entrees">{{lignes:entrees}}
+    <li class="plat"><div class="plat-l"><span class="plat-n">{1}</span><span class="plat-f" aria-hidden="true"></span><span class="plat-p" data-demo="prix-entrees-{n}">{3}</span></div><p class="plat-d">{2}</p>{?4}<button class="plat-v" type="button" aria-expanded="false" aria-label="Voir la photo : {1}"><img src="/img/bistro/{4}.jpg?w=480" width="68" height="68" alt="" loading="lazy"></button><div class="plat-g" hidden><img data-src="/img/bistro/{4}.jpg?w=960" width="960" height="669" alt="{1}"></div>{/4}</li>{{/lignes}}
+   </ul>
+  </section>
+  <section class="cat" id="plats" aria-labelledby="t-plats">
+   <h2 id="t-plats">Plats</h2>
+   <ul class="carte" data-champ="plats">{{lignes:plats}}
+    <li class="plat"><div class="plat-l"><span class="plat-n">{1}</span><span class="plat-f" aria-hidden="true"></span><span class="plat-p">{3}</span></div><p class="plat-d">{2}</p>{?4}<button class="plat-v" type="button" aria-expanded="false" aria-label="Voir la photo : {1}"><img src="/img/bistro/{4}.jpg?w=480" width="68" height="68" alt="" loading="lazy"></button><div class="plat-g" hidden><img data-src="/img/bistro/{4}.jpg?w=960" width="960" height="669" alt="{1}"></div>{/4}</li>{{/lignes}}
+   </ul>
+  </section>
+  <section class="cat" id="desserts" aria-labelledby="t-desserts">
+   <h2 id="t-desserts">Desserts</h2>
+   <ul class="carte" data-champ="desserts">{{lignes:desserts}}
+    <li class="plat"><div class="plat-l"><span class="plat-n">{1}</span><span class="plat-f" aria-hidden="true"></span><span class="plat-p">{3}</span></div><p class="plat-d">{2}</p></li>{{/lignes}}
+   </ul>
+  </section>
+  <section class="cat" id="boissons" aria-labelledby="t-boissons">
+   <h2 id="t-boissons">À boire</h2>
+   <ul class="carte" data-champ="boissons">{{lignes:boissons}}
+    <li class="plat"><div class="plat-l"><span class="plat-n">{1}</span><span class="plat-f" aria-hidden="true"></span><span class="plat-p">{3}</span></div><p class="plat-d">{2}</p></li>{{/lignes}}
+   </ul>
+  </section>
+
+  <div class="infos">
+   <section id="horaire" aria-labelledby="t-horaire">
+    <h2 id="t-horaire">Horaire</h2>
+    <table data-champ="horaire"><tbody>{{lignes:horaire}}<tr><th scope="row">{1}</th><td data-demo="horaire-{n}">{2}</td></tr>{{/lignes}}</tbody></table>
+   </section>
+   <section class="lieu" aria-labelledby="t-lieu">
+    <h2 id="t-lieu">Nous trouver</h2>
+    <p>100, rue de l'Exemple, Rimouski (Québec) G5L 0A0</p>
+    <p>Stationnement gratuit derrière le bistro. Terrasse ouverte de juin à septembre.</p>
+    <img src="/img/bistro/s-cuisine.jpg?w=480" srcset="/img/bistro/s-cuisine.jpg?w=480 480w, /img/bistro/s-cuisine.jpg?w=960 960w" sizes="(min-width:900px) 380px, 100vw" width="960" height="707" alt="Des assiettes prêtes à sortir de la cuisine" loading="lazy">
+   </section>
+  </div>
+
+  <section class="resa" id="reserver" aria-labelledby="t-resa">
+   <h2 id="t-resa">Réserver une table</h2>
+   <p>Dites-nous quand vous venez et combien vous serez. On vous confirme par téléphone.</p>
+   <form id="resa" novalidate>
+    <div class="duo">
+     <label><span>Date</span><input type="date" name="date" required></label>
+     <label><span>Heure</span><select name="heure" required><option value="">Choisir</option></select></label>
+    </div>
+    <div class="champ"><span id="l-nb">Nombre de personnes</span>
+     <div class="nb" role="group" aria-labelledby="l-nb"><button type="button" data-pas="-1" aria-label="Une personne de moins">−</button><output id="nb" aria-live="polite">2</output><button type="button" data-pas="1" aria-label="Une personne de plus">+</button></div></div>
+    <div class="duo">
+     <label><span>Votre nom</span><input type="text" name="nom" autocomplete="name" required></label>
+     <label><span>Téléphone</span><input type="tel" name="tel" autocomplete="tel" required></label>
+    </div>
+    <label><span>Une précision ? (facultatif)</span><input type="text" name="note" maxlength="120" placeholder="Allergie, chaise haute, anniversaire"></label>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+    <button class="envoi" type="submit">Envoyer la demande d'essai</button>
+    <p class="note">Démonstration : rien n'est envoyé et aucune table n'est réservée.</p>
+   </form>
+   <div class="billet" id="billet" tabindex="-1" hidden></div>
+  </section>
+ </main>
+</div>
+<footer>
+ <p>Bistro du Havre, 100, rue de l'Exemple, Rimouski</p>
+ <p>Site créé par <a href="/">Studio Atlas Rimouski</a></p>
+</footer>
+{{FIN}}
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+  var sansAccent = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  var ann = $('#annonce'); if (ann && !ann.textContent.trim()) ann.hidden = true;
+
+  /* Photo d'un plat : chargée seulement quand on la demande */
+  $$('.plat-v').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.parentNode.querySelector('.plat-g'), img = $('img', g), ouvrir = g.hidden;
+      if (ouvrir && !img.src) img.src = img.dataset.src;
+      g.hidden = !ouvrir; b.setAttribute('aria-expanded', ouvrir);
+    });
+  });
+
+  /* Recherche dans toute la carte */
+  var q = $('#q'), plats = $$('.plat'), cats = $$('.cat'), rien = $('#rien'), compte = $('#compte');
+  plats.forEach(function (p) { p.dataset.q = sansAccent(p.textContent); });
+  q.addEventListener('input', function () {
+    var t = sansAccent(q.value.trim()), n = 0;
+    plats.forEach(function (p) { var ok = !t || p.dataset.q.indexOf(t) >= 0; p.hidden = !ok; if (ok) n++; });
+    cats.forEach(function (c) { c.hidden = !$$('.plat', c).some(function (p) { return !p.hidden; }); });
+    $('.jour').hidden = !!t;
+    rien.hidden = n > 0; rien.textContent = n ? '' : 'Aucun plat ne correspond à « ' + q.value.trim() + ' ». Essayez un autre mot, ou appelez-nous.';
+    compte.textContent = t ? (n ? n + (n > 1 ? ' plats trouvés' : ' plat trouvé') : 'Aucun plat trouvé') : '';
+  });
+
+  /* Horaire : la ligne d'aujourd'hui, et « ouvert » ou « fermé » à l'heure de Rimouski */
+  var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], heures = {};
+  function minutes(h, m) { return +h * 60 + (+m || 0); }
+  function hTexte(m) { return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + m % 60).slice(-2) : ''); }
+  $$('#horaire tr').forEach(function (tr) {
+    var j = sansAccent(tr.cells[0].textContent.trim()), m = tr.cells[1].textContent.match(/(\d{1,2})\s*h\s*(\d{2})?\s*à\s*(\d{1,2})\s*h\s*(\d{2})?/);
+    heures[j] = m ? [minutes(m[1], m[2]), minutes(m[3], m[4])] : null; tr.dataset.jour = j;
+  });
+  function ici() {
+    try {
+      var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return { j: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(p.weekday.toLowerCase()), m: minutes(p.hour, p.minute) };
+    } catch (e) { var d = new Date(); return { j: d.getDay(), m: d.getHours() * 60 + d.getMinutes() }; }
+  }
+  (function () {
+    var n = ici(), auj = JOURS[n.j], h = heures[auj], e = $('#etat'), tr = $('#horaire tr[data-jour="' + auj + '"]');
+    if (tr) tr.className = 'auj';
+    if (!(auj in heures)) return;
+    if (h && n.m >= h[0] && n.m < h[1]) { e.className = 'etat ouvert'; $('span', e).textContent = 'Ouvert, jusqu\'à ' + hTexte(h[1]); return; }
+    e.className = 'etat ferme';
+    if (h && n.m < h[0]) { $('span', e).textContent = 'Fermé pour l\'instant. Ouvre à ' + hTexte(h[0]); return; }
+    for (var i = 1; i <= 7; i++) { var d = JOURS[(n.j + i) % 7]; if (heures[d]) { $('span', e).textContent = 'Fermé. Ouvre ' + (i === 1 ? 'demain' : d) + ' à ' + hTexte(heures[d][0]); return; } }
+  })();
+
+  /* Réservation d'essai : tout se passe dans cette page, rien n'est envoyé */
+  var f = $('#resa'), nb = $('#nb'), err = $('#erreur'), billet = $('#billet'), date = f.elements.date, heure = f.elements.heure;
+  var aujISO = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); date.min = aujISO;
+  function jourDe(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function creneaux() {
+    var garde = heure.value; heure.length = 1;
+    if (!date.value) return;
+    var h = heures[JOURS[jourDe(date.value).getDay()]]; if (!h) return;
+    for (var m = h[0] + 30; m <= h[1] - 60; m += 30) heure.add(new Option(hTexte(m), hTexte(m)));
+    heure.value = garde; if (heure.selectedIndex < 0) heure.selectedIndex = 0;
+  }
+  date.addEventListener('change', function () { creneaux(); dire(''); if (date.value && !heures[JOURS[jourDe(date.value).getDay()]]) dire('Le bistro est fermé le ' + JOURS[jourDe(date.value).getDay()] + '. Choisissez un autre jour.'); });
+  $$('.nb button').forEach(function (b) { b.addEventListener('click', function () { nb.textContent = Math.max(1, Math.min(12, +nb.textContent + +b.dataset.pas)); }); });
+  function dire(t) { err.textContent = t; err.hidden = !t; }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = date.value ? jourDe(date.value) : null, nom = f.elements.nom.value.trim(), tel = f.elements.tel.value.trim();
+    if (!d) { dire('Choisissez la date de votre visite.'); date.focus(); return; }
+    if (date.value < aujISO) { dire('Cette date est passée. Choisissez une date à venir.'); date.focus(); return; }
+    if (!heures[JOURS[d.getDay()]]) { dire('Le bistro est fermé le ' + JOURS[d.getDay()] + '. Choisissez un autre jour.'); date.focus(); return; }
+    if (!heure.value) { dire('Choisissez l\'heure de votre arrivée.'); heure.focus(); return; }
+    if (!nom) { dire('Écrivez le nom de la réservation.'); f.elements.nom.focus(); return; }
+    if (tel.replace(/\D/g, '').length < 10) { dire('Écrivez un numéro de téléphone à 10 chiffres, pour qu\'on puisse vous confirmer.'); f.elements.tel.focus(); return; }
+    dire('');
+    var quand = d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    billet.textContent = '';
+    var h3 = document.createElement('h3'); h3.textContent = 'Demande d\'essai notée'; billet.appendChild(h3);
+    var dl = document.createElement('dl');
+    [['Quand', quand + ', ' + heure.value], ['Table pour', nb.textContent + (+nb.textContent > 1 ? ' personnes' : ' personne')], ['Au nom de', nom], ['Précision', f.elements.note.value.trim()]].forEach(function (l) {
+      if (!l[1]) return; var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd);
+    });
+    billet.appendChild(dl);
+    var p = document.createElement('p'); p.textContent = 'Rien n\'a été envoyé : le Bistro du Havre est un commerce inventé. Sur un vrai site, le restaurant reçoit cette demande par courriel et dans son tableau, puis il vous rappelle pour confirmer.'; billet.appendChild(p);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Faire une autre demande'; b.addEventListener('click', function () { billet.hidden = true; f.hidden = false; date.focus(); }); billet.appendChild(b);
+    f.hidden = true; billet.hidden = false; billet.focus();
+  });
+})();
+</script>
+{{SCRIPT}}
+</body>
+</html>

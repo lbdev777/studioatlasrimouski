@@ -5,12 +5,15 @@ import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
 import { handleApercu, handleClientDomain } from "./sites.js";
 import { handlePortail } from "./portail.js";
-import { handleDemo } from "./demo.js";
+import { handleDemo, handleVitrine } from "./demo.js";
 import { handleBureau } from "./bureau.js";
 import { ronde } from "./moniteur.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
-const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
+const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html",
+  // Phase 2 : les exemples ont changé d'adresse, et deux d'entre eux ont quitté la galerie.
+  "/exemples/essentiel.html": "/exemples/garage-boreal", "/exemples/rendez-vous.html": "/exemples/salon-maree", "/exemples/professionnel.html": "/exemples/bistro-du-havre",
+  "/exemples/entreprise.html": "/exemples/", "/exemples/boutique.html": "/exemples/", "/exemples/index.html": "/exemples/" };
 
 // Hôtes de Studio Atlas. Tout autre domaine qui arrive ici est le domaine d'un client (site en ligne).
 // L'adresse technique *.workers.dev n'en fait pas partie : elle contournerait le verrou Cloudflare Access de /admin.
@@ -20,6 +23,8 @@ const ATLAS_HOST = /^(www\.)?studioatlasrimouski\.ca$|^localhost$|^127\.0\.0\.1$
 const estAtlas = (hote, env) => ATLAS_HOST.test(hote) || (!!env.HOTE_PREPROD && hote === env.HOTE_PREPROD);
 
 const MAX = { nom: 120, entreprise: 160, courriel: 200, telephone: 40, message: 5000 };
+// Sujet de la demande, choisi par la page qui l'envoie. Il est écrit devant le message : la console et le courriel le montrent sans changer la base.
+const SUJETS = { apercu: "Aperçu gratuit", forfait: "Forfait choisi", partenariat: "Partenariat", question: "Question" };
 
 const ALLOWED_ORIGINS = ["https://studioatlasrimouski.ca", "https://www.studioatlasrimouski.ca"];
 let currentOrigin = "";
@@ -77,8 +82,8 @@ const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/ad
 
 // Pages du site (fichiers statiques) : seuls nos propres scripts s'exécutent. Un script injecté ne tournerait pas.
 // Chaque petit script écrit dans une page a son empreinte ici ; worker/securite.test.mjs vérifie qu'il n'en manque aucune.
-export const SCRIPTS_PERMIS = ["sha256-+0J+y8OqCCjYOJHETmJ9Eh77ZFKCMH9XP5PIbNGNIYA=", "sha256-3M5+jAsqm914CByF00VB3qhSWb3DjsB/NMwKrcegB3s=", "sha256-Q0psz9AbdWjMfMFZXV8fvBRgLHamg6bDkOEUFLYPTvM=", "sha256-S211MarnhCB+ZogDY9SKbdoQbnj2eQCRFNBLhn2eI2E=", "sha256-re+qsALlAO9Ps/I8TEZ1Lb8mLTkFSo4BYKJyyToPG/k=", "sha256-rkQAD1Usr7TqhqoFWCN15UOW6eCQZnJuXe4PD+VPULk=", "sha256-uK7k0Lk1qskedY2bEoDsXJVkrLChmG2J6qIi414Mtto=", "sha256-zW9INZkzPws7aLV/n6JwrLZiW1Iq73xgJq69xEWM91I="];
-const CSP_PAGES = "default-src 'self'; script-src 'self' " + SCRIPTS_PERMIS.map((h) => `'${h}'`).join(" ") +
+export const SCRIPTS_PERMIS = []; // phase 2 : plus aucun script n'est écrit dans une page (seulement /atlas.js et /stats.js)
+const CSP_PAGES = "default-src 'self'; script-src 'self'" + SCRIPTS_PERMIS.map((h) => ` '${h}'`).join("") +
   "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
 const MAX_ENVOI = 64000;
@@ -104,6 +109,7 @@ export default {
     const r = await route(request, env, ctx);
     const out = new Response(r.body, r);
     for (const [k, v] of Object.entries(SECURITE)) if (!out.headers.has(k)) out.headers.set(k, v);
+    if (env.HOTE_PREPROD && new URL(request.url).hostname === env.HOTE_PREPROD) out.headers.set("x-robots-tag", "noindex, nofollow");
     return out;
   },
 };
@@ -147,6 +153,9 @@ async function route(request, env, ctx) {
     if (url.pathname === "/client" || url.pathname.startsWith("/client/")) return handlePortail(request, env, ctx, url);
     if (url.pathname === "/employee" || url.pathname.startsWith("/employee/")) return handleBureau(request, env, url);
     if (url.pathname.startsWith("/demo/")) { const r = handleDemo(request, url); if (r) return r; }
+    if (url.pathname.startsWith("/exemples/")) { const r = await handleVitrine(request, env, url); if (r) return r; }
+    // La préproduction ne doit paraître dans aucun moteur de recherche, même si son verrou d'accès tombait.
+    if (env.HOTE_PREPROD && url.hostname === env.HOTE_PREPROD && url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (url.pathname === "/api/v" && request.method === "POST") {
       try { return await recordVisit(request, env); } catch (e) { console.error("Visite non comptée", e); return new Response(null, { status: 204 }); }
     }
@@ -163,14 +172,16 @@ async function route(request, env, ctx) {
       try { f = await readForm(request); } catch { return json({ ok: false, error: "Formulaire illisible." }, 400); }
       const clean = {};
       for (const k of Object.keys(MAX)) clean[k] = String(f[k] || "").trim().slice(0, MAX[k]);
+      const sujet = Object.hasOwn(SUJETS, String(f.sujet || "")) ? SUJETS[f.sujet] : "", genre = String(f.genre || "").replace(/[^\p{L}\p{N} ,'’-]/gu, "").trim().slice(0, 60);
+      if (sujet && clean.message) clean.message = ("[" + sujet + (genre ? " : " + genre : "") + "] " + clean.message).slice(0, MAX.message);
       clean.infolettre = !!f.infolettre;
       // Champ piège invisible : rempli seulement par les robots.
-      if (String(f.site_web || "").trim()) return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact.html?envoye=1#contact", 303);
+      if (String(f.site_web || "").trim()) return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact?envoye=1#contact", 303);
       const courrielOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.courriel);
       if (!clean.nom || !clean.message || !courrielOk) {
         const why = !courrielOk ? "Votre adresse courriel semble incomplète (exemple : nom@domaine.com)." : "Il manque votre nom ou votre message.";
         return wantsJson ? json({ ok: false, error: why }, 400)
-                         : Response.redirect(url.origin + "/contact.html?erreur=1#contact", 303);
+                         : Response.redirect(url.origin + "/contact?erreur=1#contact", 303);
       }
       // Filtre à pourriel : le message est gardé dans /admin (section Pourriel), mais aucun courriel n'est envoyé.
       const raison = spamReason(clean, f);
@@ -180,14 +191,16 @@ async function route(request, env, ctx) {
           .bind(Date.now(), clean.nom, clean.entreprise, clean.courriel, clean.telephone, clean.message, clean.infolettre ? 1 : 0, raison ? 1 : 0, raison || null).run();
       } catch (e) { console.error("Enregistrement du message impossible", e); }
       // Le robot reçoit la même réponse qu'une vraie personne, pour ne pas lui apprendre à contourner le filtre.
-      if (raison) return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact.html?envoye=1#contact", 303);
+      if (raison) return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact?envoye=1#contact", 303);
+      // Préproduction : la demande est gardée dans la console d'essai, mais aucun courriel réel ne part.
+      if (env.HOTE_PREPROD) return wantsJson ? json({ ok: true, essai: true }) : Response.redirect(url.origin + "/contact?envoye=1&essai=1#contact", 303);
       try { await sendContact(env, clean); }
       catch (e) {
         console.error("Envoi impossible", e);
         return wantsJson ? json({ ok: false, error: "L'envoi n'a pas fonctionné. Écrivez-nous directement à studioatlasrimouski@gmail.com." }, 502)
-                         : Response.redirect(url.origin + "/contact.html?erreur=2#contact", 303);
+                         : Response.redirect(url.origin + "/contact?erreur=2#contact", 303);
       }
-      return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact.html?envoye=1#contact", 303);
+      return wantsJson ? json({ ok: true }) : Response.redirect(url.origin + "/contact?envoye=1#contact", 303);
     }
 
     const page = await env.ASSETS.fetch(request);

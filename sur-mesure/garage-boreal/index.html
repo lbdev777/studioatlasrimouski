@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ROBOTS}}
+<title>Garage Boréal, Rimouski : mécanique, pneus, freins et rendez-vous</title>
+<meta name="description" content="Dites ce qui se passe avec votre auto : le Garage Boréal vous montre le service, le prix et vous demandez un rendez-vous. Site de démonstration de Studio Atlas Rimouski : ce commerce est inventé.">
+<meta name="theme-color" content="#1A1D20">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231A1D20'/%3E%3Crect x='6' y='20' width='20' height='5' fill='%23F05A1A'/%3E%3Crect x='6' y='8' width='5' height='12' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/barlow-etroit-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Barlow Etroit";src:url(/fonts/barlow-etroit-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow Etroit";src:url(/fonts/barlow-etroit-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/fonts/barlow-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/fonts/barlow-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--asphalte:#1A1D20;--beton:#ECEDEE;--gris:#50565B;--orange:#F05A1A;--trait:#C9CCCF}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:400 17px/1.5 Barlow,"Arial Narrow",Arial,sans-serif;color:var(--asphalte);background:#fff}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+h1,h2,h3{font-family:"Barlow Etroit","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1;letter-spacing:.005em}
+.w{width:min(1180px,100% - 36px);margin-inline:auto}
+[hidden]{display:none!important}
+.sa-apercu{background:#0B1B33;color:#E8F2F8;font:400 14px/1.4 system-ui,sans-serif;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px;text-align:center}
+.sa-apercu a,.sa-btn{background:#A9D9EC;color:#0B1B33;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:4px}
+.sa-fin{background:#0B1B33;color:#E8F2F8;font:400 16px/1.5 system-ui,sans-serif;padding:40px 20px}.sa-in{max-width:720px;margin:auto}.sa-fin h2{font:700 24px/1.2 system-ui,sans-serif;margin-bottom:10px}.sa-ghost{background:none;color:#fff;border:1px solid #fff}.sa-petit{font-size:14px;margin-top:14px}
+
+.annonce{background:var(--orange);color:var(--asphalte);text-align:center;padding:10px 18px;font-weight:600}
+.barre{background:var(--asphalte);color:#fff}
+.barre .w{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:12px;flex-wrap:wrap}
+.nom{font:700 28px/1 "Barlow Etroit","Arial Narrow",Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.nom small{display:block;font:400 14px/1.3 Barlow,Arial,sans-serif;text-transform:none;letter-spacing:0;color:#C9CCCF;margin-top:4px}
+.tel{background:var(--orange);color:var(--asphalte);font-weight:600;text-decoration:none;padding:11px 16px;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.etat{width:100%;font-size:15px;color:#C9CCCF;display:flex;align-items:center;gap:8px;border-top:1px solid #3A3F44;padding-top:10px}
+.etat i{width:10px;height:10px;background:#8B9197;flex:none}
+.etat.ouvert i{background:#5BD17A}.etat.ferme i{background:#F07A6A}
+
+.quoi{padding:34px 0 40px}
+.quoi h1{font-size:clamp(46px,12.5vw,104px);text-transform:uppercase;max-width:9.5em}
+.quoi>.w>p{margin-top:12px;color:var(--gris);font-size:18px;max-width:30em}
+.pannes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+.panne{background:var(--beton);border:0;border-left:6px solid var(--asphalte);text-align:left;padding:16px 14px;cursor:pointer;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.panne b{font:600 22px/1.05 "Barlow Etroit","Arial Narrow",Arial,sans-serif}
+.panne span{font-size:14px;color:var(--gris)}
+.panne[aria-pressed="true"]{background:var(--asphalte);color:#fff;border-left-color:var(--orange)}
+.panne[aria-pressed="true"] span{color:#C9CCCF}
+.reponse{margin-top:14px;border:3px solid var(--asphalte);display:grid}
+.reponse img{width:100%;aspect-ratio:2/1;object-fit:cover}
+.reponse div{padding:18px 16px 20px}
+.reponse h2{font-size:34px;text-transform:uppercase}
+.reponse p{margin-top:8px}
+.reponse dl{display:flex;gap:26px;margin-top:14px}
+.reponse dt{font-size:14px;color:var(--gris)}
+.reponse dd{font:700 30px/1 "Barlow Etroit","Arial Narrow",Arial,sans-serif;margin-top:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.bouton{display:inline-block;background:var(--orange);color:var(--asphalte);font-weight:600;font-size:18px;text-decoration:none;padding:14px 18px;border:0;cursor:pointer;min-height:52px}
+.bouton.creux{background:none;box-shadow:inset 0 0 0 2px var(--asphalte)}
+
+.tarifs{background:var(--beton);padding:40px 0}
+.tarifs h2,.atelier h2,.bon h2{font-size:clamp(38px,8vw,60px);text-transform:uppercase}
+.tarifs ul{list-style:none;padding:0;margin-top:20px;display:grid;gap:8px}
+.tarif{background:#fff;display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 14px 15px;align-items:baseline}
+.tarif b{font:600 23px/1.1 "Barlow Etroit","Arial Narrow",Arial,sans-serif}
+.tarif i{font:700 24px/1 "Barlow Etroit","Arial Narrow",Arial,sans-serif;font-style:normal;white-space:nowrap}
+.tarif span{font-size:16px;color:var(--gris)}
+.tarif em{font-style:normal;font-size:15px;color:var(--gris);text-align:right;white-space:nowrap}
+.promesse{margin-top:20px;border-left:6px solid var(--orange);padding:4px 0 4px 14px;font-weight:600;font-size:18px;max-width:30em}
+
+.atelier{padding:40px 0}
+.atelier-g{display:grid;gap:26px}
+.atelier p{margin-top:10px;max-width:32em}
+.atelier table{border-collapse:collapse;width:100%;max-width:380px;margin-top:16px;font-variant-numeric:tabular-nums}
+.atelier th,.atelier td{text-align:left;font-weight:400;padding:7px 0;border-bottom:1px solid var(--trait)}
+.atelier td{text-align:right}
+.atelier tr.auj th,.atelier tr.auj td{font-weight:600;box-shadow:inset 0 -3px 0 var(--orange)}
+.vues{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.vues img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3}
+.vues img+img{aspect-ratio:auto}
+
+.bon{background:var(--asphalte);color:#fff;padding:40px 0 48px}
+.bon>.w>p{margin-top:10px;color:#C9CCCF;max-width:32em}
+form{margin-top:24px;display:grid;gap:14px;max-width:760px}
+fieldset{border:0;padding:18px 16px 20px;background:#fff;color:var(--asphalte);min-width:0;display:grid;gap:14px}
+legend{float:left;width:100%;font:700 26px/1 "Barlow Etroit","Arial Narrow",Arial,sans-serif;text-transform:uppercase;padding:0;display:flex;align-items:center;gap:12px}
+legend+*{clear:both}
+legend b{background:var(--orange);width:38px;height:38px;display:grid;place-items:center;font-size:24px;flex:none}
+label>span,.radio>span{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+form input[type=text],form input[type=tel],form input[type=number],form select,form textarea{width:100%;background:#fff;border:2px solid var(--asphalte);border-radius:0;padding:11px 12px;min-height:50px;font-size:17px}
+form textarea{min-height:110px;resize:vertical}
+.trio{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.trio label:first-child{grid-column:1/-1}
+.radio div{display:flex;gap:8px}
+.radio label{position:relative;flex:1}
+.radio input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.radio label span{margin:0;border:2px solid var(--asphalte);padding:11px 8px;text-align:center;font-weight:400;font-size:17px}
+.radio input:checked+span{background:var(--asphalte);color:#fff}
+.radio input:focus-visible+span{outline:3px solid var(--orange);outline-offset:2px}
+.erreur{background:#fff;color:#8A1F1F;border-left:6px solid #C0392B;padding:12px 14px;font-weight:600}
+.bon .bouton{justify-self:start;font-size:20px;padding:16px 22px}
+.bon small{color:#C9CCCF;font-size:14.5px}
+.fiche{margin-top:24px;background:#fff;color:var(--asphalte);max-width:760px;padding:22px 18px 24px;border-top:10px solid var(--orange)}
+.fiche h3{font-size:34px;text-transform:uppercase}
+.fiche dl{margin:16px 0;display:grid;grid-template-columns:auto 1fr;gap:0}
+.fiche dt,.fiche dd{padding:8px 0;border-bottom:1px dashed var(--trait)}
+.fiche dt{color:var(--gris);padding-right:18px}
+.fiche dd{font-weight:600}
+.fiche p{font-size:16px;color:var(--gris)}
+.fiche button{margin-top:16px;background:none;border:2px solid var(--asphalte);padding:10px 16px;cursor:pointer;font-weight:600}
+footer{padding:26px 0 34px;font-size:15px;color:var(--gris)}
+footer p+p{margin-top:4px}
+
+@media (min-width:860px){
+ .barre .w{flex-wrap:nowrap}
+ .nom{font-size:34px}
+ .etat{width:auto;border:0;padding:0;margin-left:auto;font-size:16px}
+ .quoi{padding:56px 0 64px}
+ .pannes{grid-template-columns:repeat(3,1fr);gap:12px}
+ .panne{min-height:120px;padding:20px 18px}
+ .panne b{font-size:28px}
+ .reponse{grid-template-columns:5fr 6fr}
+ .reponse img{aspect-ratio:auto;height:100%}
+ .reponse div{padding:28px 30px 30px}
+ .reponse h2{font-size:46px}
+ .tarifs,.atelier{padding:64px 0}
+ .tarifs ul{grid-template-columns:1fr 1fr;gap:10px}
+ .atelier-g{grid-template-columns:5fr 6fr;gap:56px;align-items:center}
+ .bon{padding:64px 0 72px}
+ .trio{grid-template-columns:2fr 2fr 1fr 1.4fr}
+ .trio label:first-child{grid-column:auto}
+ fieldset{padding:24px 26px 26px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+{{BANDEAU}}
+<p class="annonce" id="annonce" data-champ="annonce" data-demo="annonce">{{champ:annonce}}</p>
+<header class="barre"><div class="w">
+ <p class="nom">Garage Boréal<small data-champ="accroche">{{champ:accroche}}</small></p>
+ <a class="tel" href="tel:+14185550167" data-champ="telephone" data-demo="telephone">{{champ:telephone}}</a>
+ <p class="etat" id="etat"><i aria-hidden="true"></i><span>100, rue de l'Exemple, Rimouski</span></p>
+</div></header>
+
+<main>
+<section class="quoi" aria-labelledby="t-quoi"><div class="w">
+ <h1 id="t-quoi">Qu'est-ce qui se passe avec votre auto ?</h1>
+ <p>Touchez ce qui ressemble à votre situation. On vous montre ce qu'on fait, combien ça coûte et combien de temps ça prend.</p>
+ <div class="pannes" data-champ="situations">{{lignes:situations}}
+  <button class="panne" type="button" aria-pressed="false" data-service="{2}"><b>{1}</b><span>{2}</span></button>{{/lignes}}
+ </div>
+ <div class="reponse" id="reponse" aria-live="polite" hidden>
+  <img id="r-photo" alt="" width="960" height="480">
+  <div><h2 id="r-nom"></h2><p id="r-texte"></p>
+   <dl><div><dt>Prix</dt><dd id="r-prix"></dd></div><div><dt>Durée</dt><dd id="r-duree"></dd></div></dl>
+   <div class="actions"><a class="bouton" href="#rendez-vous" id="r-go">Prendre rendez-vous pour ça</a><a class="bouton creux" href="tel:+14185550167">Appeler le garage</a></div></div>
+ </div>
+</div></section>
+
+<section class="tarifs" id="services" aria-labelledby="t-tarifs"><div class="w">
+ <h2 id="t-tarifs">Services et prix</h2>
+ <ul data-champ="services">{{lignes:services}}
+  <li class="tarif" data-nom="{1}" data-duree="{3}" data-photo="{5}"><b>{1}</b><i data-demo="prix-services-{n}">{4}</i><span>{2}</span><em>{3}</em></li>{{/lignes}}
+ </ul>
+ <p class="promesse" data-champ="promesse">{{champ:promesse}}</p>
+</div></section>
+
+<section class="atelier" aria-labelledby="t-atelier"><div class="w atelier-g">
+ <div>
+  <h2 id="t-atelier">Le garage</h2>
+  <p data-champ="presentation">{{champ:presentation}}</p>
+  <table id="horaire" data-champ="horaire"><tbody>{{lignes:horaire}}<tr><th scope="row">{1}</th><td data-demo="horaire-{n}">{2}</td></tr>{{/lignes}}</tbody></table>
+  <p>100, rue de l'Exemple, Rimouski (Québec) G5L 0A0</p>
+ </div>
+ <div class="vues">
+  <img src="/img/garage/hero.jpg?w=960" srcset="/img/garage/hero.jpg?w=480 480w, /img/garage/hero.jpg?w=960 960w" sizes="(min-width:860px) 420px, 66vw" width="960" height="669" alt="Une voiture sur le pont élévateur, dans l'atelier" loading="lazy">
+  <img src="/img/garage/gal-facade.jpg?w=480" width="480" height="353" alt="La façade du garage en hiver, avec ses deux portes" loading="lazy">
+ </div>
+</div></section>
+
+<section class="bon" id="rendez-vous" aria-labelledby="t-bon"><div class="w">
+ <h2 id="t-bon">Demander un rendez-vous</h2>
+ <p>Quatre questions, deux minutes. Le garage vous rappelle pour confirmer l'heure et vous donner le prix avant de commencer.</p>
+ <form id="bon" novalidate>
+  <fieldset><legend><b>1</b>Le service</legend>
+   <label><span>De quoi avez-vous besoin ?</span><select name="service" required><option value="">Choisir un service</option><option value="Je ne sais pas">Je ne sais pas, à vous de me dire</option></select></label></fieldset>
+  <fieldset><legend><b>2</b>Votre véhicule</legend>
+   <div class="trio">
+    <label><span>Marque</span><input type="text" name="marque" maxlength="30" placeholder="Toyota" required></label>
+    <label><span>Modèle</span><input type="text" name="modele" maxlength="30" placeholder="RAV4" required></label>
+    <label><span>Année</span><input type="number" name="annee" min="1980" max="2028" inputmode="numeric" placeholder="2018" required></label>
+    <label><span>Kilométrage (facultatif)</span><input type="text" name="km" maxlength="12" inputmode="numeric" placeholder="140 000"></label>
+   </div></fieldset>
+  <fieldset><legend><b>3</b>Le problème</legend>
+   <label><span>Décrivez ce que vous remarquez</span><textarea name="probleme" maxlength="600" placeholder="Depuis quand, à quelle vitesse, d'où vient le bruit, quel voyant est allumé"></textarea></label>
+   <div class="radio"><span id="l-roule">Est-ce que le véhicule roule ?</span><div role="radiogroup" aria-labelledby="l-roule"><label><input type="radio" name="roule" value="Oui"><span>Oui</span></label><label><input type="radio" name="roule" value="Non, il faut le remorquer"><span>Non</span></label></div></div></fieldset>
+  <fieldset><legend><b>4</b>Vos coordonnées</legend>
+   <div class="trio">
+    <label><span>Votre nom</span><input type="text" name="nom" autocomplete="name" required></label>
+    <label><span>Téléphone</span><input type="tel" name="tel" autocomplete="tel" required></label>
+    <label style="grid-column:1/-1"><span>Quand voulez-vous venir ?</span><select name="quand"><option>Dès que possible</option><option>Cette semaine</option><option>La semaine prochaine</option><option>Ça ne presse pas</option></select></label>
+   </div></fieldset>
+  <p class="erreur" id="erreur" role="alert" hidden></p>
+  <button class="bouton" type="submit">Envoyer la demande d'essai</button>
+  <small>Démonstration : rien n'est envoyé et aucun rendez-vous n'est pris.</small>
+ </form>
+ <div class="fiche" id="fiche" tabindex="-1" hidden></div>
+</div></section>
+</main>
+
+<footer><div class="w"><p>Garage Boréal, 100, rue de l'Exemple, Rimouski</p><p>Site créé par <a href="/">Studio Atlas Rimouski</a></p></div></footer>
+{{FIN}}
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+  var sansAccent = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  var ann = $('#annonce'); if (ann && !ann.textContent.trim()) ann.hidden = true;
+  var tarifs = $$('.tarif'), pannes = $$('.panne'), f = $('#bon'), sel = f.elements.service, rep = $('#reponse');
+  function trouver(nom) { return tarifs.filter(function (t) { return t.dataset.nom === nom; })[0]; }
+  tarifs.forEach(function (t) { sel.add(new Option(t.dataset.nom, t.dataset.nom), sel.options[sel.length - 1]); });
+
+  /* Une situation mène à un service : ce qu'on fait, le prix affiché et la durée */
+  pannes.forEach(function (p) {
+    p.addEventListener('click', function () {
+      var t = trouver(p.dataset.service); if (!t) return;
+      pannes.forEach(function (x) { x.setAttribute('aria-pressed', x === p); });
+      $('#r-nom').textContent = t.dataset.nom; $('#r-texte').textContent = $('span', t).textContent;
+      $('#r-prix').textContent = $('i', t).textContent; $('#r-duree').textContent = t.dataset.duree;
+      var img = $('#r-photo'); if (t.dataset.photo) { img.src = '/img/garage/' + t.dataset.photo + '.jpg?w=960'; img.hidden = false; } else img.hidden = true;
+      rep.hidden = false; sel.value = t.dataset.nom;
+      if (!f.elements.probleme.value) f.elements.probleme.placeholder = $('b', p).textContent + '. Depuis quand ? Dans quelles conditions ?';
+      rep.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  });
+
+  /* Ouvert ou fermé, à l'heure de Rimouski */
+  var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], heures = {};
+  function minutes(h, m) { return +h * 60 + (+m || 0); }
+  function hTexte(m) { return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + m % 60).slice(-2) : ''); }
+  $$('#horaire tr').forEach(function (tr) {
+    var m = tr.cells[1].textContent.match(/(\d{1,2})\s*h\s*(\d{2})?\s*à\s*(\d{1,2})\s*h\s*(\d{2})?/), noms = sansAccent(tr.cells[0].textContent);
+    JOURS.forEach(function (j, i) {
+      var plage = noms.match(/(\w+) au (\w+)/), dedans = noms.indexOf(j) >= 0;
+      if (plage) { var a = JOURS.indexOf(plage[1]), b = JOURS.indexOf(plage[2]); dedans = a >= 0 && b >= 0 && (a <= b ? i >= a && i <= b : i >= a || i <= b); }
+      if (dedans) { heures[j] = m ? [minutes(m[1], m[2]), minutes(m[3], m[4])] : null; tr.dataset['j' + i] = '1'; }
+    });
+  });
+  (function () {
+    var n;
+    try { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      n = { j: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(p.weekday.toLowerCase()), m: minutes(p.hour, p.minute) }; }
+    catch (e) { var d = new Date(); n = { j: d.getDay(), m: d.getHours() * 60 + d.getMinutes() }; }
+    var auj = JOURS[n.j], h = heures[auj], e = $('#etat'), tr = $('#horaire tr[data-j' + n.j + ']'); if (tr) tr.className = 'auj';
+    if (!(auj in heures)) return;
+    if (h && n.m >= h[0] && n.m < h[1]) { e.className = 'etat ouvert'; $('span', e).textContent = 'Ouvert, jusqu\'à ' + hTexte(h[1]); return; }
+    e.className = 'etat ferme';
+    if (h && n.m < h[0]) { $('span', e).textContent = 'Fermé pour l\'instant. Ouvre à ' + hTexte(h[0]); return; }
+    for (var i = 1; i <= 7; i++) { var j = JOURS[(n.j + i) % 7]; if (heures[j]) { $('span', e).textContent = 'Fermé. Ouvre ' + (i === 1 ? 'demain' : j) + ' à ' + hTexte(heures[j][0]); return; } }
+  })();
+
+  /* Demande d'essai : tout se passe dans cette page, rien n'est envoyé */
+  var err = $('#erreur'), fiche = $('#fiche');
+  function dire(t, champ) { err.textContent = t; err.hidden = !t; if (champ) champ.focus(); }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = function (n) { return f.elements[n].value.trim(); }, an = +v('annee');
+    if (!v('service')) return dire('Choisissez un service, ou « Je ne sais pas ».', sel);
+    if (!v('marque') || !v('modele')) return dire('Écrivez la marque et le modèle du véhicule.', f.elements[v('marque') ? 'modele' : 'marque']);
+    if (!(an >= 1980 && an <= 2028)) return dire('Écrivez l\'année du véhicule, par exemple 2018.', f.elements.annee);
+    if (v('service') === 'Je ne sais pas' && v('probleme').length < 10) return dire('Décrivez le problème en quelques mots, pour qu\'on sache quoi regarder.', f.elements.probleme);
+    if (!f.elements.roule.value) return dire('Dites-nous si le véhicule roule.', f.elements.roule[0]);
+    if (!v('nom')) return dire('Écrivez votre nom.', f.elements.nom);
+    if (v('tel').replace(/\D/g, '').length < 10) return dire('Écrivez un numéro de téléphone à 10 chiffres, pour que le garage puisse vous rappeler.', f.elements.tel);
+    dire('');
+    var t = trouver(v('service')); fiche.textContent = '';
+    var h = document.createElement('h3'); h.textContent = 'Demande d\'essai notée'; fiche.appendChild(h);
+    var dl = document.createElement('dl');
+    [['Service', v('service') + (t ? ' (' + $('i', t).textContent + ', ' + t.dataset.duree + ')' : '')], ['Véhicule', v('marque') + ' ' + v('modele') + ' ' + an + (v('km') ? ', ' + v('km') + ' km' : '')], ['Problème', v('probleme')], ['Le véhicule roule', f.elements.roule.value], ['Quand', v('quand')], ['Au nom de', v('nom')]].forEach(function (l) {
+      if (!l[1]) return; var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd);
+    });
+    fiche.appendChild(dl);
+    var p = document.createElement('p'); p.textContent = 'Rien n\'a été envoyé : le Garage Boréal est un commerce inventé. Sur un vrai site, le garage reçoit cette demande par courriel et dans son tableau, puis il vous rappelle pour fixer l\'heure.'; fiche.appendChild(p);
+    var r = document.createElement('button'); r.type = 'button'; r.textContent = 'Faire une autre demande'; r.addEventListener('click', function () { fiche.hidden = true; f.hidden = false; sel.focus(); }); fiche.appendChild(r);
+    f.hidden = true; fiche.hidden = false; fiche.focus();
+  });
+})();
+</script>
+{{SCRIPT}}
+</body>
+</html>

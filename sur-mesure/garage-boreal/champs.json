@@ -1,0 +1,10 @@
+[
+  { "cle": "annonce", "nom": "Annonce en haut du site (vide : aucune)", "defaut": "", "max": 120 },
+  { "cle": "accroche", "nom": "Phrase sous le nom", "defaut": "Mécanique générale, pneus et freins.", "max": 80 },
+  { "cle": "telephone", "nom": "Téléphone", "defaut": "418 555-0167", "max": 30 },
+  { "cle": "situations", "nom": "Situations (une par ligne : ce que dit le client | service)", "defaut": "Un voyant est allumé | Diagnostic\nÇa grince quand je freine | Freins\nC'est le temps des pneus | Pose de pneus\nMon changement d'huile est dû | Changement d'huile\nJ'entends un bruit bizarre | Diagnostic\nJ'achète une auto usagée | Inspection avant achat", "max": 600, "long": true },
+  { "cle": "services", "nom": "Services (un par ligne : nom | ce qu'on fait | durée | prix | photo)", "defaut": "Changement d'huile | Huile synthétique, filtre neuf et vérification en 20 points | 45 min | 69 $ | svc-entretien\nPose de pneus | Quatre pneus déjà sur jantes, pression et serrage vérifiés | 30 min | 60 $ | svc-pneus\nFreins | Inspection, puis plaquettes neuves sur un essieu | 1 h 30 | dès 189 $ | svc-freins\nDiagnostic | Lecture des codes, essai routier et explication en mots simples | 1 h | 89 $ | svc-diagnostic\nInspection avant achat | Mécanique, carrosserie et essai routier, avec un rapport écrit | 1 h | 99 $ | hero\nEntreposage de pneus | Quatre pneus gardés au sec pour la saison | Sur place | 50 $ | gal-pneus", "max": 1600, "long": true },
+  { "cle": "promesse", "nom": "Engagement sous les prix", "defaut": "On vous dit le prix avant de toucher à votre auto. Si on trouve autre chose, on vous appelle d'abord.", "max": 200 },
+  { "cle": "presentation", "nom": "Présentation du garage", "defaut": "Un garage de quartier, deux portes et un pont élévateur. Toutes les marques, avec ou sans rendez-vous pour les petits travaux.", "max": 300, "long": true },
+  { "cle": "horaire", "nom": "Horaire (une ligne par jour ou groupe de jours : jours | heures)", "defaut": "Lundi au jeudi | 8 h à 17 h\nVendredi | 8 h à 16 h\nSamedi | 9 h à 12 h\nDimanche | Fermé", "max": 400, "long": true }
+]

@@ -9,3 +9,9 @@ Les polices originales : https://www.gust.org.pl/projects/e-foundry/tex-gyre
 
 overpass-*.woff2 : Overpass (The Overpass Project Authors), sous-ensemble latin, tel que distribué par Fontsource.
 Licence SIL Open Font License 1.1 (voir OVERPASS-OFL.txt). https://github.com/RedHatOfficial/Overpass
+
+Polices des trois sites de démonstration (Salon Marée, Bistro du Havre, Garage Boréal), sous-ensemble latin,
+telles que distribuées par Fontsource, toutes sous licence SIL Open Font License 1.1 (aucun achat) :
+bodoni-*.woff2 : Bodoni Moda (BODONI-MODA-OFL.txt) · jost-*.woff2 : Jost (JOST-OFL.txt)
+caslon-*.woff2 : Libre Caslon Text et Libre Caslon Display (LIBRE-CASLON-OFL.txt)
+barlow-*.woff2 : Barlow et Barlow Condensed (BARLOW-OFL.txt)

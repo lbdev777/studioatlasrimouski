@@ -574,6 +574,12 @@ export async function champsMesure(env, origine, d) {
       .map((f) => ({ cle: f.cle, nom: f.nom.slice(0, 60), defaut: String(f.defaut ?? "").slice(0, 2000), max: Math.min(2000, +f.max || 200), long: !!f.long }));
   } catch { return []; }
 }
+const BANDEAU_DEMO = (nom, q) => `<style>.sa-demo{background:#0B1B33;color:#E8F2F8;font:400 14px/1.35 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;display:flex;gap:6px 18px;align-items:center;justify-content:center;flex-wrap:wrap;padding:9px 16px;text-align:center}.sa-demo strong{font-weight:700}.sa-demo a{color:#fff;font-weight:700;text-underline-offset:3px}.sa-demo a.sa-oui{background:#FFDD4A;color:#0B1B33;text-decoration:none;padding:6px 12px;border-radius:4px;white-space:nowrap}.sa-demo a:focus-visible{outline:2px solid #FFDD4A;outline-offset:2px}.sa-demo .sa-court{display:none}@media(max-width:640px){.sa-demo{font-size:13px;padding:8px 10px;gap:6px 12px}.sa-demo .sa-long{display:none}.sa-demo .sa-court{display:inline}.sa-demo a.sa-oui{padding:5px 10px}}</style>
+<div class="sa-demo" role="note"><span><strong>Démonstration<span class="sa-long"> de Studio Atlas Rimouski</span>.</strong> <span class="sa-long">${nom} est un commerce inventé : essayez tout, rien n'est envoyé.</span><span class="sa-court">Commerce inventé.</span></span><a href="/exemples/">Retour aux exemples</a><a class="sa-oui" href="/contact?sujet=apercu&amp;exemple=${q}#apercu">Je veux un site comme ça</a></div>`;
+const FIN_DEMO = (nom, q) => `<style>.sa-finale{background:#0B1B33;color:#E8F2F8;font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:44px 20px 52px}.sa-finale div{max-width:720px;margin:0 auto}.sa-finale h2{font:700 26px/1.2 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#fff;margin:0 0 10px;letter-spacing:0;text-transform:none}.sa-finale p{margin:0 0 18px;max-width:none;color:#E8F2F8}.sa-finale a{color:#fff;font-weight:700;margin-right:20px;display:inline-block;margin-bottom:10px;text-underline-offset:3px}.sa-finale a.sa-oui{background:#FFDD4A;color:#0B1B33;text-decoration:none;padding:12px 18px;border-radius:4px}.sa-finale a:focus-visible{outline:2px solid #FFDD4A;outline-offset:2px}</style>
+<section class="sa-finale" aria-label="Studio Atlas Rimouski"><div><h2>${nom} n'existe pas. Votre commerce, oui.</h2><p>Ce site est une démonstration de Studio Atlas Rimouski : le commerce, les prix et les coordonnées sont inventés, les photos ont été générées par ordinateur, et les formulaires n'envoient rien. Le vôtre serait fait avec vos photos, vos textes et vos prix.</p><p><a class="sa-oui" href="/contact?sujet=apercu&amp;exemple=${q}#apercu">Demander mon aperçu gratuit</a><a href="/forfaits">Voir les forfaits</a><a href="/exemples/">Voir les autres exemples</a></p></div></section>`;
+// Dans le cadre de l'accueil, la page applique les « textos » de la démonstration : un texte change et il est surligné. Rien n'est enregistré.
+const ECOUTE_DEMO = `<style>.sa-change{background:#FFDD4A!important;color:#0B1B33!important;box-shadow:0 0 0 4px #FFDD4A;transition:background .4s}</style><script>addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.atlas!=="texto")return;var c=document.querySelector('[data-demo="'+String(e.data.cible).replace(/[^a-z0-9-]/g,"")+'"]');if(!c)return;if(e.data.texte!=null){c.textContent=String(e.data.texte).slice(0,200);c.hidden=false}var v=document.querySelector(".sa-change");if(v)v.classList.remove("sa-change");c.classList.add("sa-change");c.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});parent.postMessage({atlas:"cadre-pret"},location.origin)</script>`;
 export async function pageSurMesure(env, url, row, mode, suivi = true) {
   const d = lireData(row);
   if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
@@ -581,11 +587,26 @@ export async function pageSurMesure(env, url, row, mode, suivi = true) {
   if (!r.ok) return null;
   const html = await r.text();
   // Champs modifiables : « {{champ:cle}} » dans la page, décrits dans champs.json à côté d'elle. La valeur du site, sinon celle par défaut.
-  // Ils sont posés en dernier, après les repères du gabarit : une valeur qui contiendrait « {{FIN}} » reste du texte.
-  const liste = html.includes("{{champ:") ? (await champsMesure(env, url.origin, d)) || [] : [], valeurs = d.mesure && typeof d.mesure === "object" ? d.mesure : {};
-  const champsPoses = (h) => h.replace(/\{\{champ:([a-z0-9-]{1,40})\}\}/g, (_, k) => { const f = liste.find((x) => x.cle === k); return f ? esc(Object.hasOwn(valeurs, k) ? valeurs[k] : f.defaut).replace(/\n/g, "<br>") : ""; });
+  // Listes : « {{lignes:cle}}gabarit{{/lignes}} » répète le gabarit pour chaque ligne « a | b | c » du champ ({1}, {2}… = colonnes, {n} = rang,
+  // {?3}…{/3} = seulement si la colonne 3 est remplie). Un menu ou une liste de prix se modifie donc comme un texte, depuis le bureau.
+  // Tout est posé en une seule passe, après les repères du gabarit : une valeur qui contiendrait « {{FIN}} » ou « {{champ:x}} » reste du texte.
+  const liste = /\{\{(champ|lignes):/.test(html) ? (await champsMesure(env, url.origin, d)) || [] : [], valeurs = d.mesure && typeof d.mesure === "object" ? d.mesure : {};
+  const valeur = (k) => { const f = liste.find((x) => x.cle === k); return f ? String(Object.hasOwn(valeurs, k) ? valeurs[k] : f.defaut) : ""; };
+  const champsPoses = (h) => h.replace(/\{\{lignes:([a-z0-9-]{1,40})\}\}([\s\S]*?)\{\{\/lignes\}\}|\{\{champ:([a-z0-9-]{1,40})\}\}/g, (_, kl, gab, kc) => {
+    if (kc) return esc(valeur(kc)).replace(/\n/g, "<br>");
+    return valeur(kl).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 80).map((l, i) => {
+      const c = l.split("|").map((x) => x.trim());
+      return gab.replace(/\{\?([1-9])\}([\s\S]*?)\{\/\1\}/g, (_, n, dedans) => (c[n - 1] ? dedans : "")).replace(/\{([1-9n])\}/g, (_, n) => (n === "n" ? String(i + 1) : esc(c[n - 1] || "")));
+    }).join("");
+  });
   const apercu = mode === "apercu", slug = encodeURIComponent(row.slug || ""), nom = esc(row.nom);
   const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
+  if (mode === "demo" || mode === "cadre") {
+    // Vitrine publique d'un commerce inventé (/exemples/<slug>). « cadre » : affichée dans la démonstration de l'accueil, sans bandeau.
+    const cadre = mode === "cadre";
+    return champsPoses(html.replace("{{BANDEAU}}", cadre ? "" : BANDEAU_DEMO(nom, encodeURIComponent(row.nom))).replace("{{FIN}}", cadre ? "" : FIN_DEMO(nom, encodeURIComponent(row.nom))).replace("{{SCRIPT}}", cadre ? ECOUTE_DEMO : "")
+      .replace("{{ROBOTS}}", '<meta name="robots" content="noindex, follow">'));
+  }
   const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";
   const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre cette semaine.</h2>
 <p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
