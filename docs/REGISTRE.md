@@ -309,6 +309,37 @@ raison voulue : la galerie montre de vraies captures des trois sites, et le salo
 - La démonstration du portail (`/demo`) garde le moteur ordinaire ; ses commerces ont été renommés (Café du Quai, Mécanique du Phare,
   Coiffure Embruns) pour ne pas porter le même nom que les nouveaux sites d'exemple.
 
+## Phase 3 (Atlas Client et corrections commerciales) : plan de travail
+
+Directive du 22 décembre 2026 : retirer les commerces fictifs du site public, refaire sa direction artistique, remplacer les forfaits,
+puis M18 à M22 (portail reconstruit, modifications autonomes, centre de demandes, compteurs et garantie, intégration des clients),
+réorganiser la console et traiter les correctifs du rapport M01 à M17. Préproduction seulement, 0,00 $, aucune production.
+
+Répartition : le site public se fait sur la branche `phase3-site` (worktree `/home/claude/atlas-site`), le reste sur `phase3`.
+Les deux partent du socle `1aec564` et se rejoignent avant la mise en préproduction (branche `preprod`).
+
+Choix de conception (à tenir d'un bout à l'autre) :
+
+- **Forfaits** : une seule source, `worker/forfaits.json`, lue par `outils/site.py` et par `worker/forfaits.js`. Le forfait d'un site
+  est dans ses données (`forfait`, et `quota` s'il a été convenu autrement). Les minutes visées n'apparaissent jamais en public.
+- **Dossiers** : la table `changements` reste (rien n'est supprimé) et devient le dossier d'une demande. `statut` garde ses trois valeurs
+  (`recue`, `faite`, `refusee`) ; `etat` précise un dossier ouvert (`recue`, `traitement`, `attente`). Conversation dans `dossier_messages`
+  (accusé de lecture = colonne `lu`, posée quand l'autre côté ouvre le dossier), pièces jointes dans `dossier_pieces` (octets dans le
+  stockage des photos sous `prive/…`, jamais servis par `/img`), historique dans `dossiers_journal`.
+- **Garantie de 48 heures** : `complet` = moment où tout le nécessaire est reçu, `echeance` = `complet` + 48 h, toujours côté serveur.
+  Mise en attente : seulement avec une question écrite au commerçant, jamais après l'échéance. La première attente, si elle est posée
+  dans les 24 premières heures, fait repartir 48 h à la réponse (conditions approuvées) ; toute autre attente ne fait que suspendre
+  le compte à rebours (`reste`). Une demande ne peut donc pas être mise en attente pour éviter un remboursement.
+- **Quotas** : une demande `simple` réglée par le studio compte dans le mois de sa réception (`mois`). Ne comptent pas : ce que le
+  commerçant change lui-même, les corrections d'une erreur du studio (`correction`), le travail hors forfait (`hors`, prix proposé
+  puis accepté par le commerçant avant de commencer, aucune facturation automatique).
+- **Remboursements** : table `remboursements`, une ligne par commerce et par mois au plus ; états à vérifier, confirmé, effectué,
+  crédité, refusé. Aucune transaction réelle.
+- **Portail** : mêmes fondations d'accès (code à 8 chiffres, clés d'accès, mot de passe, `siteDe`). Une modification du commerçant
+  passe par un aperçu (table `attentes_client`) puis une confirmation. Les sites sur mesure se modifient par les champs de leur
+  `champs.json` (propriétés ajoutées : `section`, `colonnes`, `type: "image"`).
+- **Console** : Accueil, Prospects, Clients, Demandes, Équipe, Journal ; sélecteur d'applications ; Voix retiré.
+
 ## Phase 1 : le portail des commerçants
 
 **En production depuis le 21 décembre 2026** (demande de fusion 87), à la demande du propriétaire. Schéma `0002_portail.sql`
