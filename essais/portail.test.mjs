@@ -221,8 +221,8 @@ await essai("prix : le changement paraît sur le site, entre dans l'historique, 
   assert.equal(r.status, 303); assert.equal(r.headers.location, `/client/s/${A.id}/confirmer`);
   assert.ok((await appel(`/apercu/${A.slug}`)).texte.includes("14,99 $"), "rien n'est en ligne avant la confirmation");
   const conf = (await appel(`/client/s/${A.id}/confirmer`, { cookie: A.cookie })).texte;
-  assert.ok(conf.includes("14,99 $ → 16,99 $") && /<iframe src="\/client\/s\/\d+\/site\?j=[^"]+&amp;attente=1"/.test(conf), "la confirmation montre le changement et l'aperçu");
-  const vue = conf.match(/<iframe src="([^"]+)"/)[1].replace(/&amp;/g, "&");
+  assert.ok(conf.includes("14,99 $ → 16,99 $") && /<iframe src="\/client\/s\/\d+\/site\?j=[^"#]+&amp;attente=1#services"/.test(conf), "la confirmation montre le changement et l'aperçu");
+  const vue = conf.match(/<iframe src="([^"#]+)/)[1].replace(/&amp;/g, "&");
   assert.ok((await appel(vue)).texte.includes("16,99 $"), "l'aperçu montre le site avec le changement, sans session (jeton)");
   assert.equal((await appel(vue.replace(/\/s\/\d+\//, `/s/${B.id}/`))).status, 401, "le jeton d'un site n'ouvre pas la vue d'un autre");
   r = await appel(`/client/s/${A.id}/confirmer`, { method: "POST", cookie: A.cookie, form: { action: "confirmer" } });
@@ -576,8 +576,8 @@ await essai("adresse du site : gérer, s'activer et revenir par la clé, tout so
   const r = await sur(HA, "/admin/horaire", { method: "POST", cookie: S.cookie, form: { m: h.texte.match(/name="m" value="(\d+)"/)[1], o_lun: "10:00", f_lun: "20:00" } });
   assert.equal(r.status, 303); assert.equal(r.headers.location, "/admin/confirmer");
   const conf = (await sur(HA, "/admin/confirmer", { cookie: S.cookie })).texte;
-  assert.ok(/<iframe src="\/admin\/site\?j=[^"]+attente=1"/.test(conf) && conf.includes('action="/admin/confirmer"') && !conf.includes("/client/s/"), "la confirmation et sa vue du site vivent aussi sous /admin");
-  assert.ok((await sur(HA, conf.match(/<iframe src="([^"]+)"/)[1].replace(/&amp;/g, "&"))).texte.includes("10 h"), "la vue montre l'horaire préparé");
+  assert.ok(/<iframe src="\/admin\/site\?j=[^"#]+attente=1#horaire"/.test(conf) && conf.includes('action="/admin/confirmer"') && !conf.includes("/client/s/"), "la confirmation et sa vue du site vivent aussi sous /admin");
+  assert.ok((await sur(HA, conf.match(/<iframe src="([^"#]+)/)[1].replace(/&amp;/g, "&"))).texte.includes("10 h"), "la vue montre l'horaire préparé");
   assert.ok(!(await sur(HA, "/")).texte.includes("10 h"), "rien n'est en ligne avant la confirmation");
   assert.equal((await sur(HA, "/admin/confirmer", { method: "POST", cookie: S.cookie, form: { action: "confirmer" } })).headers.location, "/admin?ok=publie");
   assert.ok((await sur(HA, "/")).texte.includes("10 h"), "le site public a suivi");

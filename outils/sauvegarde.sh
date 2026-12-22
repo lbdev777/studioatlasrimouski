@@ -5,7 +5,7 @@
 #
 #   outils/sauvegarde.sh              production (base atlas-admin, photos atlas-images)
 #   outils/sauvegarde.sh preprod      préproduction
-#   LOCAL=/chemin/etat outils/sauvegarde.sh preprod    base locale des essais (pour vérifier le script)
+#   LOCAL=1 outils/sauvegarde.sh preprod       base locale de wrangler (.wrangler/state), pour vérifier le script
 #
 # À lancer par le propriétaire, connecté à Cloudflare (npx wrangler login), à un moment calme : la base ne répond
 # pas pendant les quelques secondes de son export. Le dossier produit contient des données de clients : il se garde
@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 W=${WRANGLER:-npx wrangler}; ENV=${1:-}; export WRANGLER_SEND_METRICS=false
 if [ "$ENV" = "preprod" ]; then BASE=atlas-preprod; CIBLE="--env preprod"; else BASE=atlas-admin; CIBLE=""; ENV=production; fi
-if [ -n "${LOCAL:-}" ]; then OU="--local --persist-to $LOCAL"; else OU="--remote"; fi
+if [ -n "${LOCAL:-}" ]; then OU="--local"; else OU="--remote"; fi
 D="sauvegardes/$ENV-$(date +%Y-%m-%d-%H%M)"; mkdir -p "$D/photos"
 
 echo "Base $BASE → $D/base.sql"

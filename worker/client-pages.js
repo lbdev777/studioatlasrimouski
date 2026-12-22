@@ -35,9 +35,11 @@ export async function pastilles(env, row, droits) {
     return { aide, studio: aide ? r.studio : 0, clients: droits.includes("demandes") ? r.clients : 0 };
   } catch { return { aide, studio: 0, clients: 0 }; }
 }
-async function cadre(c, attente = false) {
-  const j = await c.ui.jetonVue(c.env, c.row.id, c.compte.id);
-  return `<div class="vitrine"><iframe src="/client/s/${c.row.id}/site?j=${j}${attente ? "&amp;attente=1" : ""}" title="${attente ? "Votre site, avec ce changement" : "Votre site, tel que vos clients le voient"}" sandbox="allow-scripts" tabindex="-1"></iframe></div>`;
+// ancre : la section du site à montrer d'abord (l'horaire, pour un changement d'horaire), sur les sites ordinaires.
+const ANCRES = { horaire: "horaire", prix: "services", coordonnees: "joindre" };
+async function cadre(c, attente = false, section = "") {
+  const j = await c.ui.jetonVue(c.env, c.row.id, c.compte.id), ancre = !c.d.surMesure && ANCRES[section] ? "#" + ANCRES[section] : "";
+  return `<div class="vitrine"><iframe src="/client/s/${c.row.id}/site?j=${j}${attente ? "&amp;attente=1" : ""}${ancre}" title="${attente ? "Votre site, avec ce changement" : "Votre site, tel que vos clients le voient"}" sandbox="allow-scripts" tabindex="-1"></iframe></div>`;
 }
 
 // ---------- ce que le commerçant peut changer lui-même ----------
@@ -115,7 +117,7 @@ export async function confirmer(c) {
   return ui.html(ui.page("Vérifier avant de confirmer", `<a class="retour" href="${b}/${a.section}?reprendre=1">Corriger</a><h1>Vérifiez, puis confirmez</h1>
 <p class="sous">Voici votre site avec ce changement. Rien n'est encore ${enLigne ? "en ligne" : "enregistré"}.</p>
 <div class="change"><b>${titre}</b><p>${ui.esc(ui.maj(a.resume))}</p></div>
-${await cadre(c, true)}
+${await cadre(c, true, a.section)}
 <form method="post" action="${b}/confirmer"><div class="barre"><button class="btn" type="submit" name="action" value="confirmer">${enLigne ? "Mettre en ligne" : "Enregistrer"}</button><button class="lien" type="submit" name="action" value="annuler">Annuler</button></div></form>`, { compte }));
 }
 
