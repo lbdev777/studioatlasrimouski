@@ -283,7 +283,7 @@ footer p+p{margin-top:4px}
       if (!l[1]) return; var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd);
     });
     fiche.appendChild(dl);
-    var p = document.createElement('p'); p.textContent = 'Rien n\'a été envoyé : le Garage Boréal est un commerce inventé. Sur un vrai site, le garage reçoit cette demande par courriel et dans son tableau, puis il vous rappelle pour fixer l\'heure.'; fiche.appendChild(p);
+    var p = document.createElement('p'); p.textContent = 'Rien n\'a été envoyé : le Garage Boréal est un commerce inventé. Sur un vrai site, le garage reçoit cette demande dans son portail, puis il vous rappelle pour fixer l\'heure.'; fiche.appendChild(p);
     var r = document.createElement('button'); r.type = 'button'; r.textContent = 'Faire une autre demande'; r.addEventListener('click', function () { fiche.hidden = true; f.hidden = false; sel.focus(); }); fiche.appendChild(r);
     f.hidden = true; fiche.hidden = false; fiche.focus();
   });

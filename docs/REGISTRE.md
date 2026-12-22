@@ -292,7 +292,10 @@ raison voulue : la galerie montre de vraies captures des trois sites, et le salo
 - `essais/lancer.sh` (non-régression de la phase 1, puis la phase 2) : sécurité, 55 essais du portail, 10 du bureau, 23 de l'équipe,
   **7 du site public** (`essais/vitrine.test.mjs`).
 - `essais/vitrine-ecran.py` : **67 vérifications dans Chrome**, dont le parcours complet d'un prospect (14 étapes) et celui d'un partenaire.
-- `essais/bureau-ecran.py` (54) et le scénario d'équipe de la phase 1 : repassés après la phase 2 (voir le compte rendu de la phase).
+- `essais/bureau-ecran.py` (54 sur 54) et le scénario d'équipe de la phase 1 (`essais/equipe-ecran.py`, 57 sur 57) : repassés après la phase 2.
+- Préproduction déployée, ouverte dans le Chrome du propriétaire (Windows) : pages, photos, démonstration par texto, demande d'essai
+  (gardée, sans courriel), puis brouillon, publication et restauration d'un site d'exemple depuis le bureau.
+- Film du parcours : `essais/vitrine-film.py` (20 scènes, 3 min 26 s).
 - Ce qui n'a pas été fait : aucun essai sur un vrai téléphone, ni dans Safari ou Firefox. Chrome simule un cellulaire ; ce n'est pas un iPhone.
 - Aucune revue indépendante n'a été faite pour la phase 2 : ce sont les vérifications de celui qui a écrit le code.
 
@@ -479,6 +482,9 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
    - **Vraies photos** : un photographe local pour les sites d'exemple, ou garder les images actuelles.
    - **Partenariats** : aucune commission ni programme n'est promis sur la page. À définir si vous en voulez un.
    - **Soutien** : la page Engagements dit « par texto et par courriel, pas de ligne téléphonique ». À confirmer.
+   - **« Un courriel à chaque demande »** : la page Forfaits (texte déjà approuvé) le promet au commerçant, mais cette fonction
+     n'est pas construite (phase « Avertir », en attente du choix du service d'envoi). Construire la fonction, ou corriger la phrase.
+     Les nouveaux textes de la phase 2 disent seulement que la demande arrive dans le portail.
 
 ## Dépenses
 

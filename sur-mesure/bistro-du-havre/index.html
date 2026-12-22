@@ -306,7 +306,7 @@ footer p+p{margin-top:6px}
       if (!l[1]) return; var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = l[0]; dd.textContent = l[1]; dl.appendChild(dt); dl.appendChild(dd);
     });
     billet.appendChild(dl);
-    var p = document.createElement('p'); p.textContent = 'Rien n\'a été envoyé : le Bistro du Havre est un commerce inventé. Sur un vrai site, le restaurant reçoit cette demande par courriel et dans son tableau, puis il vous rappelle pour confirmer.'; billet.appendChild(p);
+    var p = document.createElement('p'); p.textContent = 'Rien n\'a été envoyé : le Bistro du Havre est un commerce inventé. Sur un vrai site, le restaurant reçoit cette demande dans son portail, puis il vous rappelle pour confirmer.'; billet.appendChild(p);
     var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Faire une autre demande'; b.addEventListener('click', function () { billet.hidden = true; f.hidden = false; date.focus(); }); billet.appendChild(b);
     f.hidden = true; billet.hidden = false; billet.focus();
   });
