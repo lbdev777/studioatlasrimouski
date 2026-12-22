@@ -125,6 +125,13 @@ async def main():
         vrai(not reste, f"aucune erreur dans la console du navigateur {reste[:3]}")
         # --- la visite d'un employé ne compte pas comme une ouverture par le prospect ---
         liste = await (await c.request.get(BASE + "/admin/sites")).text(); vrai("Aperçus ouverts cette semaine" not in liste, "regarder un aperçu depuis le bureau ne compte aucune ouverture par le commerce")
+        # --- un navigateur qui n'envoie pas le témoin de session aux cadres isolés ---
+        sans = await c.new_page(); vus = []
+        async def oter(route):
+            h = {k: v for k, v in route.request.headers.items() if k.lower() != "cookie"}; vus.append("cookie" in route.request.headers); await route.continue_(headers=h)
+        await sans.route("**/employee/apercu/**", oter); await sans.goto(BASE + "/employee")
+        await sans.wait_for_function("() => document.querySelectorAll('.fenetre.pret').length >= 6", timeout=20000)
+        vrai(len(vus) >= 6 and await sans.locator(".fenetre.panne").count() == 0, "sans témoin envoyé aux cadres, les aperçus s'affichent quand même (jeton d'aperçu)"); await sans.close()
         # --- au cellulaire ---
         m = await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True); await m.add_cookies(await c.cookies()); mp = await m.new_page()
         merr = []; mp.on("pageerror", lambda e: merr.append(str(e)))

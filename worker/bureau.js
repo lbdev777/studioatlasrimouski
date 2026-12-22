@@ -1,7 +1,7 @@
 // Bureau des employés (/employee) : tous les sites du studio en fenêtres, chacune avec le vrai site dedans.
 // Mission M01 : la vue d'ensemble seulement. La session est celle de la console (un témoin limité à /employee) ;
 // les comptes d'employés, leurs sites assignés et leurs permissions arrivent avec M02. Rien ici n'écrit dans la base.
-import { COOKIE_BUREAU, isLogged } from "./admin.js";
+import { COOKIE_BUREAU, isLogged, jetonApercu, jetonApercuBon } from "./admin.js";
 import { renderSite, pageSurMesure, avisPublies, PUBLIC_HEADERS } from "./sites.js";
 import { THEMES, palettePerso } from "./design.js";
 
@@ -132,20 +132,22 @@ export async function handleBureau(request, env, url) {
   const voulu = p === "/employee" || p === "/employee/etat" || /^\/employee\/apercu\/\d{1,9}$/.test(p);
   if (!voulu || !env.DB) return new Response("Introuvable", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", ...PRIVE } });
   if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD", ...PRIVE } });
-  if (!(await isLogged(request, env, COOKIE_BUREAU))) {
+  const estApercu = p.startsWith("/employee/apercu/");
+  if (!(await isLogged(request, env, COOKIE_BUREAU)) && !(estApercu && (await jetonApercuBon(env, url.searchParams.get("j"))))) {
     // La page mène à la connexion de la console ; les données et les aperçus refusent sans rien montrer.
     return p === "/employee" ? new Response(null, { status: 303, headers: { location: "/admin/bureau", ...PRIVE } })
       : new Response("Session requise.", { status: 401, headers: { "content-type": "text/plain; charset=utf-8", ...PRIVE } });
   }
-  if (p.startsWith("/employee/apercu/")) return apercu(env, url, +p.slice(17));
+  if (estApercu) return apercu(env, url, +p.slice(17));
+  const jeton = await jetonApercu(env);
   // M01 : la seule session est celle du propriétaire du studio, qui voit tout et peut tout modifier.
-  const donnees = { sites: await listerSites(env), types: Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, t.nom])), droits: { modifier: true }, essai: !!env.HOTE_PREPROD, t: Date.now() };
+  const donnees = { sites: await listerSites(env), types: Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, t.nom])), droits: { modifier: true }, essai: !!env.HOTE_PREPROD };
   if (p === "/employee/etat") {
     // Interrogé toutes les quelques secondes : sans changement, la réponse est vide (304).
     const empreinte = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(JSON.stringify([donnees.sites, donnees.droits]))))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const etag = `"${empreinte}"`;
-    if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { etag, ...PRIVE } });
-    return json(donnees, 200, { etag });
+    const etag = `"${empreinte}"`, h = { etag, "x-atlas-jeton": jeton };   // le jeton est renouvelé à chaque passage
+    if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { ...h, ...PRIVE } });
+    return json(donnees, 200, h);
   }
-  return new Response(page(donnees), { headers: { "content-type": "text/html; charset=utf-8", ...PRIVE, "content-security-policy": CSP, "x-frame-options": "DENY", "referrer-policy": "same-origin" } });
+  return new Response(page({ ...donnees, jeton }), { headers: { "content-type": "text/html; charset=utf-8", ...PRIVE, "content-security-policy": CSP, "x-frame-options": "DENY", "referrer-policy": "same-origin" } });
 }

@@ -3,7 +3,7 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 21 décembre 2026, fin de la phase 1.
+Dernière mise à jour : 21 décembre 2026, mission M01 (bureau des employés) en préproduction.
 
 ## Les mots employés
 
@@ -16,6 +16,41 @@ Dernière mise à jour : 21 décembre 2026, fin de la phase 1.
 | Bloqué | Attend une décision, une dépense ou un tiers |
 
 Rien dans la plateforme n'est simulé : la seule page de démonstration le dit elle-même à l'écran.
+
+## Mission M01 : le bureau des employés (`/employee`)
+
+Deuxième directive du propriétaire (« Phase 01 : Atlas Employee, Console et Monitor »), huit missions M01 à M08,
+une à la fois. **M01 est en préproduction seulement, en attente de sa validation. Rien n'est en production.**
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Vraie route `/employee`, accès protégé | Fait | essais du bureau 1 et 2 ; sans session : renvoi à la connexion, données et aperçus refusés (401) |
+| Sites en fenêtres avec un aperçu réel et dynamique | Fait | chaque fenêtre charge le vrai site (`/employee/apercu/<id>`) ; écran : vérification « vrai site, cadre isolé » |
+| Nom, domaine, état, dernière actualisation, accès consulter et modifier | Fait | écran |
+| Logo ou favicon | Partiel | aucun site n'a de logo public ni de favicon propre aujourd'hui : pastille à l'initiale, aux couleurs du site |
+| Interventions en attente | Fait | demandes de changement du portail (table `changements`), avec le temps qui reste sur 48 heures |
+| Alertes techniques | Partiel | une seule alerte réelle : l'aperçu qui ne s'affiche pas. La surveillance des liens est la mission M03 |
+| Clic pour agrandir, retour facile | Fait | écran : Entrée, Échap, bouton Bureau, bouton Précédent du navigateur, adresse `#site-…` |
+| Recherche instantanée | Fait | écran : sans accents ni majuscules ; 21 ms par frappe avec 500 sites |
+| Filtres par état et par type de commerce | Fait | écran |
+| Filtre par employé | **Pas fait** | il n'existe encore ni employé ni site assigné : c'est la mission M02. Aucun bouton factice n'a été mis |
+| Taille réglable, grille adaptative | Fait | écran ; la taille est gardée par appareil |
+| Clients actifs, prospects, suspendus bien séparés | Fait | trois groupes, trois marques ; aucun client actif : le groupe le dit |
+| Clavier et souris | Fait | écran : `/`, flèches, Entrée, Échap, R ; un seul point de tabulation dans la grille |
+| Un site modifié actualise son aperçu | Fait | essai du bureau « suivi » ; écran : l'aperçu se recharge sans recharger la page |
+| 5, 20, 100, 500 sites | Fait | 500 sites générés sur le poste : 12 cadres au repos, jamais plus de 44 pendant un défilement complet |
+| Ordinateur et cellulaire | Fait pour Chrome | écran à 1440 et à 390 points. **Pas encore essayé sur un vrai iPhone ni dans Safari** |
+| Aucune dépense | Fait | 0,00 $ |
+
+Essais : `essais/bureau.test.mjs` (10 essais, contre le moteur local) et `essais/bureau-ecran.py` (51 vérifications dans
+un vrai Chrome). Les 55 essais du portail passent toujours.
+
+Données d'essai : 18 commerces **inventés** dans la base de préproduction (`essais/commerces-essai.mjs`), marqués « Essai »
+sur chaque fenêtre, avec un bandeau en haut du bureau. Aucun prospect réel n'a été touché ni présenté comme client.
+
+Ce qui reste hors de M01, volontairement : comptes d'employés, double vérification et permissions (M02) ; surveillance
+(M03) ; interventions (M04) ; éditeur visuel (M05) ; sur mesure (M06) ; historique (M07) ; quarts (M08).
+En production plus tard, `/employee` aura besoin de sa propre application Cloudflare Access, comme `/admin`.
 
 ## Phase 1 : le portail des commerçants
 
@@ -175,7 +210,7 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 ## Dépenses
 
-Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moyen de paiement saisi.
+Phase 1 : **0 $**. Mission M01 : **0,00 $**. Aucun service payant activé, aucun essai gratuit, aucun moyen de paiement saisi.
 
 ## Phases suivantes, dans l'ordre proposé
 

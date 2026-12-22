@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
-  let { sites, droits, types, essai } = JSON.parse($("#donnees").textContent);
+  let { sites, droits, types, essai, jeton } = JSON.parse($("#donnees").textContent);
   const main = $("#fenetres"), q = $("#q"), selType = $("#type"), curseur = $("#taille"), outils = $("#outils"), retour = $("#retour"), avis = $("#avis");
   const boutonsEtat = [...document.querySelectorAll(".etats button")];
   const filtre = { etat: "", type: "", texte: "" };
@@ -84,7 +84,7 @@ ${a ? `<a class="attente${a.retard ? " retard" : ""}" href="/admin/portail" targ
       if (!v.cadre && (v.proche || v === ouverte) && vues.get(v.site.id) === v) creer(v);
     }
   }
-  const adresseCadre = (v) => `/employee/apercu/${v.site.id}?m=${v.site.modifie}`;
+  const adresseCadre = (v) => `/employee/apercu/${v.site.id}?m=${v.site.modifie}&j=${jeton}`;
   function creer(v) {
     const f = document.createElement("iframe");
     // Sans « allow-same-origin » : la page affichée n'a accès ni à la session, ni au bureau.
@@ -411,6 +411,7 @@ ${a ? `<a class="attente${a.retard ? " retard" : ""}" href="/admin/portail" targ
     try {
       const r = await fetch("/employee/etat", { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store", credentials: "same-origin" });
       if (r.status === 401) return void location.assign("/admin/bureau");
+      jeton = r.headers.get("x-atlas-jeton") || jeton;
       if (r.status !== 200) return;
       etag = r.headers.get("etag") || "";
       const d = await r.json();

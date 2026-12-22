@@ -37,6 +37,15 @@ function getCookie(request, name) {
   const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return m ? m[1] : "";
 }
+// Jeton d'aperçu du bureau : signé comme la session mais avec sa propre clé, il n'ouvre que les aperçus des sites et
+// expire seul. Il voyage dans l'adresse des cadres, pour les navigateurs qui n'envoient pas les témoins à un cadre isolé.
+const DUREE_JETON = 12 * 36e5;
+export async function jetonApercu(env) { const e = String(Date.now() + DUREE_JETON); return `${e}.${await hmac(env.ADMIN_PASSWORD + ":apercu", e)}`; }
+export async function jetonApercuBon(env, j) {
+  const [e, sig] = String(j || "").split(".");
+  if (!env.ADMIN_PASSWORD || !e || !sig || !/^\d{13}$/.test(e) || Number(e) < Date.now() || Number(e) > Date.now() + DUREE_JETON) return false;
+  return safeEqual(sig, await hmac(env.ADMIN_PASSWORD + ":apercu", e));
+}
 // Le bureau (/employee) est hors du chemin /admin : il reçoit la même session dans un second témoin, limité à son chemin.
 // Quand les employés auront leurs propres comptes, c'est ce témoin-là qui portera leur session.
 export const COOKIE_BUREAU = "atlas_bureau";

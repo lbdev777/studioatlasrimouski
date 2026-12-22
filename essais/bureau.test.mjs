@@ -105,6 +105,18 @@ await essai("aperçus : le vrai site pour chaque état, isolable, sans compteur 
   for (const p of ["/employee/apercu/abc", "/employee/apercu/1/x", "/employee/autre", "/employee/etat/x"]) assert.equal((await appel(p, { cookie: bureau })).status, 404, p);
   assert.ok(!(await fiche(A)).includes("Ouvert 1 fois"), "la fiche du prospect ne montre aucune ouverture");
 });
+await essai("jeton d'aperçu : il ouvre les aperçus sans témoin, et rien d'autre", async () => {
+  const d = JSON.parse((await appel("/employee", { cookie: bureau })).texte.match(/<script type="application\/json" id="donnees">(.*?)<\/script>/s)[1]);
+  assert.match(d.jeton, /^\d{13}\.[0-9a-f]+$/);
+  assert.equal((await appel(`/employee/apercu/${A}?j=${d.jeton}`)).status, 200, "un cadre isolé qui n'envoie pas le témoin affiche quand même le site");
+  const [e, sig] = d.jeton.split(".");
+  for (const faux of [`${+e + 1}.${sig}`, `${e}.${sig.slice(0, -1)}${sig.endsWith("0") ? "1" : "0"}`, `${Date.now() - 1000}.${sig}`, e, "", "1.2"]) assert.equal((await appel(`/employee/apercu/${A}?j=${faux}`)).status, 401, "jeton modifié, expiré ou vide : refusé");
+  assert.equal((await appel(`/employee/etat?j=${d.jeton}`)).status, 401, "le jeton ne donne pas la liste des sites");
+  assert.equal((await appel(`/employee?j=${d.jeton}`)).status, 303, "… ni le bureau");
+  assert.equal((await appel("/employee/etat", { cookie: `atlas_bureau=${d.jeton}` })).status, 401, "… et il ne vaut pas une session");
+  assert.ok(!(await appel("/admin/sites", { cookie: `atlas_admin=${d.jeton}` })).texte.includes("Essai Bureau"), "… ni dans la console");
+  const r = await etat(); assert.match(r.headers["x-atlas-jeton"], /^\d{13}\./); assert.ok(!("jeton" in r.json()), "le jeton renouvelé voyage dans un en-tête, pas dans la liste");
+});
 await essai("lecture seule : aucune écriture par le bureau, rien sur le domaine d'un client", async () => {
   for (const p of ["/employee", "/employee/etat", `/employee/apercu/${A}`]) assert.equal((await appel(p, { method: "POST", cookie: bureau, form: { x: "1" } })).status, 405, p);
   const r = await appel("/employee", { cookie: bureau, hote: "essai-bureau-client.example" });

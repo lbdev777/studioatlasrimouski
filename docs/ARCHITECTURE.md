@@ -41,7 +41,8 @@ navigateur ──> Cloudflare (TLS 1.2+, pare-feu, Access devant /admin)
 5. Portail d'un commerce : à l'adresse de son site, `sondomaine.ca/admin`, ou `/apercu/<slug>/admin` tant qu'il n'a pas de domaine
    (`portailDuSite` dans `worker/portail.js`). Ce sont les pages de `/client`, limitées à ce site ; `/client` reste l'entrée
    commune, utile à une personne qui a plusieurs commerces.
-5. Le reste : fichiers statiques, avec les en-têtes de sécurité.
+6. `/employee` : bureau des employés (sur nos hôtes seulement), `worker/bureau.js`.
+7. Le reste : fichiers statiques, avec les en-têtes de sécurité.
 
 Une clé d'accès est liée à l'hôte où elle a été créée : celle d'un domaine ne sert sur aucun autre, et un commerce qui
 reçoit son domaine après coup a besoin d'un nouveau code. Le témoin de session, lui, est propre à chaque hôte dans le
@@ -49,6 +50,40 @@ navigateur (`__Host-`), mais la base ne note pas l'hôte : une session présent�
 et n'y ouvre que ce que son compte a le droit de voir (rien, sur le site d'un autre commerce).
 
 `estAtlas()` reconnaît l'hôte du studio. En préproduction, l'hôte déclaré dans `HOTE_PREPROD` est reconnu aussi.
+
+## Atlas Employee : le bureau (`/employee`)
+
+Une page (`worker/bureau.js`, `employee.css`, `employee.js`) et deux adresses de données, en lecture seule :
+
+- `/employee/etat` : une ligne légère par site (nom, adresse, état, type, couleurs, date de modification, demandes en
+  attente). La grande colonne `data` n'est jamais lue en entier. Interrogée toutes les 15 secondes ; sans changement, la
+  réponse est vide (304).
+- `/employee/apercu/<id>` : le site tel que le public le voit (en ligne pour un client, lien privé avec son bandeau pour
+  un prospect), rendu par les mêmes fonctions que le vrai site (`renderSite`, `pageSurMesure`) avec `suivi: false` :
+  aucune ouverture n'est comptée et les formulaires n'envoient rien.
+
+**Pourquoi des cadres en direct plutôt que des captures d'écran.** Quatre solutions ont été comparées, à 0 $ :
+
+| Solution | Fidèle | À jour | Coût | Retenue |
+| --- | --- | --- | --- | --- |
+| Captures par Cloudflare Browser Rendering | oui | à régénérer à chaque changement | quota gratuit, puis facturé à l'usage | non : risque de dépassement payant |
+| Service de captures d'un tiers | oui | selon le service | payant, et une dépendance de plus | non |
+| Image fabriquée dans le navigateur à partir de la page | à peu près (polices, photos) | oui | 0 $ | non : pas fidèle |
+| **Le vrai site dans un cadre, chargé à la demande** | **oui, c'est le site** | **toujours** | **0 $** | **oui** |
+
+Le cadre garde la largeur d'un vrai écran (1280 points), puis il est réduit à la taille de la fenêtre. Seuls les cadres
+proches de l'écran existent (quatre chargements à la fois, les cadres éloignés sont retirés au-delà de 36). Pendant le
+chargement, la fenêtre montre une esquisse aux couleurs du site.
+
+**Isolement.** Chaque aperçu tourne dans un bac à sable (`sandbox="allow-scripts"`, sans `allow-same-origin`) : la page
+affichée n'a accès ni au témoin de session, ni au bureau, ni à la console, même si le contenu d'un site portait un jour
+du code malveillant. Elle ne peut que dire au bureau « je suis affichée », « on a cliqué ce lien », « Échap ». Un lien
+qui sort du site n'est pas suivi : le bureau dit où il mène.
+
+**Accès.** La session est celle de la console, dans un second témoin limité à `/employee` (`atlas_bureau`). Les cadres
+reçoivent en plus un jeton d'aperçu dans leur adresse (signé, 12 heures, renouvelé à chaque passage), parce que certains
+navigateurs n'envoient pas les témoins à un cadre isolé. Ce jeton n'ouvre que les aperçus : ni la liste, ni le bureau, ni
+la console. Avec M02, il devra être lié au compte de l'employé et à ses sites assignés.
 
 ## Atlas Client : qui peut entrer
 
