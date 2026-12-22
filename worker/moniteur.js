@@ -63,8 +63,8 @@ export async function controlerSurDemande(env, origine, row, qui) {
 // La ronde automatique (toutes les deux minutes) : les sites jamais contrôlés ou changés depuis leur contrôle (le plus récemment
 // modifié d'abord), puis ceux dont le contrôle a échoué (une tentative à l'heure), puis ceux contrôlés il y a plus d'un jour.
 // Un site par passage : sur le forfait gratuit, un passage n'a que 10 ms de processeur. Mesuré en préproduction le 22 décembre
-// 2026 : 2 ms pour un passage à vide, 7 à 9 ms pour un site, 8 à 9 ms pour deux, 16 à 17 ms pour six (33 ms après un
-// déploiement). Le premier rendu d'un passage coûte le plus cher : la marge reste mince. À ce rythme : 30 contrôles à l'heure.
+// 2026 : 2 ms pour un passage à vide, 3 à 9 ms pour un site (3,0 ; 7,0 ; 8,7), 8 à 9 ms pour deux, 16 à 17 ms pour six
+// (33 ms après un déploiement). Un passage à froid coûte le plus cher : la marge reste mince. À ce rythme : 30 contrôles à l'heure.
 // shortcut: le contrôle rend toute la page pour en lire les liens ; si Cloudflare coupe des passages, alléger le contrôle ou passer au forfait payant.
 const PAR_RONDE = 1;
 export async function ronde(env, origine) {

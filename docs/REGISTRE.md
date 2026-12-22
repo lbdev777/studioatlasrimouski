@@ -114,7 +114,7 @@ oblige à réactiver les employés.
 
 Limites connues : un seul contrôle (les liens `#section` de la page d'accueil). Les liens vers d'autres sites, les images
 manquantes et les formulaires ne sont pas contrôlés. Un site par passage, toutes les 2 minutes, pour tenir dans les 10 ms de
-processeur du forfait gratuit (7 à 9 ms mesurés, marge mince) : 30 contrôles à l'heure, donc 720 par jour. En production, la ronde demandera le cinquième et dernier déclencheur planifié
+processeur du forfait gratuit (3 à 9 ms mesurés, marge mince) : 30 contrôles à l'heure, donc 720 par jour. En production, la ronde demandera le cinquième et dernier déclencheur planifié
 gratuit du compte.
 
 ### M04 : correction jusqu'à la fermeture
@@ -188,7 +188,7 @@ du propriétaire.
 | Schéma `0005_equipe.sql` sur `atlas-preprod` | 15 instructions passées ; comptes avant et après identiques (18 sites, 3 demandes, 1 compte, 2 versions) : le schéma n'a fait qu'ajouter |
 | Données d'essai | « Ébénisterie de l'Estran » (page sur mesure) ajoutée ; « Bistro du Havre » reçoit un formulaire de rendez-vous et un bouton « Réserver » qui y mène. 19 commerces, tous inventés |
 | Déploiement | commit `3d9647b`, Worker de préproduction déployé à 06 h 01 UTC |
-| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; passages de 06 h 10 et 06 h 15 UTC réussis : 6 sites chacun, 0 problème, 0 échec. Mais 15,6 et 17,0 ms de processeur, au-dessus des 10 ms du forfait gratuit. Ramenée à deux sites : 8,2 et 9,1 ms. Réglage final, un site par passage toutes les 2 minutes : 7,0 et 8,7 ms, tous les passages réussis, les 17 sites non archivés vérifiés à 06 h 47 UTC. **La marge sous les 10 ms reste mince** : si Cloudflare coupait des passages, les fenêtres resteraient « à revérifier », et il faudrait alléger le contrôle ou passer au forfait payant |
+| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; passages de 06 h 10 et 06 h 15 UTC réussis : 6 sites chacun, 0 problème, 0 échec. Mais 15,6 et 17,0 ms de processeur, au-dessus des 10 ms du forfait gratuit. Ramenée à deux sites : 8,2 et 9,1 ms. Réglage final, un site par passage toutes les 2 minutes : 8,7, 7,0 puis 3,0 ms, tous les passages réussis, les 17 sites non archivés vérifiés à 06 h 47 UTC. **La marge sous les 10 ms reste mince** : si Cloudflare coupait des passages, les fenêtres resteraient « à revérifier », et il faudrait alléger le contrôle ou passer au forfait payant |
 | Production | inchangée : dernier déploiement à 01 h 13 UTC (portail), aucun déclencheur planifié, branche `main` au commit `b38aaf5` |
 
 Pas vérifié : l'écran de la préproduction dans un navigateur (le Chrome du propriétaire n'était pas joignable cette nuit-là),
