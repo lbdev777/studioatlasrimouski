@@ -123,7 +123,7 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 
 function page(d) {
   // « < » échappé : le texte d'un commerce ne peut pas refermer la balise de données.
-  const brut = JSON.stringify(d).replace(/</g, "\\u003c"), outil = (action, icone, nom) => `<button type="button" class="outil large" data-panneau="${action}" aria-pressed="false">${I(ICONES[icone])}<span>${nom}</span></button>`;
+  const brut = JSON.stringify(d).replace(/</g, "\\u003c"), outil = (action, icone, nom) => `<button type="button" class="outil large" data-panneau="${action}" aria-pressed="false" title="${nom}">${I(ICONES[icone])}<span>${nom}</span></button>`;
   return `<!DOCTYPE html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0B1B33">
 <title>Bureau · Studio Atlas</title><link rel="icon" href="/favicon.svg">

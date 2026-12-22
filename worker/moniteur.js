@@ -4,7 +4,7 @@
 import { renderSite, pageSurMesure, avisPublies } from "./sites.js";
 
 const texteNu = (h) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
-const SECTIONS = { haut: "Haut de la page", services: "Services, menu et prix", rdv: "Rendez-vous", soumission: "Soumission", horaire: "Horaire", joindre: "Nous joindre", contact: "Nous écrire", photos: "Photos", apropos: "À propos", offre: "Offre spéciale", avis: "Avis", faq: "Questions fréquentes", emploi: "Emploi", libre1: "Section libre 1", libre2: "Section libre 2", libre3: "Section libre 3" };
+const SECTIONS = { haut: "Haut de la page", services: "Services, menu et prix", rdv: "Rendez-vous", soumission: "Soumission", horaire: "Horaire", joindre: "Nous joindre", ecrire: "Nous écrire", photos: "Photos", apropos: "À propos", offre: "Offre spéciale", avis: "Avis", faq: "Questions fréquentes", emploi: "Emploi", libre1: "Section libre 1", libre2: "Section libre 2", libre3: "Section libre 3" };
 
 // Le site tel que le public le reçoit (en ligne pour un client, lien privé pour un prospect), à partir de n'importe quel état de ses données.
 export async function rendu(env, origine, row, suivi = false) {
@@ -87,7 +87,7 @@ export async function agir(env, origine, qui, genre, d, c) {
     if (quoi) await noter("note", quoi);
   } else if (c.action === "confier" && qui.proprio) {
     const e = await DB.prepare("SELECT id, nom FROM employes WHERE id = ? AND actif = 1").bind(+c.employe || 0).first();
-    await DB.prepare(`UPDATE ${table} SET responsable_id = ? WHERE id = ?`).bind(e ? e.id : null, d.id).run();
+    await DB.prepare(`UPDATE ${table} SET responsable_id = ?${genre === "alerte" ? `, statut = '${e ? "prise" : "ouverte"}'` : ""} WHERE id = ?`).bind(e ? e.id : null, d.id).run();
     await noter("confie", e ? `Dossier confié à ${e.nom}` : "Dossier remis à l’équipe, sans responsable");
   } else if (genre === "demande" && (c.action === "faite" || c.action === "refusee")) {
     await DB.prepare("UPDATE changements SET statut = ?, reponse = ?, regle = ? WHERE id = ? AND statut = 'recue'").bind(c.action, s(c.reponse, 600), now, d.id).run();

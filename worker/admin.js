@@ -106,6 +106,7 @@ button.light{background:#E9F2F7;color:#0B1B33}button.danger{background:#FDE8E8;c
 form.inline{display:inline}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+.coche{flex-direction:row;align-items:flex-start;gap:9px;margin:0 0 10px;font-weight:400;font-size:14px;break-inside:avoid}.coche input{flex:none;width:18px;height:18px;margin:1px 0 0;padding:0}
 input,select,textarea{font:inherit;font-weight:400;padding:9px 11px;border:1.5px solid #C2DCE8;border-radius:10px;background:#fff}
 .money{font-family:"Atlas Serif",Georgia;font-size:30px}
 .login{min-height:100vh;display:grid;place-items:center;background:#123A6B}

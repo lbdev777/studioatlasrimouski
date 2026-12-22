@@ -66,10 +66,16 @@ function appliquer(d, c, manifeste, photosPermises) {
   return "";
 }
 const lisible = (k, v) => k === "services" ? v.map((x) => [x.n, x.p].filter(Boolean).join(" : ")).join(" | ") : k === "horaire" ? JOURS.map(([j, n]) => v[j] ? `${n} ${v[j][0]} à ${v[j][1]}` : "").filter(Boolean).join(", ") || "Aucun horaire"
-  : k === "photos" ? v.join(", ") : k === "libres" ? Object.values(v).map((x) => [x.titre, x.bouton && `${x.bouton} → ${x.lien}`].filter(Boolean).join(" ; ")).join(" | ") : k === "mesure" ? Object.entries(v).map(([a, b]) => `${a} : ${b}`).join(" | ") : typeof v === "boolean" ? (v ? "Activé" : "Désactivé") : String(v);
+  : k === "photos" ? v.map((p) => String(p).replace(/\.\w+$/, "")).join(", ") : k === "libres" ? Object.values(v).map((x) => [x.titre, x.bouton && `${x.bouton} → ${x.lien}`].filter(Boolean).join(" ; ")).join(" | ") : k === "mesure" ? Object.entries(v).map(([a, b]) => `${a} : ${b}`).join(" | ") : typeof v === "boolean" ? (v ? "Activé" : "Désactivé") : String(v);
 // Différences entre deux états, champ par champ, en mots lisibles.
 export function differences(a, b) {
-  return Object.keys(NOMS).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => ({ champ: k, nom: NOMS[k], avant: lisible(k, a[k]).slice(0, 400), apres: lisible(k, b[k]).slice(0, 400) }));
+  const sans = (x, y) => x.filter((e) => !y.some((f) => JSON.stringify(f) === JSON.stringify(e)));
+  return Object.keys(NOMS).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => {
+    // Pour une liste (prix, photos), on montre les lignes retirées et ajoutées, pas toute la liste deux fois. Un simple changement d'ordre montre tout.
+    let av = a[k], ap = b[k];
+    if (k === "services" || k === "photos") { const x = sans(av, ap), y = sans(ap, av); if (x.length || y.length) { av = x; ap = y; } }
+    return { champ: k, nom: NOMS[k], avant: lisible(k, av).slice(0, 400), apres: lisible(k, ap).slice(0, 400) };
+  });
 }
 export const brouillonDe = (env, id) => env.DB.prepare("SELECT * FROM brouillons WHERE site_id = ?").bind(id).first();
 
