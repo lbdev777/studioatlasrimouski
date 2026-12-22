@@ -181,6 +181,19 @@ En production plus tard : `/employee` aura besoin de sa propre application Cloud
 devra être appliqué à la base de production et la ronde activée. Rien de cela n'est fait, et rien ne le sera sans l'accord
 du propriétaire.
 
+### Mise en préproduction du 22 décembre 2026
+
+| Geste | Résultat vérifié |
+| --- | --- |
+| Schéma `0005_equipe.sql` sur `atlas-preprod` | 15 instructions passées ; comptes avant et après identiques (18 sites, 3 demandes, 1 compte, 2 versions) : le schéma n'a fait qu'ajouter |
+| Données d'essai | « Ébénisterie de l'Estran » (page sur mesure) ajoutée ; « Bistro du Havre » reçoit un formulaire de rendez-vous et un bouton « Réserver » qui y mène. 19 commerces, tous inventés |
+| Déploiement | commit `3d9647b`, Worker de préproduction déployé à 06 h 01 UTC |
+| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; premier passage à 06 h 10 UTC : 6 sites contrôlés, 0 problème, 0 échec |
+| Production | inchangée : dernier déploiement à 01 h 13 UTC (portail), aucun déclencheur planifié, branche `main` au commit `b38aaf5` |
+
+Pas vérifié : l'écran de la préproduction dans un navigateur (le Chrome du propriétaire n'était pas joignable cette nuit-là),
+et aucun compte d'employé n'y a été créé.
+
 ### Revue de sécurité indépendante du 22 décembre 2026 : l'équipe, Atlas Monitor, l'édition
 
 Faite par un second agent qui n'avait pas vu le code s'écrire, en lecture seule, sur douze propriétés (console
@@ -323,9 +336,9 @@ retirée en production (demande de fusion 88).
 | | Identifiant | État |
 | --- | --- | --- |
 | Worker de production | `studioatlasrimouski` | en ligne |
-| Base de production | D1 `atlas-admin` | schéma `0001` ; `0002_portail.sql` **pas appliqué** |
-| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` |
-| Base de préproduction | D1 `atlas-preprod` | schémas `0001` et `0002`, données inventées |
+| Base de production | D1 `atlas-admin` | schéma `0001` ; `0002_portail.sql` **pas appliqué** ; `0005_equipe.sql` **pas appliqué** (ligne non revérifiée le 22 décembre : la base de production n'a pas été interrogée pendant les missions M01 à M08) |
+| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/5 * * * *` (ronde d'Atlas Monitor) depuis le 22 décembre 2026 |
+| Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0005_equipe.sql` (appliqué le 22 décembre 2026), 19 commerces inventés |
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
 | Verrou de préproduction | Cloudflare Access « Studio Atlas - Préproduction » | tout l'hôte, deux courriels du propriétaire |
 
@@ -366,6 +379,9 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 ## Ce qui attend une décision du propriétaire
 
+0. **Valider la phase 1 (M01 à M08) en préproduction**, après l'avoir essayée, y compris sur un iPhone dans Safari. Pour la
+   production, le moment venu : un secret tiré au hasard pour chiffrer les clés de double vérification, une protection
+   Cloudflare Access sur `/employee`, et le cinquième déclencheur planifié gratuit du compte pour la ronde.
 1. Valider le portail sur la préproduction, puis autoriser la mise en production.
 2. Poser le secret `ADMIN_PASSWORD` sur le Worker de préproduction (personne d'autre ne doit le connaître) : Cloudflare, Workers & Pages, `studioatlasrimouski-preprod`, Settings, Variables and Secrets, Add, type Secret, puis Deploy.
 3. Immatriculation au Registraire des entreprises.
@@ -408,6 +424,9 @@ planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, do
 ## Pour reprendre le travail
 
 - Code du portail : `worker/portail.js`, `worker/acces.js`, `worker/console-portail.js`, `worker/demo.js`.
+- Code du bureau de l'équipe : `worker/bureau.js` (adresses), `worker/equipe.js` (comptes, droits, double vérification),
+  `worker/moniteur.js` (Atlas Monitor, dossiers), `worker/edition.js` (brouillons, versions), `employee.js`, `employee.css`.
+- Phase 2 (Atlas Web, M09 à M17) : suspendue avant tout changement au dépôt, en attente de la validation de la phase 1.
 - Schéma : `donnees/`. Essais : `essais/`. Site public : `python3 outils/site.py`.
 - Architecture et menaces : [ARCHITECTURE.md](ARCHITECTURE.md). Marches à suivre : [EXPLOITATION.md](EXPLOITATION.md).
 - Rapport de phase et simulateur financier : deux documents privés du propriétaire dans Claude, « Projet Atlas : rapport de la phase 1 » et « Simulateur financier – Studio Atlas ».
