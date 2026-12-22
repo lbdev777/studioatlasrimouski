@@ -3,7 +3,8 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 22 décembre 2026, phase 1 complète (missions M01 à M08) en préproduction.
+Dernière mise à jour : 22 décembre 2026, phase 2 complète (missions M09 à M17) en préproduction ; phase 1 (M01 à M08) toujours en préproduction.
+Les missions M18 à M41 ne sont pas commencées : la phase 3 (M18 à M22) n'est pas autorisée.
 
 ## Les mots employés
 
@@ -232,6 +233,79 @@ deux moyens, huit faibles. Tous sont corrigés sauf deux, acceptés et écrits c
 déconnexion n'annule pas côté serveur ; ce témoin vaut aussi « propriétaire » sur `/employee`. C'était déjà ainsi avant
 cette phase. En production, `/employee` n'est pas derrière Cloudflare Access tant qu'on ne l'ajoute pas.
 
+## Phase 2 (Atlas Web) : où en sont les neuf missions
+
+**Les neuf missions sont en préproduction seulement. Rien n'est en production, aucune dépense, aucun message réel envoyé.**
+Le site public a été reconstruit en entier (générateur, feuille de style, scripts, pages, sites d'exemple), pas repeint.
+
+| Mission | État | Preuve principale |
+| --- | --- | --- |
+| M09 Page d'accueil | Préproduction | `essais/vitrine-ecran.py`, étapes 1 à 3 : le premier écran d'un cellulaire dit quoi, pour qui, combien, pourquoi et comment obtenir l'aperçu ; un texto change un vrai site d'exemple |
+| M10 Forfaits et comparateur | Préproduction | `essais/vitrine.test.mjs` (prix d'une seule liste, trois calculs recomptés) ; à l'écran, étapes 4 et 5 : 737 $, 1 172 $, 420 $, 853 $ payé à l'année |
+| M11 Salon Marée | Préproduction | à l'écran, étape 6 : d'un style à la confirmation d'une demande d'essai, rien d'envoyé |
+| M12 Bistro du Havre | Préproduction | à l'écran, étape 7 : chercher « moules », voir 22 $, l'horaire du jour, réservation d'essai pour quatre |
+| M13 Garage Boréal | Préproduction | à l'écran, étape 8 : du problème à la demande avec le véhicule ; planche « trois sites, logos masqués » |
+| M14 Galerie | Préproduction | `/exemples/` : inventé, vrai et à venir distingués ; essai des liens (plus de 300 liens internes, aucune adresse brisée) |
+| M15 Confiance et engagements | Préproduction | `/engagements` : entretien, garantie 48 heures et ses conditions, propriété, limites, départ ; rien de plus que les conditions approuvées |
+| M16 Partenariats et relation client | Préproduction | `/apres-la-mise-en-ligne`, `/partenaires` ; deux parcours distincts à l'écran ; la demande de partenariat arrive dans la console avec son sujet |
+| M17 Performance et finition mobile | Préproduction | 390, 768 et 1440 points : aucun défilement horizontal, contrastes, zones tactiles, clavier ; mesures avant et après ci-dessous |
+
+### Ce qui a été reconstruit
+
+- **Générateur** `outils/site.py` réécrit : 20 pages, un seul en-tête, un seul pied, **une seule liste de prix** (`FORFAITS`, `OPTIONS`)
+  qui nourrit l'accueil, le comparateur, le calculateur et les calculs écrits. Les prix sont ceux déjà approuvés, inchangés.
+  Les textes légaux et les pages par métier sont repris tels quels de `outils/textes/` (prose simple, plus aucune classe de l'ancien habillage).
+- **Feuille de style** `atlas.css` et **script** `atlas.js` réécrits à la main. Plus aucun script n'est écrit dans les pages :
+  la politique de sécurité des pages est maintenant `script-src 'self'`, sans empreinte.
+- **Accueil** : au centre, une démonstration vivante. Le visiteur touche un texto (« Peux-tu monter la chaudrée à 10,50 $ ? ») et le vrai
+  site d'exemple, affiché dans la page, change et surligne le prix. C'est annoncé comme une démonstration instantanée ; les textos sont
+  seulement des mises à jour comprises dans tous les forfaits (un prix, l'horaire, un texte).
+- **Trois sites d'exemple** écrits un par un, comme des pages sur mesure (`sur-mesure/<slug>/`), servis à `/exemples/<slug>` :
+  - Salon Marée : rose poudre et vert algue, Bodoni Moda et Jost ; on part d'un style, le site donne le service, le prix et la durée.
+  - Bistro du Havre : ardoise et craie, Libre Caslon ; la carte est la page, avec recherche, photo d'un plat au toucher, « ouvert ou fermé ».
+  - Garage Boréal : blanc, asphalte et orange, Barlow Condensed ; on part du problème du conducteur, puis une demande en quatre questions.
+  Leurs listes (carte, services, styles, horaire) se modifient depuis le bureau des employés comme un texte, une ligne par élément
+  (nouveau repère `{{lignes:cle}}` du moteur des pages sur mesure). Essai : brouillon, publication, puis restauration depuis le bureau.
+- **Adresses** : les pages sont servies sans « .html » (l'hébergement redirigeait déjà) ; les liens visent maintenant la bonne adresse
+  du premier coup. Les anciennes adresses des exemples redirigent vers les nouvelles.
+
+### Mesures avant et après (M17)
+
+Mêmes conditions pour les deux : Chrome sur ce poste, écran de 390 points, réseau simulé (150 ms de latence, 1,6 Mbit/s), processeur
+ralenti quatre fois, cache vidé, médiane de trois passes. Ce sont des mesures de laboratoire sur le moteur local, pas des mesures de vrais visiteurs.
+
+| Page | Plus grand affichage (LCP) | Décalage (CLS) | Poids transféré |
+| --- | --- | --- | --- |
+| Accueil | 744 → 732 ms | 0 → 0 | 145 → 80 ko |
+| Forfaits | 872 → 748 ms | 0 → 0 | 92 → 85 ko |
+| Galerie des exemples | 708 → 900 ms | 0 → 0 | 83 → 154 ko (trois captures des sites) |
+| Salon Marée | 1 312 → 1 176 ms | 0,001 → 0,001 | 155 → 298 ko (quatre grandes photos de styles) |
+| Bistro du Havre | 1 616 → 1 380 ms | 0,032 → 0,018 | 274 → 269 ko |
+| Garage Boréal | 1 768 → 348 ms | 0,034 → 0 | 249 → 101 ko |
+| Demande d'aperçu | 860 → 684 ms | 0 → 0 | 84 → 75 ko |
+
+L'accueil ne charge le site d'exemple de sa démonstration que lorsqu'elle arrive à l'écran. Deux pages sont plus lourdes qu'avant, pour une
+raison voulue : la galerie montre de vraies captures des trois sites, et le salon montre ses styles en grandes photos.
+
+### Vérifications de la phase 2
+
+- `essais/lancer.sh` (non-régression de la phase 1, puis la phase 2) : sécurité, 55 essais du portail, 10 du bureau, 23 de l'équipe,
+  **7 du site public** (`essais/vitrine.test.mjs`).
+- `essais/vitrine-ecran.py` : **67 vérifications dans Chrome**, dont le parcours complet d'un prospect (14 étapes) et celui d'un partenaire.
+- `essais/bureau-ecran.py` (54) et le scénario d'équipe de la phase 1 : repassés après la phase 2 (voir le compte rendu de la phase).
+- Ce qui n'a pas été fait : aucun essai sur un vrai téléphone, ni dans Safari ou Firefox. Chrome simule un cellulaire ; ce n'est pas un iPhone.
+- Aucune revue indépendante n'a été faite pour la phase 2 : ce sont les vérifications de celui qui a écrit le code.
+
+### Limites connues de la phase 2
+
+- Les photos des sites d'exemple sont celles de la banque existante, générées par ordinateur. C'est dit dans la galerie et au bas de
+  chaque site d'exemple. Aucune nouvelle image n'a été générée ni achetée.
+- Le Bistro du Havre tient en une page, alors que le forfait Professionnel permet jusqu'à cinq pages.
+- Le forfait Essentiel n'a plus d'exemple à lui : le Garage Boréal a maintenant un formulaire de demande (forfait Rendez-vous).
+- Les exemples Entreprise et Boutique ont quitté la galerie ; elle les annonce « en préparation ».
+- La démonstration du portail (`/demo`) garde le moteur ordinaire ; ses commerces ont été renommés (Café du Quai, Mécanique du Phare,
+  Coiffure Embruns) pour ne pas porter le même nom que les nouveaux sites d'exemple.
+
 ## Phase 1 : le portail des commerçants
 
 **En production depuis le 21 décembre 2026** (demande de fusion 87), à la demande du propriétaire. Schéma `0002_portail.sql`
@@ -390,10 +464,26 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 6. Courriels automatiques aux commerçants (nouvelle demande reçue) : service possiblement payant.
 7. Dépôt GitHub public ou privé, et compte GitHub verrouillé pour un problème de facturation (à régler par le propriétaire).
 8. Offre : trois forfaits d'abord, prix de rachat du site.
+9. **Phase 2, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
+   - Valider le nouveau site en préproduction, puis autoriser ou non sa mise en production.
+   - **Rabais annuel et options** : le calculateur applique « 10 mois pour 12 » au forfait seulement ; les options restent au mois et
+     leurs frais d'installation restent dus. C'est écrit sous le calculateur. À confirmer ou à corriger.
+   - **Version anglaise payée à l'année** : calculée comme une option (50 % de plus, au mois). À confirmer.
+   - **Sauvegardes « 30 jours »** : la page Sécurité (texte déjà approuvé) promet une restauration sur 30 jours. C'est vrai avec le
+     forfait payant de Cloudflare Workers, et 7 jours avec le forfait gratuit. Le forfait du compte n'a pas pu être lu : à vérifier.
+     La nouvelle page Engagements ne donne pas de nombre de jours.
+   - **Comparaison « 95 $ chez une autre agence »** : retirée de la page Forfaits (chiffre d'un tiers, impossible à vérifier d'ici).
+   - **« Nom de domaine compris »** : cinq pages par métier le laissaient entendre ; corrigé en « branchement de votre nom de domaine »,
+     comme le dit la page Forfaits (le domaine se paie à part, ou 4 $ par mois).
+   - **Exemple du forfait Essentiel**, et exemples Entreprise et Boutique : à refaire ou non.
+   - **Vraies photos** : un photographe local pour les sites d'exemple, ou garder les images actuelles.
+   - **Partenariats** : aucune commission ni programme n'est promis sur la page. À définir si vous en voulez un.
+   - **Soutien** : la page Engagements dit « par texto et par courriel, pas de ligne téléphonique ». À confirmer.
 
 ## Dépenses
 
-Phase 1 du portail : **0 $**. Missions M01 à M08 : **0,00 $**. Aucun service payant activé, aucun essai gratuit, aucun moyen
+Phase 1 du portail : **0 $**. Missions M01 à M08 : **0,00 $**. Missions M09 à M17 : **0,00 $** (polices sous licence libre
+SIL OFL, aucune image achetée ni générée, aucun service activé). Aucun service payant activé, aucun essai gratuit, aucun moyen
 de paiement saisi. La double vérification est calculée par le Worker ; la ronde d'Atlas Monitor utilise un déclencheur
 planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, dont trois par les Workers de 1608).
 
@@ -414,7 +504,7 @@ planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, do
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui, 55 essais |
+| Les essais passent | `essais/lancer.sh` sans échec | oui (portail 55, bureau 10, équipe 23, site public 7) |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |
@@ -426,7 +516,9 @@ planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, do
 - Code du portail : `worker/portail.js`, `worker/acces.js`, `worker/console-portail.js`, `worker/demo.js`.
 - Code du bureau de l'équipe : `worker/bureau.js` (adresses), `worker/equipe.js` (comptes, droits, double vérification),
   `worker/moniteur.js` (Atlas Monitor, dossiers), `worker/edition.js` (brouillons, versions), `employee.js`, `employee.css`.
-- Phase 2 (Atlas Web, M09 à M17) : suspendue avant tout changement au dépôt, en attente de la validation de la phase 1.
+- Site public (phase 2) : `outils/site.py` (toutes les pages et tous les prix), `atlas.css`, `atlas.js`, `outils/textes/` (textes approuvés),
+  `sur-mesure/<slug>/` (les trois sites d'exemple), `worker/demo.js` (`handleVitrine`), `outils/captures.py` (photos des sites pour la galerie).
+- Phase 3 (M18 à M22) : non autorisée, non commencée.
 - Schéma : `donnees/`. Essais : `essais/`. Site public : `python3 outils/site.py`.
 - Architecture et menaces : [ARCHITECTURE.md](ARCHITECTURE.md). Marches à suivre : [EXPLOITATION.md](EXPLOITATION.md).
 - Rapport de phase et simulateur financier : deux documents privés du propriétaire dans Claude, « Projet Atlas : rapport de la phase 1 » et « Simulateur financier – Studio Atlas ».

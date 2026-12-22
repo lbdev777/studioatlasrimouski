@@ -384,7 +384,7 @@ def accueil():
   <div><dt>Le prix avant de commencer</dt><dd>Un ajout qui sort de votre forfait ? On vous écrit le prix et le délai d'abord. Vous dites oui ou non.</dd></div>
   <div><dt>Aucune promesse qu'on ne contrôle pas</dt><dd>On ne promet ni ventes ni première place dans Google. On promet votre site, son hébergement, sa sécurité et vos changements.</dd></div>
  </dl>
- <p class="suite"><a class="btn btn-creux" style="color:#fff;border-color:#fff" href="/engagements.html">Lire tous nos engagements</a></p>
+ <p class="suite"><a class="btn btn-creux" href="/engagements.html">Lire tous nos engagements</a></p>
 </div></section>
 
 <section class="bloc" id="questions" aria-labelledby="t-questions"><div class="w deux">
@@ -484,7 +484,7 @@ def forfaits():
  <p class="chapo">Choisissez un forfait, cochez vos options : le calcul se fait sous vos yeux, et vous pouvez le refaire à la main.</p>
  <noscript><p class="rappel" style="margin-top:20px">Le calculateur demande JavaScript. Tous les prix sont dans le tableau ci-dessus et dans la liste des options plus bas ; trois calculs complets sont écrits au long sous le calculateur.</p></noscript>
  <div class="calcul" id="calcul-zone">
-  <form id="calcul">
+  <form id="calcul" autocomplete="off">
    <p class="total-mini" aria-hidden="true"><span>À la signature<b id="m-depart"></b></span><span>Par mois<b id="m-mois"></b></span><span>12 premiers mois<b id="m-an"></b></span></p>
    <fieldset><legend>1. Votre forfait</legend>
     <div class="choix">%(radios)s</div>

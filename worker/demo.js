@@ -10,11 +10,11 @@ const photos = (dossier, n) => PHOTOS.filter((x) => x.k.startsWith(dossier)).sli
 const semaine = (o, f, fermes) => Object.fromEntries(["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].filter((k) => !fermes.includes(k)).map((k) => [k, [o, f]]));
 const commun = { ville: "Rimouski", adresse: "100, rue de l'Exemple", codepostal: "G5L 0A0", mention: true };
 export const DEMOS = {
-  restaurant: { nom: "Bistro du Havre", theme: "bistro", data: { ...commun, metier: "Restaurant", accroche: "Cuisine de la mer et du terroir, au bord du fleuve.", telephone: "418 555-0134", horaire: semaine("11:00", "21:00", ["lun"]), photos: photos("bistro/", 5),
+  restaurant: { nom: "Café du Quai", theme: "bistro", data: { ...commun, metier: "Restaurant", accroche: "Cuisine de la mer et du terroir, au bord du fleuve.", telephone: "418 555-0134", horaire: semaine("11:00", "21:00", ["lun"]), photos: photos("bistro/", 5),
     services: [{ n: "Chaudrée de palourdes", d: "Bacon, pommes de terre", p: "9,50 $" }, { n: "Hamburger du Havre", d: "Boeuf, cheddar fort, frites maison", p: "14,99 $" }, { n: "Fish and chips", d: "Morue, sauce tartare", p: "19 $" }, { n: "Pouding chômeur", d: "Sirop d'érable", p: "8 $" }] } },
-  garage: { nom: "Garage Boréal", theme: "atelier", data: { ...commun, metier: "Garage", accroche: "Mécanique générale, pneus et freins.", telephone: "418 555-0167", horaire: semaine("08:00", "17:00", ["sam", "dim"]), photos: photos("garage/", 4),
+  garage: { nom: "Mécanique du Phare", theme: "atelier", data: { ...commun, metier: "Garage", accroche: "Mécanique générale, pneus et freins.", telephone: "418 555-0167", horaire: semaine("08:00", "17:00", ["sam", "dim"]), photos: photos("garage/", 4),
     services: [{ n: "Changement d'huile", d: "Huile synthétique, filtre, inspection en 20 points", p: "69 $" }, { n: "Pose de pneus", d: "Quatre pneus sur jantes", p: "60 $" }, { n: "Inspection des freins", d: "", p: "49 $" }, { n: "Diagnostic électronique", d: "", p: "95 $" }] } },
-  salon: { nom: "Salon Marée", theme: "salon", data: { ...commun, metier: "Salon de coiffure", accroche: "Coupe, couleur et mise en plis.", telephone: "418 555-0121", horaire: semaine("09:00", "18:00", ["dim", "lun"]), photos: photos("salon/", 3),
+  salon: { nom: "Coiffure Embruns", theme: "salon", data: { ...commun, metier: "Salon de coiffure", accroche: "Coupe, couleur et mise en plis.", telephone: "418 555-0121", horaire: semaine("09:00", "18:00", ["dim", "lun"]), photos: photos("salon/", 3),
     services: [{ n: "Coupe femme", d: "Shampoing et mise en plis", p: "45 $" }, { n: "Coupe homme", d: "", p: "28 $" }, { n: "Coloration", d: "", p: "à partir de 85 $" }, { n: "Mèches", d: "", p: "à partir de 110 $" }] } },
 };
 // Ces deux pages s'affichent dans un cadre de notre propre page de démonstration, et nulle part ailleurs.
@@ -47,16 +47,17 @@ export function handleDemo(request, url) {
 }
 
 // Vitrines publiques : trois commerces inventés, chacun avec son propre site sur mesure (sur-mesure/<slug>/), à /exemples/<slug>.
-// Si la base contient ce commerce et qu'il pointe vers la même page, ses valeurs publiées servent (on le modifie donc depuis le bureau,
-// comme un vrai site). Sinon, les valeurs par défaut de champs.json : la vitrine n'a besoin d'aucune donnée pour exister.
+// Si la base contient la ligne « vitrine-<slug> » et qu'elle pointe vers la même page, ses valeurs publiées servent (on la modifie donc
+// depuis le bureau, comme un vrai site). Sinon, les valeurs par défaut de champs.json : la vitrine n'a besoin d'aucune donnée pour exister.
+// Ces lignes sont distinctes des commerces d'essai du même nom (essais/commerces-essai.mjs), qui gardent le moteur ordinaire.
 export const VITRINES = { "salon-maree": "Salon Marée", "bistro-du-havre": "Bistro du Havre", "garage-boreal": "Garage Boréal" };
 export async function handleVitrine(request, env, url) {
   const m = url.pathname.match(/^\/exemples\/([a-z0-9-]+)$/);
   if (!m || !Object.hasOwn(VITRINES, m[1]) || (request.method !== "GET" && request.method !== "HEAD")) return null;
   const chemin = "sur-mesure/" + m[1] + "/index.html";
   let row = null;
-  try { if (env.DB) row = await env.DB.prepare("SELECT slug, nom, data FROM sites WHERE slug = ? AND statut != 'archive'").bind(m[1]).first(); } catch (e) { console.error("Vitrine : base illisible", e); }
-  if (!row || lireData(row).surMesure !== chemin) row = { slug: m[1], nom: VITRINES[m[1]], data: JSON.stringify({ surMesure: chemin }) };
+  try { if (env.DB) row = await env.DB.prepare("SELECT slug, nom, data FROM sites WHERE slug = ? AND statut != 'archive'").bind("vitrine-" + m[1]).first(); } catch (e) { console.error("Vitrine : base illisible", e); }
+  row = row && lireData(row).surMesure === chemin ? { ...row, nom: VITRINES[m[1]] } : { slug: m[1], nom: VITRINES[m[1]], data: JSON.stringify({ surMesure: chemin }) };
   const html = await pageSurMesure(env, url, row, url.searchParams.has("cadre") ? "cadre" : "demo");
   if (!html) return null;
   return new Response(html, { headers: { ...PUBLIC_HEADERS, "content-security-policy": PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'", "x-frame-options": "SAMEORIGIN", "x-robots-tag": "noindex, follow", "cache-control": "no-cache" } });

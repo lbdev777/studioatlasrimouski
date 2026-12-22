@@ -56,7 +56,7 @@
     });
     boutons.forEach(function (b) { b.addEventListener('click', function () { choisir(d.filter(function (m) { return m.id === b.dataset.metier; })[0]); }); });
     /* Le site d'exemple se charge quand la démonstration approche de l'écran, pas avant. */
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { vu = true; o.disconnect(); charger(); } }, { rootMargin: '300px' }).observe(boite); else vu = true;
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { vu = true; o.disconnect(); charger(); } }, { threshold: 0.1 }).observe(boite); else vu = true;
     choisir(d[0]);
   })();
 
@@ -116,6 +116,7 @@
     var voulu = new URLSearchParams(location.search).get('forfait');
     if (voulu) P.forfaits.forEach(function (p) { if (p.k === voulu) f.elements.forfait.value = p.k; });
     calculer();
+    addEventListener('pageshow', calculer); /* le navigateur peut remettre d'anciens choix après le chargement */
   })();
 
   /* Page de demande : rappelle le forfait ou l'exemple choisi, et prépare le message */
@@ -141,7 +142,7 @@
   /* Envoi des formulaires : la réponse s'affiche dans la page. Sans JavaScript, le formulaire s'envoie quand même. */
   $$('form[data-envoi]').forEach(function (f) {
     var retour = $('.retour', f), debut = Date.now(), bouton = $('button[type=submit]', f), libelle = bouton.textContent, commence = false;
-    function dire(ok, t) { retour.textContent = t; retour.classList.toggle('rate', !ok); retour.hidden = false; retour.focus(); }
+    function dire(ok, t) { retour.textContent = t; retour.classList.toggle('rate', !ok); retour.hidden = false; retour.focus({ preventScroll: true }); retour.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' }); }
     retour.tabIndex = -1;
     var q = new URLSearchParams(location.search);
     if (q.get('envoye')) dire(true, q.get('essai') ? 'Demande d\'essai reçue. Environnement d\'essai : elle est gardée dans la console, et aucun courriel n\'est parti.' : 'Merci ! Votre demande est bien partie. On vous répond en un jour ouvrable.');

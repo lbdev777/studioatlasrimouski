@@ -35,7 +35,7 @@ h1,h2,h3{font:500 34px/1.08 Bodoni,"Bodoni MT",Didot,Georgia,serif;letter-spacin
 .couv{background:var(--rose);padding:18px 0 0;overflow:hidden}
 .haut{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16px}
 .haut a{font-weight:500}
-.marque{font:italic 400 clamp(92px,29vw,250px)/.8 Bodoni,"Bodoni MT",Didot,Georgia,serif;letter-spacing:-.035em;margin:26px 0 0 -.04em;position:relative;z-index:1}
+.marque{font:italic 400 clamp(92px,29vw,200px)/.8 Bodoni,"Bodoni MT",Didot,Georgia,serif;letter-spacing:-.035em;margin:26px 0 0 -.04em;position:relative;z-index:1}
 .couv-bas{display:grid;gap:18px;margin-top:-30px}
 .couv-bas img{order:-1}
 .couv-bas img{width:100%;aspect-ratio:5/4;object-fit:cover;object-position:50% 35%}
@@ -111,7 +111,7 @@ footer p+p{margin-top:4px}
  .marque{margin-top:10px}
  .couv-bas{grid-template-columns:1fr 46%;align-items:end;gap:48px;margin-top:-8px}
  .couv-bas img{order:0}
- .couv-bas img{aspect-ratio:6/5}
+ .couv-bas img{aspect-ratio:16/10}
  .couv-txt{padding-bottom:56px;align-self:end}
  .couv-txt p{font-size:24px}
  .rang{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;overflow:visible;padding:26px 0 0;width:min(1160px,100% - 40px);margin-inline:auto}
@@ -121,7 +121,7 @@ footer p+p{margin-top:4px}
  .liste li{break-inside:avoid;border-top:1px solid var(--trait);border-bottom:0}
  .lieu-g{grid-template-columns:1fr 1fr;gap:64px;align-items:center}
  .duo{grid-template-columns:1fr 1fr}
- .styles,.prix,.lieu{padding-block:72px}
+ .styles{padding-block:48px 72px}.prix,.lieu{padding-block:72px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -144,7 +144,7 @@ footer p+p{margin-top:4px}
 <section class="styles" aria-labelledby="t-styles">
  <div class="w"><h2 id="t-styles">Les styles</h2><p>Touchez celui qui se rapproche de ce que vous voulez.</p></div>
  <div class="rang" data-champ="styles">{{lignes:styles}}
-  <button class="style" type="button" aria-pressed="false" data-service="{2}"><img src="/img/salon/{3}.jpg?w=480" srcset="/img/salon/{3}.jpg?w=480 480w, /img/salon/{3}.jpg?w=960 768w" sizes="(min-width:860px) 270px, 74vw" width="768" height="1024" alt="{1}, vu de dos" loading="lazy"><b>{1}</b><span data-detail>{2}</span><u>Choisir ce style</u></button>{{/lignes}}
+  <button class="style" type="button" aria-pressed="false" data-service="{2}"><img src="/img/salon/{3}.jpg?w=480" width="480" height="640" alt="{1}, vu de dos" loading="lazy"><b>{1}</b><span data-detail>{2}</span><u>Choisir ce style</u></button>{{/lignes}}
  </div>
 </section>
 

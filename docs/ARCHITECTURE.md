@@ -168,6 +168,33 @@ vient de l'horaire que le propriétaire inscrit pour chaque employé : aucune pr
 sans témoin, donc Access les refuse : en préproduction seulement (requête passée par Access), les polices sont glissées
 dans la page de l'aperçu. En production, les polices et les photos sont publiques et rien n'est modifié.
 
+## Atlas Web : le site public (phase 2)
+
+| Pièce | Rôle |
+| --- | --- |
+| `outils/site.py` | Écrit les 20 pages publiques, `sitemap.xml` et `robots.txt`. Une seule liste de prix (`FORFAITS`, `OPTIONS`) et une seule fonction de calcul (`cout`), la même que le calculateur de la page |
+| `outils/textes/*.html` | Textes approuvés des pages légales et des pages par métier, en prose simple |
+| `atlas.css`, `atlas.js` | Feuille de style et interactions (menu, démonstration, comparateur, calculateur, formulaires). Aucun script n'est écrit dans une page : les données passent par des blocs `application/json` |
+| `sur-mesure/<slug>/` | Les trois sites d'exemple : une page `index.html` avec ses propres styles et scripts, et `champs.json` (ce qui se modifie) |
+| `worker/demo.js` (`handleVitrine`) | Sert `/exemples/<slug>` : les valeurs publiées de la ligne `vitrine-<slug>` si elle existe, sinon les valeurs par défaut. La production n'a besoin d'aucune donnée |
+| `vitrines/*.jpg` | Captures réelles des trois sites (`outils/captures.py`), montrées à l'accueil et dans la galerie |
+
+**Démonstration de l'accueil.** La page affiche un site d'exemple dans un cadre (`/exemples/<slug>?cadre`, sans bandeau). Un texto touché
+envoie au cadre `{ atlas: "texto", cible, texte }` par `postMessage`, à notre propre origine seulement. La page du cadre vérifie l'origine,
+ne pose que du texte (`textContent`) dans l'élément `data-demo` visé et le surligne. Rien n'est enregistré, et les sites d'exemple ne
+peuvent être affichés que dans nos propres pages (`frame-ancestors 'self'`).
+
+**Listes modifiables.** `{{lignes:cle}}gabarit{{/lignes}}` répète le gabarit pour chaque ligne « a | b | c » du champ : `{1}`, `{2}`…
+sont les colonnes, `{n}` le rang, `{?3}…{/3}` un morceau gardé seulement si la colonne 3 est remplie. Chaque valeur est échappée, et tout
+est posé en une seule passe : un repère tapé dans un champ reste du texte. Un menu se modifie donc depuis le bureau comme un texte.
+
+**Demandes d'essai.** Les formulaires des sites d'exemple n'ont pas d'adresse d'envoi : leur script valide, puis affiche une confirmation
+dans la page. Les formulaires de Studio Atlas (aperçu, forfait, partenariat) envoient à `/api/contact` avec un sujet, écrit devant le
+message. En préproduction (`HOTE_PREPROD` défini), la demande est gardée dans la console et **aucun courriel ne part**.
+
+**Indexation.** La préproduction répond `x-robots-tag: noindex, nofollow` sur tout et sert un `robots.txt` qui interdit tout, en plus de
+son verrou Cloudflare Access. Les trois sites d'exemple sont `noindex, follow` partout : ce ne sont pas de vrais commerces.
+
 ## Atlas Client : qui peut entrer
 
 La clé d'accès (empreinte, visage ou NIP de l'appareil) est la porte normale. Un mot de passe est possible, au choix du

@@ -33,7 +33,7 @@ const VITRINES = ["bistro-du-havre", "salon-maree", "garage-boreal"];
 const html = {};
 // Le bureau des employés, ouvert par le propriétaire. remise() remet le Bistro du Havre à ses valeurs d'origine, même après un essai interrompu.
 let bureau = valeur((await appel("/admin/login", { form: { password: MDP, suite: "/employee" } })).temoins, "atlas_bureau");
-const bistro = async () => (await appel("/employee/etat", { cookie: bureau })).json().sites.find((x) => x.slug === "bistro-du-havre");
+const bistro = async () => (await appel("/employee/etat", { cookie: bureau })).json().sites.find((x) => x.slug === "vitrine-bistro-du-havre");
 async function remise() {
   const s = await bistro(); if (!s) return;
   const e = (await appel(`/employee/sites/${s.id}/edition`, { cookie: bureau })).json(), d = Object.fromEntries(e.mesure.map((f) => [f.cle, f.defaut]));

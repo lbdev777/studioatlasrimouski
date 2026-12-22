@@ -64,7 +64,9 @@ strong,b{font-weight:700}
 .bloc{padding-block:clamp(48px,7vw,88px)}
 .bloc-givre{background:var(--givre)}
 .bloc-encre{background:var(--encre);color:#fff}
-.bloc-encre a{color:#fff}
+.bloc-encre a:not(.btn){color:#fff}
+.bloc-encre .btn-creux{color:#fff;border-color:#fff}
+.bloc-encre .btn-creux:hover{background:#17335c}
 .bloc-encre .chapo,.bloc-encre .petit{color:#C9D8E8}
 .bloc-serre{padding-block:clamp(36px,5vw,56px)}
 .deux{display:grid;gap:32px}
@@ -161,7 +163,7 @@ th,td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--tra
 thead th{font-weight:900;font-size:18px;border-bottom:2px solid var(--encre)}
 tbody th{color:var(--gris);font-size:16px;min-width:130px}
 td.oui{font-weight:700}
-td.non{color:#7B8AA0}
+td.non{color:#5D6C82}
 caption{text-align:left;font-size:15.5px;color:var(--gris);padding-bottom:10px}
 
 /* Comparateur : cinq colonnes à l'ordinateur, deux au choix sur un cellulaire */
@@ -314,6 +316,7 @@ caption{text-align:left;font-size:15.5px;color:var(--gris);padding-bottom:10px}
 .pied ul{list-style:none;padding:0}
 .pied li{margin-top:7px}
 .pied .logo{color:#fff;margin-bottom:12px}
+.pied .logo small{color:#C9D8E8}
 .pied-bas{margin-top:36px;padding-top:18px;border-top:1px solid #2B4263;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
 @media (min-width:820px){.pied-g{grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
