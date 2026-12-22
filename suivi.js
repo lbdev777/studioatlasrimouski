@@ -7,7 +7,7 @@
   // L'horloge de l'appareil peut être fausse : on compte à partir de l'heure que le serveur a écrite dans la page.
   var decalage = (+document.body.getAttribute("data-maintenant") || Date.now()) - Date.now();
   var H = 36e5, PROCHE = 18 * H, CRITIQUE = 6 * H;
-  function duree(ms) { var m = Math.round(Math.abs(ms) / 6e4), h = Math.floor(m / 60); return h >= 48 ? Math.floor(h / 24) + " j " + (h % 24) + " h" : h ? h + " h " + ("0" + (m % 60)).slice(-2) : m + " min"; }
+  function duree(ms) { var m = Math.round(Math.abs(ms) / 6e4), h = Math.floor(m / 60); return h > 48 ? Math.floor(h / 24) + " j " + (h % 24) + " h" : h ? h + " h " + ("0" + (m % 60)).slice(-2) : m + " min"; }
   function battre() {
     var now = Date.now() + decalage;
     Array.prototype.forEach.call(document.querySelectorAll("[data-echeance]"), function (el) {

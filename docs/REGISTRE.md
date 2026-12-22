@@ -361,6 +361,8 @@ Directive du 22 décembre 2026. **Tout est en préproduction seulement, en atten
 - `essais/phase3-film.py` : **59** vérifications dans Chrome, la démonstration complète de la directive avec quatre personnes
   (prospect, propriétaire, commerçante, employée), filmée (24 scènes, 4 minutes) et photographiée (47 captures).
 - `essais/bureau-ecran.py` (54) et `essais/equipe-ecran.py` (57) : repassés, voir la phase 1.
+- `essais/suivi-vivant.py` : attente réelle de 65 secondes dans Chrome ; le compte à rebours avance seul (48 h 00, puis 47 h 59) et la
+  liste du studio montre seule une demande arrivée entre-temps.
 - **Préproduction déployée** (schéma `0006` appliqué, version du 22 décembre 2026, 21 h 27 UTC), dans le Chrome du propriétaire :
   pages publiques, redirections, fichiers statiques et leurs en-têtes, fichiers internes fermés ; une demande d'aperçu gardée sans
   courriel et retrouvée dans « Prospects » ; avec un accès d'essai au portail : une modification préparée, invisible en public,
