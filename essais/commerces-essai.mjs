@@ -1,6 +1,6 @@
 // Commerces INVENTÉS pour essayer le bureau (/employee) avec plusieurs sites. Aucun n'existe : adresse « rue de l'Exemple »,
 // téléphones 555, domaines en « .example » (un suffixe réservé qui ne mène nulle part). Jamais en production.
-//   node essais/commerces-essai.mjs          → le SQL des commerces d'essai (à passer à la base locale ou à celle de préproduction)
+//   node essais/commerces-essai.mjs          → le SQL des commerces d'essai (à passer à la base locale des essais, jamais à la préproduction ni à la production)
 //   node essais/commerces-essai.mjs 500      → 500 commerces générés, pour les essais de charge sur le poste seulement
 const B = (...n) => n.map((x) => `bistro/${x}.jpg`), S = (...n) => n.map((x) => `salon/${x}.jpg`), G = (...n) => n.map((x) => `garage/${x}.jpg`), F = (...n) => n.map((x) => `fjord/${x}.jpg`), N = (...n) => n.map((x) => `nordet/${x}.jpg`);
 const SEMAINE = { lun: ["09:00", "17:00"], mar: ["09:00", "17:00"], mer: ["09:00", "17:00"], jeu: ["09:00", "20:00"], ven: ["09:00", "20:00"], sam: ["10:00", "16:00"] };

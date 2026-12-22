@@ -136,7 +136,7 @@ function page(d) {
 <link rel="stylesheet" href="/employee.css"><script src="/employee.js" defer></script></head>
 <body${d.essai ? ' class="essai"' : ""}>
 <a class="saut" href="#fenetres">Aller aux sites</a>
-${d.essai ? '<p class="ruban"><strong>Préproduction.</strong> Tous les commerces affichés ici sont inventés pour les essais. Aucun n’est un client.</p>' : ""}
+${d.essai ? '<p class="ruban"><strong>Préproduction.</strong> Espace de validation, séparé du site en ligne : ce qui est publié ici ne l’est pas en production.</p>' : ""}
 <header class="barre">
 <a class="marque" href="/employee" aria-label="Bureau Studio Atlas">${LOGO}<span>Bureau</span></a>
 <label class="cherche">${I(ICONES.loupe)}<span class="cache">Rechercher un site</span><input id="q" type="search" placeholder="Rechercher un site" autocomplete="off" spellcheck="false" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></label>

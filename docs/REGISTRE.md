@@ -3,7 +3,19 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 22 décembre 2026, phase 3 (missions M18 à M22 et corrections commerciales) livrée en préproduction.
+Dernière mise à jour : 22 décembre 2026, 18 h 30 (heure de Rimouski), après le refus de la validation visuelle de la phase 3.
+
+**Décisions du propriétaire du 22 décembre 2026, 18 h 12 :**
+
+- **La validation visuelle de la phase 3 est refusée.** Le site public garde une apparence jugée générique et artificielle.
+- **Aucune nouvelle refonte visuelle sans lui.** La direction artistique sera définie avec le propriétaire, de façon précise,
+  avant de refaire le site public. Le site de préproduction reste tel quel d'ici là.
+- **La phase 4 est suspendue.**
+- **Plus aucun commerce fictif dans les interfaces de travail** (console, bureau, listes de prospects). Les données inventées
+  restent dans l'environnement des essais automatiques (moteur et base locaux). Fait le jour même pour la préproduction.
+- Les fonctions techniques des phases 1 à 3 sont conservées. Budget : 0 $. Aucune publication en production.
+
+Phase 3 (missions M18 à M22 et corrections commerciales) livrée en préproduction le 22 décembre 2026.
 Les phases 1 et 2 (M01 à M17) restent en préproduction : **aucune des trois phases n'est validée par le propriétaire**, et la
 direction artistique de la phase 2 a été refusée, puis refaite en phase 3. Rien n'est en production depuis le 21 décembre.
 La phase 4 n'est pas autorisée ; les missions M23 à M41 ne sont définies dans aucun document reçu.
@@ -28,12 +40,12 @@ Le plan d'origine compte 41 missions. Trois directives de phase ont été reçue
 | Missions | Phase | Sujet | État au 22 décembre 2026 |
 | --- | --- | --- | --- |
 | M01 à M08 | 1 | Atlas Employee, Atlas Console, Atlas Monitor | Préproduction, à valider. M06 partielle : une seule page sur mesure d'essai |
-| M09, M10 | 2 | Accueil, forfaits et comparateur | Refaites en phase 3 (direction artistique refusée, nouveaux forfaits) ; préproduction, à valider |
+| M09, M10 | 2 | Accueil, forfaits et comparateur | Refaites en phase 3 ; **direction artistique refusée une deuxième fois** le 22 décembre 2026 ; en attente d'une direction définie avec le propriétaire |
 | M11 à M14 | 2 | Salon Marée, Bistro du Havre, Garage Boréal, galerie | **Remplacées dans leur objectif commercial** par la directive de la phase 3 : retirées du public. Leur mécanisme (pages sur mesure, listes modifiables) est conservé |
 | M15, M16 | 2 | Engagements, partenariats et relation client | Préproduction, à valider ; refaites dans la nouvelle identité |
 | M17 | 2 | Performance et finition mobile | Préproduction ; revérifiée sur le nouveau site. Partielle : aucun vrai téléphone, ni Safari, ni Firefox |
 | M18 à M22 | 3 | Atlas Client : portail, modifications autonomes, centre de demandes, garantie, intégration d'un client | Préproduction, à valider |
-| M23 à M41 | 4 à 7 | Non définies dans les documents reçus (Atlas Billing, l'écran Atlas Live et les contrats y sont annoncés) | **Non commencées, non autorisées** |
+| M23 à M41 | 4 à 7 | Non définies dans les documents reçus (Atlas Billing, l'écran Atlas Live et les contrats y sont annoncés) | **Non commencées. Phase 4 suspendue par le propriétaire le 22 décembre 2026** |
 
 ## Phase 1 (Atlas Employee, Console et Monitor) : où en sont les huit missions
 
@@ -341,7 +353,7 @@ Directive du 22 décembre 2026. **Tout est en préproduction seulement, en atten
 | Travail | État | Preuve principale |
 | --- | --- | --- |
 | A. Commerces fictifs retirés du public | Préproduction | `essais/phase3.test.mjs` et `essais/vitrine.test.mjs` : aucune page ni plan du site ne les nomme, les anciennes adresses redirigent ; le générateur refuse d'en écrire un ; vérifié sur la préproduction déployée |
-| B. Direction artistique et demande d'aperçu | Préproduction, **à juger par le propriétaire** | identité « Rouge phare » (noir, blanc, rouge signal, Archivo) ; `essais/vitrine-ecran.py` : 211 vérifications ; la demande arrive dans « Prospects » avec ses détails (essai local et préproduction) |
+| B. Direction artistique et demande d'aperçu | **Direction artistique refusée par le propriétaire le 22 décembre 2026** (apparence jugée générique et artificielle) ; à refaire seulement après une direction définie ensemble. La demande d'aperçu fonctionne | identité « Rouge phare » (noir, blanc, rouge signal, Archivo) ; `essais/vitrine-ecran.py` : 211 vérifications ; la demande arrive dans « Prospects » avec ses détails (essai local et préproduction) |
 | C. Nouveaux forfaits | Préproduction, **prix à valider** | une seule source (`worker/forfaits.json`) pour le site, le portail, la console et le bureau ; essai « forfaits » |
 | M18 Portail reconstruit | Préproduction | accueil : le vrai site, son état, forfait, modifications restantes, actions attendues ; code à 8 chiffres, clés d'accès, mot de passe, isolation et historique conservés (55 essais du portail toujours verts) |
 | M19 Modifications autonomes | Préproduction | horaire et horaires spéciaux, prix, annonce, photos, coordonnées ; aperçu, confirmation, résultat public, annulation ; pages sur mesure (textes, listes, image) ; accès des employés gérés par le commerçant |
@@ -528,9 +540,9 @@ retirée en production (demande de fusion 88).
 | | Identifiant | État |
 | --- | --- | --- |
 | Worker de production | `studioatlasrimouski` | en ligne ; dernier déploiement le 22 décembre 2026 à 01 h 13 UTC (commit `b38aaf5`), inchangé par les phases 1 à 3 |
-| Base de production | D1 `atlas-admin` | schémas `0001` à `0004` appliqués (lus par l'API le 22 décembre 2026, avant la phase 3) ; `0005_equipe.sql` et `0006_phase3.sql` **pas appliqués** ; 11 aperçus, aucun client ; pas relue pendant la phase 3 |
+| Base de production | D1 `atlas-admin` | schémas `0001` à `0004` appliqués ; `0005_equipe.sql` et `0006_phase3.sql` **pas appliqués** ; 11 aperçus de vrais prospects, aucun commerce inventé, aucun client, aucun message (relue le 22 décembre 2026 à 23 h 15 UTC, en lecture seule) |
 | Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) ; **aucune liaison d'envoi de courriel** depuis la phase 3 |
-| Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql` (appliqué le 22 décembre 2026) ; 20 commerces inventés, nommés « (essai) » ; les trois anciennes démonstrations publiques archivées |
+| Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql`. **Aucun commerce** depuis le 22 décembre 2026 (23 h 20 UTC) : ses 22 commerces inventés et tout ce qui s'y rattachait (dossiers, demandes, journal, compte d'essai) ont été retirés. Restent le compte d'essai du propriétaire et sa clé d'accès, sans commerce. Retour en arrière possible 7 jours par l'historique de D1, signet `0000020c-00000000-00005149-6b7c76dce6793b974b960ebe29d4b164` |
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
 | Verrou de préproduction | Cloudflare Access « Studio Atlas - Préproduction » | tout l'hôte, deux courriels du propriétaire |
 
@@ -574,7 +586,8 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 **Phase 3, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
 
-1. **La direction artistique du site public** (« Rouge phare ») et du portail : la juger en préproduction, sur un vrai cellulaire.
+1. **La direction artistique du site public** : refusée le 22 décembre 2026. Prochaine étape : la définir ensemble, de façon
+   précise (références, ton, typographie, images), avant toute refonte. Rien ne se refait d'ici là.
 2. **Les nouveaux forfaits et leurs prix** : Essentiel 30 $ et 99 $, Professionnel 49 $ et 149 $, Signature 79 $ et 199 $, Sur mesure
    sur soumission ; inclusions et nombre de modifications par mois (2, 3, 4).
 3. **Le tarif hors forfait** : 15 $ par tranche de 30 minutes. C'est une proposition, affichée au commerçant dans son portail.
