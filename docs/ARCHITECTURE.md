@@ -132,8 +132,8 @@ section n'existe pas dans la page. C'est le seul contrôle pour l'instant.
 
 - **Quand.** Une ronde planifiée toutes les 2 minutes (déclencheur `scheduled`, en préproduction seulement pour
   l'instant) : les sites jamais contrôlés ou modifiés depuis leur contrôle d'abord, puis ceux dont le contrôle a échoué
-  (une tentative à l'heure), puis ceux contrôlés il y a plus d'un jour. Un site par passage : sur Cloudflare, un passage à vide coûte 2 ms de processeur et un
-  contrôle 3 à 4 ms de plus ; le forfait gratuit en donne 10 par passage. Donc 30 contrôles à l'heure, 720 par jour. En plus : aussitôt après chaque publication et chaque restauration, et sur demande (« Contrôler
+  (une tentative à l'heure), puis ceux contrôlés il y a plus d'un jour. Un site par passage : mesuré sur Cloudflare, un passage à vide coûte 2 ms de processeur
+  et un passage avec un site 7 à 9 ms ; le forfait gratuit en donne 10. La marge est mince. Donc 30 contrôles à l'heure, 720 par jour. En plus : aussitôt après chaque publication et chaque restauration, et sur demande (« Contrôler
   maintenant », un vrai contrôle par minute et par site au plus). Un site archivé n'est pas contrôlé.
 - **Ce que le bureau affiche.** `controles` garde l'heure du contrôle et l'état du site qui a été contrôlé. Si le site a
   changé depuis, il n'est plus « vérifié » : la fenêtre dit « Modifié, à revérifier ». Jamais contrôlé : « Jamais vérifié ».
