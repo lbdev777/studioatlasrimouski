@@ -19,18 +19,21 @@ Rien dans la plateforme n'est simulé : la seule page de démonstration le dit e
 
 ## Phase 1 : le portail des commerçants
 
+**En production depuis le 21 décembre 2026** (demande de fusion 87), à la demande du propriétaire. Schéma `0002_portail.sql`
+appliqué à `atlas-admin` juste avant, après le repère Time Travel `000000d8-00000006-00005149-f7fa7a7d35eff6f24ea96bc20c2ac852`.
+
 | Partie | État | Preuve | Limite connue |
 | --- | --- | --- | --- |
-| Entrée sans mot de passe : lien à usage unique, puis clé d'accès | Préproduction | essais 11, 12, 22, 23, 24, 35, 38 ; parcours complet dans Chrome | pas encore essayé sur un vrai iPhone ou Android |
-| Horaire, coordonnées, prix, annonces et offres, modifiables par le commerçant | Préproduction | essais 2 à 5, 16 à 20 | pas de téléversement de photos |
-| Demandes reçues : liste par pages de 50, statut, note, export CSV | Préproduction | essais 25, 26, 27, 45 | le commerçant n'est pas averti d'une nouvelle demande |
-| Historique et retour en arrière | Préproduction | essais 16, 20, 39, 40 | 60 versions par commerce ; un changement du studio ne s'annule pas d'un geste |
-| Demande de changement au studio, horloge de 48 heures | Préproduction | essais 28, 44 | 5 par jour au plus ; le nombre compris dans le forfait n'est pas compté |
-| Rôles propriétaire et employé | Préproduction | essais 8, 15 | le propriétaire ne gère pas lui-même ses employés |
-| Mes appareils : fermer une session, retirer une clé | Préproduction | essai 29 | |
-| Console : donner, couper, retirer un accès ; journal | Préproduction | essais 9, 10, 30, 31, 32, 35, 41, 42, 46 | un seul compte pour tout le studio |
-| Cloisonnement entre commerces | Préproduction | essais 13, 14, 25, 26, 27 ; revue adversariale : aucun accès trouvé | revue par un second agent, pas par une firme |
-| Démonstration publique `/demo.html` | Préproduction | `securite.test.mjs`, parcours Chrome en bureau et en cellulaire | trois commerces inventés |
+| Entrée sans mot de passe : lien à usage unique, puis clé d'accès | En production | essais 11, 12, 22, 23, 24, 35, 38 ; parcours complet dans Chrome | pas encore essayé sur un vrai iPhone ou Android |
+| Horaire, coordonnées, prix, annonces et offres, modifiables par le commerçant | En production | essais 2 à 5, 16 à 20 | pas de téléversement de photos |
+| Demandes reçues : liste par pages de 50, statut, note, export CSV | En production | essais 25, 26, 27, 45 | le commerçant n'est pas averti d'une nouvelle demande |
+| Historique et retour en arrière | En production | essais 16, 20, 39, 40 | 60 versions par commerce ; un changement du studio ne s'annule pas d'un geste |
+| Demande de changement au studio, horloge de 48 heures | En production | essais 28, 44 | 5 par jour au plus ; le nombre compris dans le forfait n'est pas compté |
+| Rôles propriétaire et employé | En production | essais 8, 15 | le propriétaire ne gère pas lui-même ses employés |
+| Mes appareils : fermer une session, retirer une clé | En production | essai 29 | |
+| Console : donner, couper, retirer un accès ; journal | En production | essais 9, 10, 30, 31, 32, 35, 41, 42, 46 | un seul compte pour tout le studio |
+| Cloisonnement entre commerces | En production | essais 13, 14, 25, 26, 27 ; revue adversariale : aucun accès trouvé | revue par un second agent, pas par une firme |
+| Démonstration publique `/demo.html` | En production | `securite.test.mjs`, parcours Chrome en bureau et en cellulaire | trois commerces inventés |
 | Environnement de préproduction | Voir « Environnements » | | |
 | Simulateur financier | Livré | formules relues cellule par cellule | hypothèses non mesurées |
 | Étude de marché et de prix | Livrée | deux concurrents relus à la source | neuf prix à revalider |
@@ -160,7 +163,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 
 | Phase | Contenu | Ce qui la bloque |
 | --- | --- | --- |
-| 2. Vendre | suivi des prospects dans la console, aperçus, relances, mesure du temps de vente par client | consentement pour les messages écrits |
+| 2. Vendre | **Fait** : étapes, relances, notes et messages prêts (déjà là), temps de vente par commerce et sommaire « heures par client signé » (essai 55, schéma `0003_ventes.sql`). **Reste** : aucun envoi automatique | consentement pour les messages écrits |
 | 3. Signer et facturer | contrat signé en ligne, factures Interac, rappels, clients à l'année | relecture du contrat ; immatriculation |
 | 4. Accueillir un client | parcours d'entrée : domaine, contenu, photos envoyées depuis le portail | |
 | 5. Avertir | courriel au commerçant à chaque demande reçue ; résumé mensuel | décision sur le service d'envoi |
@@ -173,7 +176,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui, 54 essais |
+| Les essais passent | `essais/lancer.sh` sans échec | oui, 55 essais |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |

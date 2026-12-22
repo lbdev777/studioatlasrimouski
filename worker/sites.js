@@ -653,6 +653,7 @@ function slugifier(nom) {
   return base + "-" + [...r].map((x) => a[x % a.length]).join("");
 }
 const alea = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => "abcdefghijkmnopqrstuvwxyz0123456789"[x % 35]).join("");
+const duree = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? " " + String(min % 60).padStart(2, "0") : ""}`);
 function ilYa(ts) {
   if (!ts) return "";
   const s = Math.max(0, (Date.now() - ts) / 1000);
@@ -899,6 +900,18 @@ async function listePage(env) {
   const etapes = Object.fromEntries(ETAPES);
   const enligne = rows.filter((r) => r.statut === "enligne").length, apercus = rows.filter((r) => r.statut === "apercu").length;
   const chauds = rows.filter((r) => r.statut === "apercu" && r.derniere_vue && now - r.derniere_vue < 72 * 3600e3);
+  // Sommaire des ventes : où en est chaque prospect, qui relancer, et ce que coûte un client signé en heures.
+  let parSite = null;
+  try { parSite = new Map(((await env.DB.prepare("SELECT site_id, SUM(minutes) AS m FROM temps_vente GROUP BY site_id").all()).results || []).map((x) => [x.site_id, x.m])); } catch {}   // table absente : pas de sommaire
+  const vifs = rows.filter((r) => r.statut !== "archive"), etapeDe = (r) => (r.statut === "enligne" ? "signe" : lireData(r).etape || "envoyer");
+  const signes = vifs.filter((r) => etapeDe(r) === "signe").length, aRelancer = vifs.filter((r) => { const d = lireData(r); return r.statut === "apercu" && d.relance && d.relance <= aujourdhui; }).length;
+  const minutes = parSite ? vifs.reduce((t, r) => t + (parSite.get(r.id) || 0), 0) : 0;
+  const ventesHtml = !parSite || !vifs.length ? "" : `<section class="card" id="ventes"><h2>Ventes</h2><div class="kpis">
+<div class="kpi"><div class="l">Prospects</div><div class="v">${vifs.length - signes}</div><div class="s">${ETAPES.filter(([k]) => k !== "signe").map(([k, l]) => [l, vifs.filter((r) => etapeDe(r) === k).length]).filter((x) => x[1]).map(([l, n]) => `${n} ${l.toLowerCase()}`).join(", ") || "aucun"}</div></div>
+<div class="kpi"><div class="l">Clients signés</div><div class="v">${signes}</div><div class="s">${aRelancer ? `${aRelancer} à relancer aujourd'hui` : "aucune relance due"}</div></div>
+<div class="kpi"><div class="l">Temps de vente noté</div><div class="v">${duree(minutes)}</div><div class="s">sur ${vifs.filter((r) => parSite.get(r.id)).length} commerce${vifs.filter((r) => parSite.get(r.id)).length > 1 ? "s" : ""}</div></div>
+<div class="kpi"><div class="l">Heures par client signé</div><div class="v">${signes && minutes ? (minutes / 60 / signes).toFixed(1).replace(".", ",") + " h" : "—"}</div><div class="s">${signes && minutes ? "tout le temps de vente, divisé par les clients signés" : "se calcule dès le premier client signé"}</div></div></div>
+<p class="muted" style="margin:10px 0 0">Le simulateur financier suppose 6 heures de vente par client signé. Remplacez cette hypothèse par le vrai chiffre dès qu'il existe.</p></section>`;
   const ligne = (r) => {
     const d = lireData(r);
     const chaud = r.statut === "apercu" && r.derniere_vue && now - r.derniere_vue < 72 * 3600e3;
@@ -906,11 +919,13 @@ async function listePage(env) {
     return `<tr><td><a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a><br><span class="muted">${esc(d.metier || THEMES[r.theme]?.nom || "")}</span></td>
 <td>${r.statut === "enligne" ? `<span class="tag ok">En ligne</span>${r.domaine ? `<br><span class="muted">${esc(r.domaine)}</span>` : ""}` : r.statut === "archive" ? '<span class="tag gris">Archivé</span>' : `<span class="tag">${esc(etapes[d.etape] || "À envoyer")}</span>`}${relancer ? '<br><span class="tag hot">Relancer</span>' : ""}</td>
 <td>${r.vues ? `${chaud ? '<span class="tag hot">Vient de l\'ouvrir</span><br>' : ""}${r.vues} fois<br><span class="muted">${ilYa(r.derniere_vue)}</span>` : '<span class="muted">Jamais</span>'}</td>
+<td style="white-space:nowrap">${parSite?.get(r.id) ? duree(parSite.get(r.id)) : '<span class="muted">—</span>'}</td>
 <td style="white-space:nowrap"><a class="btn sm" href="/admin/sites/${r.id}">Ouvrir</a> <a class="btn sm" style="background:#E9F2F7;color:#0B1B33" href="${r.statut === "enligne" && r.domaine ? "https://" + esc(r.domaine) : "/apercu/" + esc(r.slug)}" target="_blank" rel="noopener">Voir</a></td></tr>`;
   };
   return `${ADMIN_CSS}<div class="hd"><h1>Sites</h1><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}, ${enligne} en ligne</span><a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
 ${chauds.length ? `<section class="card" style="border-color:#F3B59B"><h2>À appeler aujourd'hui</h2><p style="margin:0">${chauds.map((r) => `<a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a> a ouvert son aperçu ${ilYa(r.derniere_vue)}`).join("<br>")}.</p></section>` : ""}
-<section class="card">${rows.length ? `<table class="sites-t"><tr><th>Commerce</th><th>Étape</th><th>Ouvert par le commerce</th><th></th></tr>${rows.map(ligne).join("")}</table>` : `<p class="empty">Aucun site pour l'instant. Créez un premier aperçu : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
+${ventesHtml}
+<section class="card">${rows.length ? `<table class="sites-t"><tr><th>Commerce</th><th>Étape</th><th>Ouvert par le commerce</th><th>Temps de vente</th><th></th></tr>${rows.map(ligne).join("")}</table>` : `<p class="empty">Aucun site pour l'instant. Créez un premier aperçu : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
 <section class="card"><h2>La méthode</h2><ol style="margin:0;padding-left:20px;line-height:1.7">
 <li>Choisir un commerce sans site (ou avec un vieux site) et noter ses vraies infos : horaire, services, adresse.</li>
 <li>Créer l'aperçu ici (10 minutes) et ajouter quelques photos.</li>
@@ -948,6 +963,16 @@ export async function sitesAdmin(request, env, p, ui) {
       const r = await DB.prepare("INSERT INTO sites (slug, nom, theme, statut, domaine, data, notes, cree, modifie) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id")
         .bind(slug, nom, theme, "apercu", null, JSON.stringify(d), String(fd.get("notes") || "").slice(0, 2000), now, now).first();
       return redirect(`/admin/sites/${r.id}?ok=cree#photos`);
+    }
+    // Temps de vente : une ligne par séance (une visite, un appel, un aperçu préparé).
+    if ((m = p.match(/^\/admin\/sites\/(\d+)\/temps(?:\/(\d+)\/retirer)?$/))) {
+      if (m[2]) await DB.prepare("DELETE FROM temps_vente WHERE id = ? AND site_id = ?").bind(+m[2], +m[1]).run();
+      else {
+        const fd = await request.formData(), minutes = Math.round(Number(fd.get("minutes")));
+        if (minutes >= 1 && minutes <= 600 && (await DB.prepare("SELECT id FROM sites WHERE id = ?").bind(+m[1]).first()))
+          await DB.prepare("INSERT INTO temps_vente (site_id, ts, minutes, note) VALUES (?,?,?,?)").bind(+m[1], now, minutes, String(fd.get("note") || "").replace(/\s+/g, " ").trim().slice(0, 200)).run();
+      }
+      return redirect(`/admin/sites/${m[1]}#temps`);
     }
     if ((m = p.match(/^\/admin\/sites\/(\d+)\/avis\/(\d+)\/(publier|refuser|supprimer)$/))) {
       if (m[3] === "supprimer") await DB.prepare("DELETE FROM site_avis WHERE id = ? AND site_id = ?").bind(+m[2], +m[1]).run();
@@ -1094,8 +1119,15 @@ export async function sitesAdmin(request, env, p, ui) {
     const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:13px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
     const typeLab = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
     const portailHtml = await blocAcces(env, row);
+    let temps = null;
+    try { temps = (await DB.prepare("SELECT * FROM temps_vente WHERE site_id = ? ORDER BY ts DESC LIMIT 40").bind(row.id).all()).results || []; } catch {}   // table absente : la fiche reste utilisable
+    const tempsHtml = temps === null ? "" : `<section class="card" id="temps"><h2>Temps de vente${temps.length ? ` : ${duree(temps.reduce((t, x) => t + x.minutes, 0))}` : ""}</h2>
+<p class="muted">Notez chaque séance passée à vendre à ce commerce : préparer l'aperçu, une visite, un appel. C'est ce qui dira combien d'heures coûte un client signé.</p>
+<form method="post" action="/admin/sites/${row.id}/temps" class="fgrid"><label>Durée<select name="minutes">${[15, 30, 45, 60, 90, 120, 180].map((n) => `<option value="${n}"${n === 30 ? " selected" : ""}>${duree(n)}</option>`).join("")}</select></label>
+<label>Quoi (facultatif)<input name="note" maxlength="200" placeholder="Visite en personne, aperçu montré"></label><div><button type="submit">Ajouter</button></div></form>
+${temps.length ? `<table style="margin-top:12px"><tr><th>Quand</th><th>Durée</th><th>Quoi</th><th></th></tr>${temps.map((x) => `<tr><td style="white-space:nowrap">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}</td><td style="white-space:nowrap">${duree(x.minutes)}</td><td>${esc(x.note || "")}</td><td><form class="inline" method="post" action="/admin/sites/${row.id}/temps/${x.id}/retirer"><button class="light" type="submit">Retirer</button></form></td></tr>`).join("")}</table>` : ""}</section>`;
     const demHtml = dem.length ? `<section class="card"><h2>Demandes reçues par le site (${dem.length})</h2>${dem.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return `<div class="msg"><div><span class="who">${esc(x.nom)}</span> <span class="tag">${esc(typeLab[x.type] || x.type)}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}${x.telephone ? " · " + esc(x.telephone) : ""}${x.courriel ? " · " + esc(x.courriel) : ""}</div><p>${[k.service && "Service : " + k.service, k.moment && "Moment : " + k.moment, k.adresse && "Adresse : " + k.adresse, k.message].filter(Boolean).map(esc).join("<br>")}</p></div>`; }).join("")}</section>` : "";
-    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => avisHtml + demHtml + portailHtml), c);
+    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => tempsHtml + avisHtml + demHtml + portailHtml), c);
   }
   return redirect("/admin/sites");
 }
