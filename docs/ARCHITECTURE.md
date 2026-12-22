@@ -85,6 +85,10 @@ reçoivent en plus un jeton d'aperçu dans leur adresse (signé, 12 heures, reno
 navigateurs n'envoient pas les témoins à un cadre isolé. Ce jeton n'ouvre que les aperçus : ni la liste, ni le bureau, ni
 la console. Avec M02, il devra être lié au compte de l'employé et à ses sites assignés.
 
+**Particularité de la préproduction.** Tout l'hôte y est derrière Cloudflare Access. Un cadre isolé demande ses polices
+sans témoin, donc Access les refuse : en préproduction seulement (requête passée par Access), les polices sont glissées
+dans la page de l'aperçu. En production, les polices et les photos sont publiques et rien n'est modifié.
+
 ## Atlas Client : qui peut entrer
 
 La clé d'accès (empreinte, visage ou NIP de l'appareil) est la porte normale. Un mot de passe est possible, au choix du

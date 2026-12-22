@@ -101,6 +101,12 @@ await essai("aperçus : le vrai site pour chaque état, isolable, sans compteur 
   const c = await appel(`/employee/apercu/${C}`, { cookie: bureau });
   assert.ok(c.status === 200 && c.texte.includes("Essai Bureau Archive"), "un site archivé reste consultable par le studio");
   assert.equal((await appel(`/apercu/${(await un(C)).slug}`)).status, 404, "… mais il reste introuvable pour le public");
+  // Derrière Cloudflare Access (préproduction), les polices sont glissées dans la page ; ailleurs, elles restent des adresses.
+  assert.ok(/url\(\/exemples\/fonts\/[a-z-]+\.woff\)/.test(a.texte) && !a.texte.includes("data:font/"), "sans Access : polices par leur adresse");
+  const acces = await appel(`/employee/apercu/${A}`, { cookie: bureau, entetes: { "cf-access-jwt-assertion": "x" } });
+  assert.ok(acces.texte.includes("url(data:font/woff;base64,") && !/url\(\/exemples\/fonts\//.test(acces.texte.replace(/<link[^>]+>/g, "")), "derrière Access : polices dans la page");
+  assert.match(acces.headers["content-security-policy"], /font-src 'self' data:/);
+  assert.ok(a.texte.includes("atlas-vignette"), "en vignette, la page cache sa barre de défilement");
   assert.equal((await appel("/employee/apercu/99999999", { cookie: bureau })).status, 404);
   for (const p of ["/employee/apercu/abc", "/employee/apercu/1/x", "/employee/autre", "/employee/etat/x"]) assert.equal((await appel(p, { cookie: bureau })).status, 404, p);
   assert.ok(!(await fiche(A)).includes("Ouvert 1 fois"), "la fiche du prospect ne montre aucune ouverture");

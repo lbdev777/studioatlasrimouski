@@ -99,13 +99,15 @@ ${a ? `<a class="attente${a.retard ? " retard" : ""}" href="/admin/portail" targ
     mesureur.observe(v.ecran);
     ajuster(v);
   }
+  // Dit à la page si elle est en vignette (pas de barre de défilement, remontée en haut) ou agrandie.
+  const direVue = (v) => { try { v.cadre.contentWindow.postMessage({ atlas: "vue", grande: v === ouverte }, "*"); } catch {} };
   // ok : la page a dit « je suis affichée ». Sinon (erreur du serveur, délai dépassé), c'est une alerte technique.
   function fini(v, ok) {
     if (v.etat !== "charge") return;
     clearTimeout(v.minuteur); enCours--; v.etat = ok ? "pret" : "panne";
     v.fen.classList.toggle("pret", ok); v.fen.classList.toggle("panne", !ok);
     $(".alerte", v.fen).hidden = ok;
-    if (ok) { v.vu = Date.now(); $(".frais", v.fen).textContent = "Aperçu de " + heure(v.vu); }
+    if (ok) { v.vu = Date.now(); $(".frais", v.fen).textContent = "Aperçu de " + heure(v.vu); direVue(v); }
     pomper();
   }
   function liberer(v) {
@@ -291,11 +293,11 @@ ${a ? `<a class="attente${a.retard ? " retard" : ""}" href="/admin/portail" targ
     $('[data-action="precedent"]', outils).disabled = i <= 0; $('[data-action="suivant"]', outils).disabled = i < 0 || i >= liste.length - 1;
     for (const b of outils.querySelectorAll("[data-appareil]")) b.setAttribute("aria-pressed", String(b.dataset.appareil === appareil));
     v.fen.dataset.largeur = appareil;
-    if (v.cadre) { v.cadre.inert = false; ajuster(v); } else creer(v);
+    if (v.cadre) { v.cadre.inert = false; ajuster(v); direVue(v); } else creer(v);
   }
   function ranger(v) {
     v.fen.classList.remove("ouverte"); delete v.fen.dataset.largeur; v.li.style.height = "";
-    if (v.cadre) { v.cadre.inert = true; try { v.cadre.contentWindow.postMessage({ atlas: "haut" }, "*"); } catch {} }
+    if (v.cadre) { v.cadre.inert = true; direVue(v); }
   }
   // L'adresse suit la fenêtre agrandie (« #site-12 ») : le bouton Précédent du navigateur, ou le geste de retour
   // d'un cellulaire, revient au bureau au lieu de quitter la page, et l'adresse d'un site peut être gardée.

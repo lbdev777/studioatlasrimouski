@@ -41,16 +41,32 @@ export async function listerSites(env) {
 }
 
 // Petit pont glissé dans chaque aperçu. La page tourne isolée (bac à sable, sans accès à la session) et ne peut que
-// dire au bureau : « je suis affichée », « on a cliqué ce lien », « Échap ». Le bureau peut lui dire de remonter en haut.
+// dire au bureau : « je suis affichée », « on a cliqué ce lien », « Échap ». Le bureau lui dit si elle est en vignette
+// (sans barre de défilement, remontée en haut) ou agrandie.
 // Les liens du menu (« #horaire ») font défiler la page sans changer d'adresse : le bouton Précédent du navigateur
 // reste celui du bureau, pas celui du site affiché.
-const PONT = `<script>(function(){var P=window.parent;if(!P||P===window)return;function dire(m){try{P.postMessage(m,"*")}catch(e){}}
+const PONT = `<style>html.atlas-vignette{scrollbar-width:none}html.atlas-vignette::-webkit-scrollbar{display:none}</style><script>(function(){var P=window.parent;if(!P||P===window)return;var R=document.documentElement;R.classList.add("atlas-vignette");function dire(m){try{P.postMessage(m,"*")}catch(e){}}
 function pret(){dire({atlas:"pret"})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",pret);else pret();
 document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";e.preventDefault();if(h.charAt(0)==="#"){var c=null;try{c=h.length>1?document.getElementById(decodeURIComponent(h.slice(1))):null}catch(x){}if(c)c.scrollIntoView({behavior:"smooth"});else window.scrollTo({top:0,behavior:"smooth"});return}dire({atlas:"lien",href:String(a.href).slice(0,300),texte:(a.textContent||"").trim().slice(0,60)})},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")dire({atlas:"echap"})});
-window.addEventListener("message",function(e){if(e.source===P&&e.data&&e.data.atlas==="haut")window.scrollTo(0,0)});})();</script>`;
+window.addEventListener("message",function(e){if(e.source!==P||!e.data||e.data.atlas!=="vue")return;R.classList.toggle("atlas-vignette",!e.data.grande);if(!e.data.grande)window.scrollTo(0,0)});})();</script>`;
 
-async function apercu(env, url, id) {
+// Préproduction seulement : tout l'hôte y est derrière Cloudflare Access, qui refuse les polices demandées par un cadre
+// isolé (une police part toujours sans témoin). On les glisse donc dans la page. En production, les polices sont publiques.
+async function policesDedans(env, url, html) {
+  const noms = [...new Set([...html.matchAll(/url\((\/(?:exemples\/)?fonts\/[a-z0-9-]+\.woff2?)\)/g)].map((m) => m[1]))].slice(0, 6);
+  for (const n of noms) {
+    const r = await env.ASSETS.fetch(new Request(url.origin + n));
+    if (!r.ok) continue;
+    const o = new Uint8Array(await r.arrayBuffer());
+    let b = "";
+    for (let i = 0; i < o.length; i += 0x8000) b += String.fromCharCode.apply(null, o.subarray(i, i + 0x8000));
+    html = html.replaceAll(`url(${n})`, `url(data:font/${n.endsWith("2") ? "woff2" : "woff"};base64,${btoa(b)})`);
+  }
+  return html;
+}
+
+async function apercu(request, env, url, id) {
   const row = await env.DB.prepare("SELECT * FROM sites WHERE id = ?").bind(id).first();
   if (!row) return new Response("Site introuvable.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", ...PRIVE } });
   // Ce que le public voit : le site en ligne pour un client, le lien privé (avec son bandeau) pour un prospect.
@@ -62,7 +78,9 @@ async function apercu(env, url, id) {
   }
   const i = html.lastIndexOf("</body>");
   html = i < 0 ? html + PONT : html.slice(0, i) + PONT + html.slice(i);
-  return new Response(html, { headers: { ...PUBLIC_HEADERS, ...PRIVE, "content-security-policy": PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'" } });
+  let csp = PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'";
+  if (env.HOTE_PREPROD && request.headers.has("cf-access-jwt-assertion")) { html = await policesDedans(env, url, html); csp = csp.replace("font-src 'self'", "font-src 'self' data:"); }
+  return new Response(html, { headers: { ...PUBLIC_HEADERS, ...PRIVE, "content-security-policy": csp } });
 }
 
 const I = (d, plus = "") => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${plus}><path d="${d}"/></svg>`;
@@ -138,7 +156,7 @@ export async function handleBureau(request, env, url) {
     return p === "/employee" ? new Response(null, { status: 303, headers: { location: "/admin/bureau", ...PRIVE } })
       : new Response("Session requise.", { status: 401, headers: { "content-type": "text/plain; charset=utf-8", ...PRIVE } });
   }
-  if (estApercu) return apercu(env, url, +p.slice(17));
+  if (estApercu) return apercu(request, env, url, +p.slice(17));
   const jeton = await jetonApercu(env);
   // M01 : la seule session est celle du propriétaire du studio, qui voit tout et peut tout modifier.
   const donnees = { sites: await listerSites(env), types: Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, t.nom])), droits: { modifier: true }, essai: !!env.HOTE_PREPROD };

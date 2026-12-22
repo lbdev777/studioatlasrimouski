@@ -39,10 +39,10 @@ une à la fois. **M01 est en préproduction seulement, en attente de sa validati
 | Clavier et souris | Fait | écran : `/`, flèches, Entrée, Échap, R ; un seul point de tabulation dans la grille |
 | Un site modifié actualise son aperçu | Fait | essai du bureau « suivi » ; écran : l'aperçu se recharge sans recharger la page |
 | 5, 20, 100, 500 sites | Fait | 500 sites générés sur le poste : 12 cadres au repos, jamais plus de 44 pendant un défilement complet |
-| Ordinateur et cellulaire | Fait pour Chrome | écran à 1440 et à 390 points. **Pas encore essayé sur un vrai iPhone ni dans Safari** |
+| Ordinateur et cellulaire | Fait pour Chrome | écran à 1440 et à 390 points sur le poste ; préproduction ouverte dans le Chrome du propriétaire (Windows). **Pas encore essayé sur un vrai iPhone ni dans Safari** |
 | Aucune dépense | Fait | 0,00 $ |
 
-Essais : `essais/bureau.test.mjs` (10 essais, contre le moteur local) et `essais/bureau-ecran.py` (51 vérifications dans
+Essais : `essais/bureau.test.mjs` (10 essais, contre le moteur local) et `essais/bureau-ecran.py` (52 vérifications dans
 un vrai Chrome). Les 55 essais du portail passent toujours.
 
 Données d'essai : 18 commerces **inventés** dans la base de préproduction (`essais/commerces-essai.mjs`), marqués « Essai »

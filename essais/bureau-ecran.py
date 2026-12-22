@@ -70,6 +70,9 @@ async def main():
         g = await pg.evaluate("(() => { const f = document.querySelector('.ouverte iframe'), r = f.getBoundingClientRect(); return { l: Math.round(r.width), h: Math.round(r.height), inerte: f.inert, src: f.getAttribute('src') } })()")
         vrai(g["l"] == 1440 and g["h"] > 800 and not g["inerte"], f"agrandie : le site occupe tout l'écran ({g['l']} × {g['h']}) et répond à la souris")
         vrai("1 demande en attente" in await pg.inner_text(".ouverte .attente"), "la demande en attente reste visible dans la vue agrandie")
+        oid = await pg.evaluate("+document.querySelector('.ouverte').closest('.case').dataset.id"); of = [f for f in pg.frames if f"/employee/apercu/{oid}?" in f.url][0]
+        autre = [f for f in pg.frames if "/employee/apercu/" in f.url and f is not of][0]
+        vrai(not await of.evaluate("document.documentElement.classList.contains('atlas-vignette')") and await autre.evaluate("document.documentElement.classList.contains('atlas-vignette')"), "barre de défilement du site : visible une fois agrandi, cachée dans les vignettes")
         # le site agrandi est le même cadre : pas de rechargement
         await pg.keyboard.press("Escape"); await pg.wait_for_timeout(700)
         vrai(await pg.locator(".fenetre.ouverte").count() == 0 and await pg.evaluate("document.activeElement.closest('.case')?.querySelector('h3').textContent") == "Salon Marée", "Échap revient à la grille, au même endroit")
