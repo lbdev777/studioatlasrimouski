@@ -968,7 +968,8 @@ export async function sitesAdmin(request, env, p, ui) {
     if ((m = p.match(/^\/admin\/sites\/(\d+)\/temps(?:\/(\d+)\/retirer)?$/))) {
       if (m[2]) await DB.prepare("DELETE FROM temps_vente WHERE id = ? AND site_id = ?").bind(+m[2], +m[1]).run();
       else {
-        const fd = await request.formData(), minutes = Math.round(Number(fd.get("minutes")));
+        let fd; try { fd = await request.formData(); } catch { return redirect(`/admin/sites/${m[1]}#temps`); }
+        const minutes = Math.round(Number(fd.get("minutes")));
         if (minutes >= 1 && minutes <= 600 && (await DB.prepare("SELECT id FROM sites WHERE id = ?").bind(+m[1]).first()))
           await DB.prepare("INSERT INTO temps_vente (site_id, ts, minutes, note) VALUES (?,?,?,?)").bind(+m[1], now, minutes, String(fd.get("note") || "").replace(/\s+/g, " ").trim().slice(0, 200)).run();
       }

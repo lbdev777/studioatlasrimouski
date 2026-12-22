@@ -78,8 +78,9 @@ Rien de cryptographique n'est inventé : hasard, empreintes et signatures vienne
 
 5. **Mot de passe (facultatif).** Seulement à l'adresse d'un site (`…/admin/api/connexion/mdp`), jamais sous `/client`.
    La personne se nomme par son cellulaire (un seul compte par cellulaire et par site, garanti par la console) : un mot de
-   passe n'ouvre que le compte nommé. Elle le crée à sa première entrée ou dans « Compte ». Le changer demande l'ancien,
-   sauf dans les 30 minutes après une entrée par un code neuf (mot de passe oublié : le studio envoie un code).
+   passe n'ouvre que le compte nommé. Elle le crée à sa première entrée ou dans « Compte ». Le changer ou le retirer demande
+   l'ancien (dix faux essais ferment cette porte), sauf dans les 30 minutes après une entrée par un code neuf (mot de passe
+   oublié : le studio envoie un code). Un changement ferme les autres appareils.
    « Couper ses accès » l'efface avec le reste.
 6. **Verrou des essais.** La table `essais_mdp` compte les essais par porte : « code » pour le code du site, ou l'empreinte
    du cellulaire nommé pour un mot de passe (que le compte existe ou non : la réponse ne dit pas qui a un compte). Dix
@@ -172,7 +173,7 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
 | --- | --- | --- |
 | Un commerçant lit ou modifie un autre commerce | `siteDe()` sur chaque route, requêtes SQL filtrées par commerce, 404 au refus | essais 13, 14, 25, 26, 27 |
 | Un employé dépasse son rôle | droits vérifiés côté serveur, jamais seulement cachés à l'écran | essais 8, 15 |
-| Vol ou devinette d'un lien d'invitation | 256 bits de hasard, 72 heures, usage unique, limite de 5 essais par minute, empreinte seulement en base | essais 11, 12, 34 |
+| Vol ou devinette d'un code d'accès | 8 chiffres, donc borné : usage unique, 72 heures, seulement à l'adresse du site, 10 essais en 15 minutes par site (2 880 en 72 heures, soit environ 0,003 % de chances par code en attente). En base : un HMAC dont la clé est un secret du Worker, pas le code | essais 11, 12, 34, 51 |
 | Vol de session | témoin HttpOnly, Secure, préfixe `__Host-`, expiration, « Couper les accès » dans la console | essais 29, 30, 33 |
 | Hameçonnage | une clé d'accès ne fonctionne que sur le vrai site. Un mot de passe, lui, peut être donné à un faux site : **risque accepté** pour le commerçant qui en choisit un | essais 22, 23, 24 |
 | Deviner un mot de passe ou un code | mot de passe de 10 caractères au moins, sans les plus courants ni le nom, le cellulaire ou le commerce ; 5 essais par minute par connexion et par hôte ; 10 essais en 15 minutes ferment la porte visée (un cellulaire, ou le code du site), essai inscrit avant la vérification | essais 51 à 54 |

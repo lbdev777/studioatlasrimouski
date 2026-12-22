@@ -80,10 +80,21 @@ const TEMOIN_CLE = "__Host-atlas_cle=1; Path=/; Max-Age=31536000; HttpOnly; Secu
 // des essais envoyés en rafale ne passent pas entre le compte et l'écriture. Retourne 0 si la porte est fermée,
 // sinon le moment inscrit (pour retirer cet essai s'il réussit).
 const FENETRE = 15 * 60e3, MAX_ESSAIS = 10, FERMEE = "Trop d'essais. Réessayez dans 15 minutes.";
+const MAX_SITE = 300;   // plafond de tous les essais d'un site en 15 minutes, très au-dessus de l'usage : borne la table et le calcul
 async function reserverEssai(env, site, porte) {
   const now = Date.now();
-  const r = await env.DB.prepare("INSERT INTO essais_mdp (site_id, porte, ts) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM essais_mdp WHERE site_id = ?1 AND porte = ?2 AND ts > ?4) < ?5").bind(site, porte, now, now - FENETRE, MAX_ESSAIS).run();
-  return r.meta.changes === 1 ? now : 0;
+  const r = await env.DB.prepare("INSERT INTO essais_mdp (site_id, porte, ts) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM essais_mdp WHERE site_id = ?1 AND porte = ?2 AND ts > ?4) < ?5 AND (SELECT COUNT(*) FROM essais_mdp WHERE site_id = ?1 AND ts > ?4) < ?6 RETURNING rowid")
+    .bind(site, porte, now, now - FENETRE, MAX_ESSAIS, MAX_SITE).first();
+  return r ? r.rowid : 0;
+}
+// Le mot de passe actuel, demandé pour le changer ou le retirer. Dix essais ratés en 15 minutes ferment aussi cette porte.
+// Exception : la personne vient d'entrer par un code neuf (mot de passe oublié), il y a moins de 30 minutes.
+async function ancienBon(env, compte, site, ancien, garde) {
+  if (compte.methode === "invitation" && Date.now() - compte.ouverte < 30 * 60e3) return true;
+  const essai = await reserverEssai(env, site, `ancien:${compte.id}`);
+  if (!essai || !(await A.verifierMdp(ancien, garde))) return false;
+  await env.DB.prepare("DELETE FROM essais_mdp WHERE rowid = ?").bind(essai).run();
+  return true;
 }
 const introuvable = (compte) => html(page("Introuvable", `<h1>Page introuvable</h1><p>Cette page n'existe pas, ou vous n'y avez pas accès.</p><p><a href="/client">Revenir à mon portail</a></p>`, { compte }), 404);
 
@@ -348,7 +359,7 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
     const essai = await reserverEssai(env, portee.site, "code");
     if (!essai) return json({ ok: false, error: FERMEE }, 429);
     const inv = await A.accepterInvitation(env, code, portee.site);
-    if (inv) await env.DB.prepare("DELETE FROM essais_mdp WHERE site_id = ? AND porte = 'code' AND ts = ?").bind(portee.site, essai).run();   // un bon code ne compte pas
+    if (inv) await env.DB.prepare("DELETE FROM essais_mdp WHERE rowid = ?").bind(essai).run();   // un bon code ne compte pas, et lui seul
     // Un refus anonyme ne va pas au journal : n'importe qui pourrait le remplir. Il reste dans les journaux de Cloudflare.
     if (!inv) { console.warn("Code refusé", portee.site); return json({ ok: false, error: "Ce code a déjà servi, ou il n'est plus valide. Écrivez-nous par texto et on vous en envoie un nouveau." }, 400); }
     const cookie = await A.ouvrirSession(env, inv.id, request, "invitation", inv.generation);
@@ -381,10 +392,14 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
     const porte = await A.empreinte(`tel:${tel}`);
     if (!(await reserverEssai(env, portee.site, porte))) return json({ ok: false, error: FERMEE + " Ou entrez avec votre empreinte ou votre visage." }, 429);
     // Le compte nommé : un seul peut porter ce cellulaire sur ce site (la console le garantit). S'il y en avait deux, aucun n'ouvre.
-    const gens = (await env.DB.prepare("SELECT c.id, c.generation, c.mdp, c.telephone FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ? AND c.actif = 1 LIMIT 40").bind(portee.site).all()).results || [];
-    const nommes = gens.filter((g) => A.chiffresTel(g.telephone) === tel), g = nommes.length === 1 ? nommes[0] : null;
+    const nommes = (await env.DB.prepare("SELECT c.id, c.generation, c.mdp FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ? AND c.tel = ? AND c.actif = 1 LIMIT 2").bind(portee.site, tel).all()).results || [];
+    const g = nommes.length === 1 ? nommes[0] : null;
     // Toujours un calcul, et un seul : sans compte ou sans mot de passe, la vérification se fait contre un dérivé factice.
-    if (!(await A.verifierMdp(f.mdp, g?.mdp)) || !g) { console.warn("Mot de passe refusé", portee.site); return json({ ok: false, error: REFUS }, 401); }
+    if (!(await A.verifierMdp(f.mdp, g?.mdp)) || !g) {
+      // Au journal seulement si le cellulaire nommé a un compte : le verrou borne ces lignes à dix par quart d'heure.
+      if (g) await A.noter(env, "systeme", "connexion.echec", { compte: g.id, site: portee.site, detail: "mot de passe refusé" }); else console.warn("Mot de passe refusé", portee.site);
+      return json({ ok: false, error: REFUS }, 401);
+    }
     const cookie = await A.ouvrirSession(env, g.id, request, "mdp", g.generation);
     if (!cookie) return json({ ok: false, error: "Cet accès vient d'être fermé. Écrivez-nous par texto pour recevoir un nouveau code." }, 401);
     // Réussi : seuls les essais de CE cellulaire sont effacés. Ceux qui visent quelqu'un d'autre restent comptés.
@@ -425,21 +440,27 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
   if (post && (p === "/client/api/mdp" || p === "/client/compte/mdp")) {
     const parJson = p === "/client/api/mdp", non = (msg, code, ou) => (parJson ? json({ ok: false, error: msg }, code) : vers(ou));
     let f; try { f = parJson ? await corpsJson(request) : Object.fromEntries((await formulaire(request)) || []); } catch { f = {}; }
-    const moi = await env.DB.prepare("SELECT c.mdp, c.telephone, (SELECT group_concat(s.nom || ' ' || COALESCE(s.domaine, ''), ' ') FROM sites s JOIN acces a ON a.site_id = s.id WHERE a.compte_id = c.id) AS sites FROM comptes c WHERE c.id = ?").bind(compte.id).first();
+    const moi = await env.DB.prepare("SELECT c.mdp, c.telephone, (SELECT MIN(a.site_id) FROM acces a WHERE a.compte_id = c.id) AS site, (SELECT group_concat(s.nom || ' ' || COALESCE(s.domaine, ''), ' ') FROM sites s JOIN acces a ON a.site_id = s.id WHERE a.compte_id = c.id) AS sites FROM comptes c WHERE c.id = ?").bind(compte.id).first();
     // Sans cellulaire au dossier, la personne ne pourrait pas se nommer pour entrer.
-    if (!A.chiffresTel(moi?.telephone)) return non("Il manque votre cellulaire à votre dossier. Écrivez-nous par texto pour l'ajouter.", 400, "/client/compte?ok=mdp-tel");
-    // Changer un mot de passe demande l'ancien. Exception : la personne vient d'entrer par un code neuf (mot de passe oublié).
-    const parCode = compte.methode === "invitation" && Date.now() - compte.ouverte < 30 * 60e3;
-    if (moi.mdp && !parCode && !(await A.verifierMdp(f.ancien, moi.mdp))) return non("Le mot de passe actuel n'est pas le bon.", 403, "/client/compte?ok=mdp-ancien");
-    const refus = A.mdpRefuse(f.mdp, [compte.nom, moi.telephone, moi.sites]);
+    if (!compte.tel || !moi?.site) return non("Il manque votre cellulaire à votre dossier. Écrivez-nous par texto pour l'ajouter.", 400, "/client/compte?ok=mdp-tel");
+    if (moi.mdp && !(await ancienBon(env, compte, moi.site, f.ancien, moi.mdp))) return non("Le mot de passe actuel n'est pas le bon.", 403, "/client/compte?ok=mdp-ancien");
+    const refus = A.mdpRefuse(f.mdp, [compte.nom, compte.tel, moi.sites]);
     if (refus) return non(refus, 400, "/client/compte?ok=mdp-refuse");
     // generation dans la condition : des accès coupés entre-temps ne retrouvent pas un mot de passe.
-    const r = await env.DB.prepare("UPDATE comptes SET mdp = ? WHERE id = ? AND generation = ? AND actif = 1").bind(await A.hacherMdp(f.mdp), compte.id, compte.generation).run();
-    if (r.meta.changes !== 1) return non("Cet accès vient d'être fermé.", 401, "/client");
+    // Un mot de passe changé ferme les autres appareils : si quelqu'un d'autre était entré, il est dehors.
+    const r = await env.DB.batch([
+      env.DB.prepare("UPDATE comptes SET mdp = ? WHERE id = ? AND generation = ? AND actif = 1").bind(await A.hacherMdp(f.mdp), compte.id, compte.generation),
+      env.DB.prepare("DELETE FROM sessions WHERE compte_id = ?1 AND id_h != ?2 AND ?3 = 1 AND EXISTS (SELECT 1 FROM comptes WHERE id = ?1 AND generation = ?4 AND actif = 1)").bind(compte.id, compte.session, moi.mdp ? 1 : 0, compte.generation),
+    ]);
+    if (r[0].meta.changes !== 1) return non("Cet accès vient d'être fermé.", 401, "/client");
     await A.noter(env, "client", "mdp.defini", { compte: compte.id, detail: A.appareil(request) });
     return parJson ? json({ ok: true }) : vers("/client/compte?ok=1");
   }
   if (post && p === "/client/compte/mdp/retirer") {
+    // Retirer demande le mot de passe actuel, comme le changer : sinon on le remplacerait en deux gestes sans le connaître.
+    const fd = await formulaire(request);
+    const moi = await env.DB.prepare("SELECT c.mdp, (SELECT MIN(a.site_id) FROM acces a WHERE a.compte_id = c.id) AS site FROM comptes c WHERE c.id = ?").bind(compte.id).first();
+    if (moi?.mdp && moi.site && !(await ancienBon(env, compte, moi.site, fd?.get("ancien"), moi.mdp))) return vers("/client/compte?ok=mdp-ancien");
     await env.DB.prepare("UPDATE comptes SET mdp = NULL WHERE id = ?").bind(compte.id).run();
     await A.noter(env, "client", "mdp.retire", { compte: compte.id });
     return vers("/client/compte?ok=1");
@@ -455,7 +476,8 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
     const fd = await formulaire(request); if (!fd) return introuvable(compte);
     await env.DB.prepare("DELETE FROM cles WHERE id = ? AND compte_id = ?").bind(String(fd.get("id") || ""), compte.id).run();
     await A.noter(env, "client", "cle.retiree", { compte: compte.id });
-    return vers("/client/compte?ok=1");
+    const reste = (await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first())?.n || 0;
+    return vers("/client/compte?ok=1", reste ? {} : { "set-cookie": TEMOIN_CLE.replace("=1;", "=;").replace("Max-Age=31536000", "Max-Age=0") });
   }
 
   const m = (portee && p === "/client" ? `/client/s/${portee.site}` : p).match(/^\/client\/s\/(\d{1,9})(?:\/([a-z]+)(?:\/(\d{1,12})(?:\/(restaurer))?)?)?$/);
@@ -555,15 +577,14 @@ async function pageCompte(env, compte, url) {
   const cles = (await env.DB.prepare("SELECT id, appareil, cree, vu FROM cles WHERE compte_id = ? ORDER BY cree DESC").bind(compte.id).all()).results || [];
   const aMdp = !!(await env.DB.prepare("SELECT mdp IS NOT NULL AS a FROM comptes WHERE id = ?").bind(compte.id).first())?.a, ok = url.searchParams.get("ok");
   const REFUS = { "mdp-refuse": `Ce mot de passe n'a pas été gardé : il en faut un d'au moins ${A.MDP_MIN} caractères, difficile à deviner, sans votre nom ni celui du commerce.`, "mdp-ancien": "Le mot de passe actuel n'est pas le bon. Rien n'a changé.", "mdp-tel": "Il manque votre cellulaire à votre dossier. Écrivez-nous par texto pour l'ajouter." };
-  return html(page("Compte", `<a class="retour" href="/client">Mon portail</a><h1>${esc(compte.nom)}</h1>${Object.hasOwn(REFUS, ok) ? `<div class="alerte" role="alert">${REFUS[ok]}</div>` : ok === "premier" ? `<p class="succes" role="status"><b>Bienvenue!</b> Choisissez maintenant comment vous reviendrez : votre empreinte ou votre visage, ou un mot de passe.</p>` : ok ? `<p class="succes" role="status">C'est fait. <a href="/client">Continuer vers mon site</a></p>` : ""}
-${url.searchParams.get("autres") ? `<div class="alerte" role="alert"><b>Un autre appareil est déjà connecté à votre compte.</b> Regardez la liste ci-dessous. Si vous ne le reconnaissez pas, déconnectez-le, retirez son accès et le mot de passe s'il n'est pas le vôtre, puis écrivez-nous tout de suite par texto.</div><p><a class="btn second" href="/client">Tout est beau, continuer vers mon portail</a></p>` : ""}
+  return html(page("Compte", `<a class="retour" href="/client">Mon portail</a><h1>${esc(compte.nom)}</h1>${Object.hasOwn(REFUS, ok) ? `<div class="alerte" role="alert">${REFUS[ok]}</div>` : ok === "premier" ? `<p class="succes" role="status"><b>Bienvenue!</b> Choisissez maintenant comment vous reviendrez : votre empreinte ou votre visage, ou un mot de passe.</p>` : ok === "1" ? `<p class="succes" role="status">C'est fait. <a href="/client">Continuer vers mon site</a></p>` : ""}
+${url.searchParams.get("autres") === "1" && ses.length + cles.length > 1 ? `<div class="alerte" role="alert"><b>Un autre appareil est déjà connecté à votre compte.</b> Regardez la liste ci-dessous. Si vous ne le reconnaissez pas, déconnectez-le, retirez son accès et le mot de passe s'il n'est pas le vôtre, puis écrivez-nous tout de suite par texto.</div><p><a class="btn second" href="/client">Tout est beau, continuer vers mon portail</a></p>` : ""}
 <h2>Accès par empreinte ou visage</h2>
 ${cles.length ? `<ul class="demandes">${cles.map((k) => `<li class="demande"><p class="entete"><b>${esc(k.appareil || "Appareil")}</b><span>Activé le ${esc(quand(k.cree))}${k.vu ? `, utilisé le ${esc(quand(k.vu))}` : ""}</span></p><form method="post" action="/client/compte/cle"><input type="hidden" name="id" value="${esc(k.id)}"><button class="btn second" type="submit">Retirer cet accès</button></form></li>`).join("")}</ul>` : `<p>Aucun appareil activé pour l'instant.</p>`}
 <div data-bio><p><button class="btn" type="button" data-action="creer-cle" ${BIO("Activer")} data-suffixe=" sur cet appareil">Activer sur cet appareil</button></p></div><p class="retourjs" role="status" aria-live="polite"></p>
 <h2>Mot de passe</h2>
-<p class="aide">${aMdp ? "Vous avez un mot de passe." : "Facultatif. Utile sur un ordinateur qui n'a ni empreinte ni visage."}${A.chiffresTel(compte.telephone) ? ` Pour entrer, vous donnez votre cellulaire (${esc(compte.telephone)}) et ce mot de passe.` : ""}</p>
-<form method="post" action="/client/compte/mdp">${aMdp ? `<label>Mot de passe actuel<input type="password" name="ancien" autocomplete="current-password" maxlength="${A.MDP_MAX}"></label>` : ""}${CHAMP_MDP(true).replace("Mot de passe (", aMdp ? "Nouveau mot de passe (" : "Mot de passe (")}<button class="btn second" type="submit">${aMdp ? "Changer mon mot de passe" : "Créer un mot de passe"}</button></form>
-${aMdp ? `<form method="post" action="/client/compte/mdp/retirer"><button class="btn second" type="submit">Retirer mon mot de passe</button></form>` : ""}
+<p class="aide">${aMdp ? "Vous avez un mot de passe." : "Facultatif. Utile sur un ordinateur qui n'a ni empreinte ni visage."}${compte.tel ? ` Pour entrer, vous donnez votre cellulaire (${esc(compte.telephone)}) et ce mot de passe.` : ""}</p>
+<form method="post" action="/client/compte/mdp">${aMdp ? `<label>Mot de passe actuel<input type="password" name="ancien" autocomplete="current-password" maxlength="${A.MDP_MAX}"></label>` : ""}${CHAMP_MDP(true).replace("Mot de passe (", aMdp ? "Nouveau mot de passe (" : "Mot de passe (")}<button class="btn second" type="submit">${aMdp ? "Changer mon mot de passe" : "Créer un mot de passe"}</button>${aMdp ? ` <button class="btn second" type="submit" formaction="/client/compte/mdp/retirer" formnovalidate>Retirer mon mot de passe</button>` : ""}</form>
 <h2>Appareils connectés</h2><ul class="demandes">${ses.map((s) => `<li class="demande"><p class="entete"><b>${esc(s.appareil || "Appareil")}${s.id_h === compte.session ? " (celui-ci)" : ""}</b><span>Dernière visite : ${esc(quand(s.vu))}</span></p>${s.id_h === compte.session ? "" : `<form method="post" action="/client/compte/appareil"><input type="hidden" name="id" value="${esc(s.id_h)}"><button class="btn second" type="submit">Déconnecter cet appareil</button></form>`}</li>`).join("")}</ul>
 <form method="post" action="/client/deconnexion"><button class="btn second" type="submit">Me déconnecter</button></form>
 <p class="pied">Un appareil perdu ou volé? Écrivez-nous tout de suite par texto, ou à ${COURRIEL} : on coupe ses accès.</p>`, { compte }));
