@@ -31,7 +31,7 @@ une à la fois. **M01 est en préproduction seulement, en attente de sa validati
 | Interventions en attente | Fait | demandes de changement du portail (table `changements`), avec le temps qui reste sur 48 heures |
 | Alertes techniques | Partiel | une seule alerte réelle : l'aperçu qui ne s'affiche pas. La surveillance des liens est la mission M03 |
 | Clic pour agrandir, retour facile | Fait | écran : Entrée, Échap, bouton Bureau, bouton Précédent du navigateur, adresse `#site-…` |
-| Recherche instantanée | Fait | écran : sans accents ni majuscules ; 21 ms par frappe avec 500 sites |
+| Recherche instantanée | Fait | écran : sans accents ni majuscules ; 20 à 30 ms par frappe avec 500 sites |
 | Filtres par état et par type de commerce | Fait | écran |
 | Filtre par employé | **Pas fait** | il n'existe encore ni employé ni site assigné : c'est la mission M02. Aucun bouton factice n'a été mis |
 | Taille réglable, grille adaptative | Fait | écran ; la taille est gardée par appareil |
