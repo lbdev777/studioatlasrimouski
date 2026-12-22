@@ -208,6 +208,8 @@ main{flex:1;padding:6px var(--bord) 36px;outline:0}
   .outils [data-action=onglet],.outils [data-action=actualiser]{display:none}
   .ouverte .ecran iframe{border-radius:0!important;box-shadow:none!important}
   .ouverte .etat span{display:none}
+  .moi{display:none}
+  .vers-demandes{padding:2px 10px 0}
 }
 @media (hover:none){.cherche kbd{display:none}.loupe{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

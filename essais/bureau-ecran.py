@@ -142,7 +142,7 @@ async def main():
         merr = []; mp.on("pageerror", lambda e: merr.append(str(e)))
         await mp.goto(BASE + "/employee"); await mp.wait_for_selector(".fenetre.pret", timeout=20000); await mp.wait_for_timeout(800)
         g = await mp.evaluate("({ large: document.documentElement.scrollWidth, ecran: innerWidth, colonnes: getComputedStyle(document.querySelector('.grille')).gridTemplateColumns.split(' ').length, cadres: document.querySelectorAll('iframe').length })")
-        vrai(g["large"] == g["ecran"] and g["colonnes"] == 1 and g["cadres"] <= 6, f"cellulaire : aucune barre de défilement horizontale, une colonne, {g['cadres']} aperçus chargés seulement")
+        vrai(g["large"] == g["ecran"] == 390 and g["colonnes"] == 1 and g["cadres"] <= 6, f"cellulaire : aucune barre de défilement horizontale, une colonne, {g['cadres']} aperçus chargés seulement")
         await mp.tap('.etats [data-etat="prospect"]'); vrai(await mp.locator(".case:not([hidden])").count() == 12, "cellulaire : les filtres répondent au doigt")
         await mp.tap('.etats [data-etat=""]'); await mp.tap(".case:nth-child(2) .ouvrir"); await mp.wait_for_selector(".fenetre.ouverte.pret", timeout=15000); await mp.wait_for_timeout(700)
         mid = await mp.evaluate("+document.querySelector('.ouverte').closest('.case').dataset.id"); mf = [f for f in mp.frames if f"/employee/apercu/{mid}?" in f.url][0]

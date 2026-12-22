@@ -24,11 +24,16 @@ ALTER TABLE changements ADD COLUMN prix REAL;            -- prix proposé pour u
 ALTER TABLE changements ADD COLUMN prix_etat TEXT;       -- propose | accepte | refuse
 UPDATE changements SET complet = ts WHERE complet IS NULL;
 UPDATE changements SET echeance = ts + 172800000 WHERE echeance IS NULL;
+UPDATE changements SET mois = strftime('%Y-%m', ts / 1000, 'unixepoch', '-5 hours') WHERE mois IS NULL;
 
 CREATE TABLE IF NOT EXISTS dossier_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, dossier_id INTEGER NOT NULL REFERENCES changements(id) ON DELETE CASCADE,
   ts INTEGER NOT NULL, cote TEXT NOT NULL CHECK (cote IN ('client', 'studio')), auteur TEXT NOT NULL, compte_id INTEGER, texte TEXT NOT NULL,
   lu INTEGER);                                           -- moment où l'autre côté a ouvert le dossier après ce message
 CREATE INDEX IF NOT EXISTS dossier_messages_dossier ON dossier_messages(dossier_id, ts);
+-- Les demandes d'avant la phase 3 deviennent des dossiers : leur texte d'origine ouvre la conversation.
+INSERT INTO dossier_messages (dossier_id, ts, cote, auteur, compte_id, texte)
+  SELECT c.id, c.ts, 'client', COALESCE(k.nom, 'Commerçant'), c.compte_id, c.texte FROM changements c LEFT JOIN comptes k ON k.id = c.compte_id
+  WHERE NOT EXISTS (SELECT 1 FROM dossier_messages m WHERE m.dossier_id = c.id);
 -- Pièces jointes : les octets sont dans le stockage des photos, sous une clé privée que /img ne sert jamais.
 CREATE TABLE IF NOT EXISTS dossier_pieces (id INTEGER PRIMARY KEY AUTOINCREMENT, dossier_id INTEGER NOT NULL REFERENCES changements(id) ON DELETE CASCADE,
   message_id INTEGER, site_id INTEGER NOT NULL, cle TEXT NOT NULL UNIQUE, type TEXT NOT NULL, taille INTEGER NOT NULL, ts INTEGER NOT NULL, cote TEXT NOT NULL);
