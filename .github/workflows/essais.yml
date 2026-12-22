@@ -1,0 +1,24 @@
+# Lance tous les essais dans le moteur local du coureur : rien ne touche Cloudflare, aucun secret n'est nécessaire.
+#
+# Pour l'instant, seulement à la demande (onglet Actions, « Run workflow ») : le 21 décembre 2026, GitHub a refusé de
+# démarrer la tâche (« account is locked due to a billing issue »). Une fois le compte débloqué, remplacer la ligne
+# « workflow_dispatch: » par les trois lignes ci-dessous pour lancer les essais à chaque poussée :
+#   push:
+#     branches: [main, preprod]
+name: Essais
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Wrangler est installé hors du dépôt, pour que ses fichiers ne se mêlent pas à ceux du site.
+      - run: npm install --prefix "$RUNNER_TEMP/outils" wrangler@4
+      - run: WRANGLER="$RUNNER_TEMP/outils/node_modules/.bin/wrangler" essais/lancer.sh

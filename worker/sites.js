@@ -6,6 +6,9 @@
 // Les données vivent dans D1 (table sites), les photos dans KV (clés sites/<id>/<x>.jpg, servies par /img/).
 
 import { PHOTOS } from "./photos.js";
+import { blocAcces } from "./console-portail.js";
+import { portailDuSite } from "./portail.js";
+import { noter, fermerOrphelins } from "./acces.js";
 import { THEMES, POLICES_TITRE, POLICES_TEXTE, design, nettoyerDesign, nettoyerSections, SECTIONS_LIBRES, SECTIONS_MESURE } from "./design.js";
 
 const TZ = "America/Toronto";
@@ -43,8 +46,8 @@ function heure(t) {
   const h = +m[1], mi = +m[2];
   return h + " h" + (mi ? " " + String(mi).padStart(2, "0") : "");
 }
-const okHeure = (t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || ""));
-const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/i.test(String(u || ""));
+export const okHeure = (t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || ""));
+export const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/i.test(String(u || ""));
 function itineraire(d) {
   if (!d.adresse) return "";
   const q = [d.adresse, d.ville, d.codepostal].filter(Boolean).join(", ");
@@ -272,7 +275,8 @@ ${L.titre ? `<h2 id="h-${k}">${esc(L.titre)}</h2>` : ""}${L.intro ? `<p class="i
   const corps = [...(Array.isArray(d.ordre) ? d.ordre : []), ...ORDRE_DEFAUT].filter((k) => BLOCS[k] !== undefined && !vus.has(k) && vus.add(k)).map((k) => BLOCS[k]).join("\n");
 
   const lienSlug = encodeURIComponent(row.slug || "");
-  const bandeau = apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
+  const bandeau = mode === "demo" ? `<div class="apercu" role="note"><div class="w"><p><strong>Site de démonstration.</strong> Ce commerce est inventé, et ses photos sont générées par IA.</p></div></div>`
+    : apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
   const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre cette semaine.</h2>
 <p>30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="btn" href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a> <a class="btn ghost" href="${origine}/forfaits.html">Voir les prix</a></p>
@@ -324,7 +328,7 @@ ${theme === "chantier" && d.rbq ? `<div class="rbq-bar"><div class="w">Licence R
 ${heroHtml}
 ${corps}
 ${finApercu}</main>
-<footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}</p></div></footer>
+<footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}${enligne ? `${credit ? " · " : ""}<a href="/admin" rel="nofollow">Gestion</a>` : ""}</p></div></footer>
 ${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
 <script>(function(){var T0=Date.now();var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
 function mn(t){var a=t.split(':');return +a[0]*60+(+a[1]);}function f(t){var a=t.split(':'),h=+a[0],m=+a[1];return h+' h'+(m?' '+(m<10?'0':'')+m:'');}
@@ -512,7 +516,7 @@ h1{letter-spacing:-.035em}.gal-grid.v-grille figure{aspect-ratio:1}.svc-list i{c
 };
 
 // ---------- pages publiques ----------
-const PUBLIC_HEADERS = {
+export const PUBLIC_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
@@ -534,9 +538,15 @@ async function sha(data) {
 
 // /apercu/<slug> (page) et /apercu/<slug>/v (ouverture, envoyée par la page après 1,5 s)
 export async function handleApercu(request, env, ctx, url) {
-  const m = url.pathname.match(/^\/apercu\/([a-z0-9-]{3,60})(\/v)?\/?$/);
+  const m = url.pathname.match(/^\/apercu\/([a-z0-9-]{3,60})(\/v|\/admin(?:\/.*)?)?\/?$/);
   if (!m || !env.DB) return null;
   const row = await env.DB.prepare("SELECT * FROM sites WHERE slug = ? AND statut != 'archive'").bind(m[1]).first();
+  // Le portail du commerce vit à l'adresse de son site : ici tant qu'il n'a pas son domaine, puis sur son domaine.
+  if (m[2] && m[2] !== "/v") {
+    if (!row) return new Response(PAGE_INTROUVABLE, { status: 404, headers: { ...PUBLIC_HEADERS, "cache-control": "no-store", "x-robots-tag": "noindex" } });
+    if (row.statut === "enligne" && row.domaine) return Response.redirect(`https://${row.domaine}/admin`, 302);
+    return portailDuSite(request, env, ctx, url, row, `/apercu/${m[1]}/admin`, url.origin);
+  }
   if (m[2]) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
     const corps = (await request.text().catch(() => "")).slice(0, 500);
@@ -618,7 +628,9 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   const row = await env.DB.prepare("SELECT * FROM sites WHERE domaine = ? AND statut = 'enligne'").bind(nu).first();
   if (!row) return new Response("Ce site n'est pas en ligne.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (host !== nu) return Response.redirect("https://" + nu + url.pathname + url.search, 301);
-  if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return portailDuSite(request, env, ctx, url, row, "/admin", ORIGINE);
+  if (["/client.css", "/client.js", "/favicon.svg"].includes(url.pathname)) return env.ASSETS.fetch(request);   // les fichiers du portail
+  if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${nu}/</loc><lastmod>${new Date(row.modifie).toISOString().slice(0, 10)}</lastmod></url></urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });
   if (url.pathname === "/api/site-demande") return siteDemande(request, env, row);
   if (url.pathname === "/api/site-avis") return siteAvis(request, env, row);
@@ -660,7 +672,7 @@ function parseServices(txt) {
 }
 const servicesTexte = (arr) => (arr || []).map((s) => [s.n, s.d, s.p].filter((x, i) => x || (i === 1 && s.p)).join(" | ")).join("\n");
 
-async function geocoder(d) {
+export async function geocoder(d) {
   if (!d.adresse) return null;
   try {
     const q = [d.adresse, d.ville || "Rimouski", d.codepostal, "Québec", "Canada"].filter(Boolean).join(", ");
@@ -769,7 +781,7 @@ function formulaire(row, d, { msg = "" } = {}) {
 ${msg ? `<div class="ok">${esc(msg)}</div>` : ""}
 ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><input readonly value="${esc(lien)}" aria-label="Lien de l'aperçu"><button type="button" data-copy="${esc(lien)}">Copier le lien</button><a class="btn" style="background:#E9F2F7;color:#0B1B33" href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a></div>
 <p class="muted" style="font-size:13px;margin:8px 0 0">Vos propres ouvertures ne sont pas comptées. Vous recevez un courriel quand le commerce l'ouvre.</p></section>` : ""}
-<form method="post" action="${action}" class="sf">
+<form method="post" action="${action}" class="sf">${row ? `<input type="hidden" name="m" value="${row.modifie}">` : ""}
 <section class="card"><h2>Le commerce</h2>
 <div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || "")}"></label>
 <label>Métier<input name="metier" id="metier" maxlength="60" value="${v("metier")}" placeholder="Garage, salon de coiffure, café…"></label>
@@ -977,9 +989,30 @@ export async function sitesAdmin(request, env, p, ui) {
       const row = await DB.prepare("SELECT * FROM sites WHERE id = ?").bind(id).first();
       if (!row) return redirect("/admin/sites");
       const d = lireData(row);
-      const save = (data, extra = "", binds = []) => DB.prepare(`UPDATE sites SET data = ?, modifie = ?${extra} WHERE id = ?`).bind(JSON.stringify(data), now, ...binds, id).run();
+      // Enregistre seulement si le site n'a pas changé depuis sa lecture (modifie) : la console n'écrase jamais un changement
+      // fait entre-temps par le commerçant ou dans un autre onglet. Retourne false s'il faut recommencer.
+      const save = async (data, extra = "", binds = []) => {
+        const apres = JSON.stringify(data), quand = Math.max(now, row.modifie + 1);
+        const maj = DB.prepare(`UPDATE sites SET data = ?, modifie = ?${extra} WHERE id = ? AND modifie = ?`).bind(apres, quand, ...binds, id, row.modifie);
+        // L'état d'avant est gardé pour l'historique du portail client, dans la même transaction.
+        const avant = DB.prepare("INSERT INTO versions (site_id, ts, acteur, section, resume, data) SELECT id, ?, 'studio', 'studio', 'Mise à jour par Studio Atlas', data FROM sites WHERE id = ? AND modifie = ? AND data != ?").bind(quand, id, row.modifie, apres);
+        let r;
+        try { r = (await DB.batch([avant, maj]))[1]; }
+        catch { r = await maj.run(); }                               // tables du portail absentes : on enregistre quand même
+        if (r.meta.changes !== 1) return false;
+        await noter(env, "studio", "site.modifie", { site: id });
+        return true;
+      };
+      const conflit = () => redirect(`/admin/sites/${id}?ok=conflit`);
+      // Les photos se changent seules, dans la base : le reste du site (un prix que le commerçant vient de modifier) n'est pas réécrit.
+      const savePhotos = async (photos) => {
+        await DB.prepare("UPDATE sites SET data = json_set(data, '$.photos', json(?)), modifie = MAX(?, modifie + 1) WHERE id = ?").bind(JSON.stringify(photos), now, id).run();
+        await noter(env, "studio", "site.modifie", { site: id, detail: "photos" });
+      };
       if (!m[2]) {
         const fd = await request.formData();
+        // La fiche a été ouverte avant un changement : on n'enregistre pas par-dessus.
+        if (fd.get("m") !== null && String(fd.get("m")) !== String(row.modifie)) return conflit();
         const nom = String(fd.get("nom") || "").trim().slice(0, 80) || row.nom;
         const nd = lireFormulaire(fd, d);
         if (nd.adresse !== d.adresse || nd.ville !== d.ville || !d.lat) {
@@ -995,7 +1028,7 @@ export async function sitesAdmin(request, env, p, ui) {
           const pris = await DB.prepare("SELECT id FROM sites WHERE domaine = ? AND id != ?").bind(domaine, id).first();
           if (pris) domaine = row.domaine;
         }
-        await save(nd, ", nom = ?, theme = ?, statut = ?, domaine = ?, notes = ?", [nom, theme, statut, domaine, String(fd.get("notes") || "").slice(0, 2000)]);
+        if (!(await save(nd, ", nom = ?, theme = ?, statut = ?, domaine = ?, notes = ?", [nom, theme, statut, domaine, String(fd.get("notes") || "").slice(0, 2000)]))) return conflit();
         return redirect(`/admin/sites/${id}?ok=1`);
       }
       if (m[2] === "photos") {
@@ -1010,14 +1043,14 @@ export async function sitesAdmin(request, env, p, ui) {
           await env.IMAGES.put(k, buf, { metadata: { type: "image/jpeg", site: id, at: now } });
           d.photos.push(k); ajout++;
         }
-        await save(d);
+        await savePhotos(d.photos);
         return redirect(`/admin/sites/${id}?ok=photos&n=${ajout}&r=${refus}#photos`);
       }
       if (m[2] === "photos/biblio") {
         const fd = await request.formData();
         const valides = new Set(PHOTOS.map((x) => x.k));
         for (const k of fd.getAll("k").map(String)) if (valides.has(k) && !d.photos.includes(k) && d.photos.length < 10) d.photos.push(k);
-        await save(d);
+        await savePhotos(d.photos);
         return redirect(`/admin/sites/${id}?ok=photos#photos`);
       }
       if (m[2] === "photos/premier" || m[2] === "photos/retirer") {
@@ -1026,13 +1059,17 @@ export async function sitesAdmin(request, env, p, ui) {
         if (d.photos.includes(k)) {
           d.photos = d.photos.filter((x) => x !== k);
           if (m[2] === "photos/premier") d.photos.unshift(k); else await supprimerPhoto(env, k);
-          await save(d);
+          await savePhotos(d.photos);
         }
         return redirect(`/admin/sites/${id}#photos`);
       }
       if (m[2] === "supprimer") {
+        // La base d'abord : si elle refuse, les photos sont encore là. Les accès, l'historique et les changements du portail
+        // partent avec le site (ON DELETE CASCADE), et les demandes de ses clients aussi : on ne les garde pas sans lui.
+        await DB.batch([DB.prepare("DELETE FROM site_vues WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM site_demandes WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM site_avis WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM sites WHERE id = ?").bind(id)]);
+        try { await fermerOrphelins(env); } catch {}                 // tables du portail absentes : rien à fermer
+        await noter(env, "studio", "site.supprime", { detail: row.nom });
         for (const k of d.photos) await supprimerPhoto(env, k);
-        await DB.batch([DB.prepare("DELETE FROM site_vues WHERE site_id = ?").bind(id), DB.prepare("DELETE FROM sites WHERE id = ?").bind(id)]);
         return redirect("/admin/sites");
       }
     }
@@ -1046,7 +1083,7 @@ export async function sitesAdmin(request, env, p, ui) {
     if (!row) return redirect("/admin/sites");
     const u = new URL(request.url);
     const ok = u.searchParams.get("ok");
-    const msg = ok === "compo" ? "Aperçu créé à partir de la composition du client. Remplacez les photos d'exemple par ses vraies photos, vérifiez les textes, puis envoyez-lui le lien." : ok === "cree" ? "Aperçu créé. Ajoutez maintenant quelques photos, puis copiez le lien." : ok === "photos" ? `Photos enregistrées.${u.searchParams.get("r") > 0 ? ` ${u.searchParams.get("r")} photo(s) refusée(s) : format non reconnu, trop lourde, ou limite de 10 atteinte.` : ""}` : ok ? "Enregistré." : "";
+    const msg = ok === "compo" ? "Aperçu créé à partir de la composition du client. Remplacez les photos d'exemple par ses vraies photos, vérifiez les textes, puis envoyez-lui le lien." : ok === "cree" ? "Aperçu créé. Ajoutez maintenant quelques photos, puis copiez le lien." : ok === "photos" ? `Photos enregistrées.${u.searchParams.get("r") > 0 ? ` ${u.searchParams.get("r")} photo(s) refusée(s) : format non reconnu, trop lourde, ou limite de 10 atteinte.` : ""}` : ok === "conflit" ? "Rien n'a été enregistré : ce site a changé depuis l'ouverture de la fiche (par le commerçant dans son portail, ou dans un autre onglet). La fiche montre maintenant l'état à jour. Refaites votre changement." : ok ? "Enregistré." : "";
     const vues = (await DB.prepare("SELECT * FROM site_vues WHERE site_id = ? ORDER BY ts DESC LIMIT 50").bind(row.id).all()).results || [];
     const vuesHtml = vues.length ? `<table><tr><th>Quand</th><th>Appareil</th><th>Lieu</th></tr>${vues.map((v) => `<tr><td>${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(v.ts)))}</td><td>${esc(v.appareil || "")}</td><td>${esc(v.ville || "")}</td></tr>`).join("")}</table>` : `<p class="empty">Pas encore ouvert. Vos propres visites ne comptent pas.</p>`;
     let dem = [];
@@ -1056,8 +1093,9 @@ export async function sitesAdmin(request, env, p, ui) {
     const statLab = { attente: "En attente", publie: "Publié", refuse: "Refusé" };
     const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:13px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
     const typeLab = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
+    const portailHtml = await blocAcces(env, row);
     const demHtml = dem.length ? `<section class="card"><h2>Demandes reçues par le site (${dem.length})</h2>${dem.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return `<div class="msg"><div><span class="who">${esc(x.nom)}</span> <span class="tag">${esc(typeLab[x.type] || x.type)}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}${x.telephone ? " · " + esc(x.telephone) : ""}${x.courriel ? " · " + esc(x.courriel) : ""}</div><p>${[k.service && "Service : " + k.service, k.moment && "Moment : " + k.moment, k.adresse && "Adresse : " + k.adresse, k.message].filter(Boolean).map(esc).join("<br>")}</p></div>`; }).join("")}</section>` : "";
-    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => avisHtml + demHtml), c);
+    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => avisHtml + demHtml + portailHtml), c);
   }
   return redirect("/admin/sites");
 }

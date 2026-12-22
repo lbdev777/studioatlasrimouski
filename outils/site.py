@@ -23,7 +23,7 @@ def ecrire(p, s):
 LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123A6B"/>'
         '<path d="M14 14h36a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#A9D9EC"/>'
         '<text x="32" y="38" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="24" fill="#0B1B33">a</text></svg>')
-MENU = [("/forfaits.html", "Forfaits"), ("/exemples/", "Exemples"), ("/cybersecurite.html", "Sécurité"), ("/contact.html", "Contact")]
+MENU = [("/forfaits.html", "Forfaits"), ("/exemples/", "Exemples"), ("/demo.html", "Démo"), ("/cybersecurite.html", "Sécurité"), ("/contact.html", "Contact")]
 
 
 def haut(courant, apercu):
@@ -115,6 +115,7 @@ QUESTIONS = [
     ("Qu'est-ce qui arrive si mon changement n'est pas fait en 48 heures?", "On vous rembourse l'abonnement du mois. Les 48 heures commencent quand on a tout ce qu'il faut pour faire le changement, et l'heure de votre texto fait foi. Les détails sont dans <a href=\"/conditions.html#garantie\">nos conditions</a>."),
     ("Est-ce que je suis engagé longtemps?", "Le contrat dure 12 mois, puis continue de mois en mois. Vous pouvez annuler avant : vous payez alors seulement le mois commencé et les frais de création qui vous avaient été offerts, sans autre pénalité."),
     ("J'ai déjà une page Facebook. Pourquoi un site?", "Gardez-la, elle est utile. Votre site, c'est une adresse à votre nom que Google peut afficher, avec votre menu ou vos prix au complet, et qui ne disparaît pas dans un fil d'actualité."),
+    ("Est-ce que je peux changer mon site moi-même?", "Oui. Vous ouvrez votresite.ca/admin sur votre cellulaire et vous entrez avec Face ID ou votre empreinte. Sur un ordinateur, un mot de passe fait le même travail. Vous y changez votre horaire, vos prix et vos annonces, et vous y voyez les demandes de vos clients. Vous pouvez <a href=\"/demo.html\">l'essayer en démonstration</a>. Et si vous préférez ne toucher à rien, un texto suffit."),
     ("Je ne connais rien aux sites web. C'est grave?", "Non, c'est fait pour ça. Vous n'avez rien à installer ni à apprendre : vous nous envoyez un texto, et on fait le changement."),
     ("À qui appartient le site?", "Vos textes, vos photos et votre logo sont à vous. Le site lui-même est loué : si vous arrêtez, on le met hors ligne et on vous renvoie votre contenu sur demande."),
     ("Quelles villes servez-vous?", "Rimouski, Le Bic, Pointe-au-Père, Sainte-Luce, Saint-Anaclet, Sainte-Blandine, Saint-Narcisse, Saint-Fabien, Mont-Joli et les environs. Tout se fait par texto et par courriel, alors on travaille aussi avec les commerces d'ailleurs au Bas-Saint-Laurent."),
@@ -146,7 +147,7 @@ def accueil():
     lignes = "".join('<a class="tarif" href="/forfaits.html"><h3>%s<span class="pour">%s</span></h3><p class="quoi">%s<span class="frais">%s.</span></p><p class="prix">%d $<small>par mois</small></p></a>\n' % (n, pour, quoi, frais, prix) for n, pour, quoi, prix, frais in FORFAITS)
     o.append('''<section class="bloc bloc-givre" id="forfaits" aria-labelledby="h-forfaits"><div class="w">
  <h2 class="t2" id="h-forfaits">Cinq forfaits. Le prix est écrit d'avance.</h2>
- <p class="chapo">Chaque forfait comprend la conception, l'hébergement, la sécurité, les sauvegardes et vos changements par texto. Prix avant taxes.</p>
+ <p class="chapo">Chaque forfait comprend la conception, l'hébergement, la sécurité, les sauvegardes, votre portail et vos changements par texto. Prix avant taxes.</p>
  <div class="tarifs">
 %s </div>
  <p class="tarifs-note">Payé à l'année : 10 mois pour 12, et la création est offerte. Options à la carte : domaine clé en main, fiche Google entretenue, avis clients.</p>
@@ -169,12 +170,25 @@ def accueil():
   <figcaption>Exemple d'une demande de changement.</figcaption>
  </figure>
 </div></section>''')
+    o.append('''<section class="bloc bloc-givre" id="portail" aria-labelledby="h-portail"><div class="w promesse">
+ <div>
+  <h2 class="t2" id="h-portail">Ou gérez-le vous-même, avec Face ID ou votre empreinte.</h2>
+  <p class="chapo">Ouvrez votresite.ca/admin sur votre cellulaire : votre visage ou votre empreinte suffit, sans application à installer. Sur un ordinateur, un mot de passe fait le même travail. Vous y changez votre horaire, vos prix et vos annonces, et vous y lisez les demandes de vos clients.</p>
+  <ul class="precis">
+   <li><b>En ligne tout de suite.</b>Vous changez un prix, vos clients le voient.</li>
+   <li><b>Une erreur? On revient en arrière.</b>Chaque changement est gardé dans l'historique.</li>
+   <li><b>Vous préférez ne toucher à rien?</b>Un texto, et on le fait pour vous.</li>
+  </ul>
+  <div class="suite"><a class="btn btn-signal" href="/demo.html">Essayer le portail</a></div>
+ </div>
+ <div class="vitrine portail-vit"><div class="vit-ecran"><div class="frame" data-w="390"><iframe src="/demo/portail?m=restaurant" loading="lazy" title="Le portail, en démonstration" tabindex="-1" aria-hidden="true"></iframe></div><a href="/demo.html" aria-label="Essayer le portail en démonstration"></a></div></div>
+</div></section>''')
     o.append('''<section class="bloc bloc-marine" id="securite" aria-labelledby="h-securite"><div class="w">
  <h2 class="t2" id="h-securite">Un site protégé, sans que vous ayez à y penser.</h2>
  <p class="chapo">La sécurité est comprise dans chaque forfait. Voici ce que ça veut dire, en mots simples.</p>
  <ul class="garde">
   <li><h3>Le cadenas sur toutes vos pages</h3><p>Ce que vos clients lisent et écrivent sur votre site voyage chiffré. Le certificat se renouvelle tout seul.</p></li>
-  <li><h3>Rien à pirater de votre côté</h3><p>Pas de mot de passe à protéger, pas d'extensions à mettre à jour. Vos changements passent par nous.</p></li>
+  <li><h3>Une seule porte, bien gardée</h3><p>Aucune extension à mettre à jour. Votre page de gestion s'ouvre avec Face ID ou votre empreinte ; le mot de passe est facultatif.</p></li>
   <li><h3>Un réseau qui encaisse les attaques</h3><p>Si des pirates inondent votre site de fausses visites pour le faire tomber, c'est le réseau qui absorbe le coup.</p></li>
   <li><h3>Votre contenu sauvegardé en continu</h3><p>On peut tout remettre comme c'était à n'importe quel moment des 30 derniers jours.</p></li>
  </ul>
@@ -216,10 +230,11 @@ def accueil():
 def cyber():
     mesures = [
         ("Le cadenas sur toutes vos pages", "Tout ce que vos clients lisent ou écrivent sur votre site voyage chiffré. Le certificat se renouvelle tout seul : il n'expire jamais par oubli.", "HTTPS obligatoire sur chaque page (HSTS), chiffrement TLS 1.2 ou plus récent."),
-        ("Rien à pirater de votre côté", "Un mot de passe faible ou une extension oubliée, c'est la porte d'entrée classique des pirates. Votre site n'a ni l'un ni l'autre : vos changements passent par nous, par texto.", "Aucun panneau d'administration public, aucune extension tierce."),
+        ("Une seule porte, bien gardée", "Une extension oubliée ou un mot de passe faible, c'est la porte d'entrée classique des pirates. Votre site n'a aucune extension, et sa page de gestion s'ouvre avec Face ID ou votre empreinte. Si vous choisissez un mot de passe, dix essais ratés ferment cette porte pendant quinze minutes.", "Aucune extension tierce. Mot de passe facultatif, d'au moins 10 caractères, bloqué après 10 essais ratés."),
         ("Un réseau qui encaisse les attaques", "Quand des pirates inondent un site de fausses visites pour le faire tomber, c'est le réseau qui absorbe le coup, pas votre site.", "Hébergement sur le réseau mondial de Cloudflare, protection contre les attaques par déni de service comprise."),
         ("Des formulaires qui ne se font pas inonder", "Les robots qui remplissent les formulaires sont écartés, et le nombre d'envois par minute est limité. Votre boîte de réception reste propre.", "Champ piège, délai minimal et limite de 5 envois par minute par connexion."),
         ("Personne ne peut maquiller votre site", "Un fraudeur ne peut pas afficher votre site à l'intérieur d'une fausse page pour piéger vos clients.", "En-têtes de sécurité sur chaque page, dont la protection contre le détournement de clic."),
+        ("Face ID ou votre empreinte d'abord", "Vous entrez avec l'empreinte ou le visage de votre appareil : rien à deviner ni à voler, et un faux site ne peut pas se faire passer pour le vrai. Sur un ordinateur, vous pouvez choisir un mot de passe ; on n'en garde qu'une empreinte, jamais le mot de passe lui-même.", "Clés d'accès (norme WebAuthn), mot de passe facultatif dérivé par PBKDF2, liens d'invitation à usage unique, appareils révocables, journal de chaque action."),
         ("Votre contenu sauvegardé en continu", "Vos textes, vos prix, votre horaire et les demandes de vos clients sont sauvegardés à mesure. On peut tout remettre comme c'était à n'importe quel moment des 30 derniers jours.", "Restauration à la minute près sur 30 jours. Gardez quand même une copie de vos photos originales."),
         ("Les mises à jour, c'est nous", "Quand une faille est découverte, on corrige tous les sites en même temps. Vous n'avez rien à installer, jamais.", "Un seul moteur, tenu à jour pour tous les sites."),
         ("Vos renseignements restent les vôtres", "Les messages reçus par vos formulaires vous sont transmis. On ne les vend pas et on ne s'en sert pas pour autre chose.", 'Les détails sont dans notre <a href="/confidentialite.html">politique de confidentialité</a>.'),
@@ -307,6 +322,14 @@ def conditions():
  </ul>
  <p>Pendant ce temps, la garantie 48 heures est suspendue. On remet tout en marche dès que c'est possible, et on vous tient au courant par texto ou par courriel.</p>
 
+ <h2 id="portail">Votre portail</h2>
+ <p>Votre accès au portail est personnel. Vous y entrez par un lien à usage unique, puis par l'empreinte, le visage ou le NIP de votre appareil, ou par un mot de passe que vous choisissez et que vous gardez pour vous. Ce que vous y changez paraît sur votre site sous votre responsabilité, et chaque changement est gardé dans un historique qui permet de revenir en arrière.</p>
+ <ul>
+  <li><b>Un appareil perdu ou volé :</b> écrivez-nous tout de suite. On coupe ses accès et on vous envoie un nouveau lien.</li>
+  <li><b>Un employé qui part :</b> demandez-nous de retirer son accès. Il perd l'accès à l'instant.</li>
+  <li><b>Les demandes de vos clients :</b> elles vous appartiennent. Vous pouvez les télécharger en tout temps.</li>
+ </ul>
+
  <h2>La disponibilité de votre site</h2>
  <p>On prend les moyens raisonnables pour que votre site reste en ligne, rapide et sécurisé. Comme pour n'importe quel service en ligne, on ne peut pas promettre qu'il ne sera jamais interrompu. Quand une interruption dépend de nous, on la corrige en priorité. Notre page <a href="/cybersecurite.html">Cybersécurité</a> décrit ce qu'on fait pour protéger votre site.</p>
 
@@ -330,6 +353,39 @@ def conditions():
              "", "/contact.html#apercu", contenu)
 
 
+DEMOS = [("restaurant", "demo.html", "Restaurant", "un restaurant"), ("garage", "demo-garage.html", "Garage", "un garage"), ("salon", "demo-salon.html", "Salon", "un salon de coiffure")]
+
+
+def demos():
+    for m, fichier, nom, un in DEMOS:
+        choix = "".join('<a href="/%s"%s>%s</a>' % (f, ' aria-current="page"' if f == fichier else "", n) for _, f, n, _ in DEMOS)
+        contenu = '''<section class="ph"><div class="w">
+ <h1>Changez un prix. Voyez-le sur le site.</h1>
+ <p>Voici le portail que chaque client reçoit. Ici, le commerce est inventé et rien n'est enregistré. Essayez-le autant que vous voulez.</p>
+ <p class="demo-choix">%s</p>
+</div></section>
+<section class="bloc"><div class="w demo-cadres">
+ <div><h2 class="demo-titre">1. Le portail du commerçant</h2><div class="demo-cadre"><iframe src="/demo/portail?m=%s" title="Portail de démonstration : le menu et les prix"></iframe></div></div>
+ <div><h2 class="demo-titre">2. Son site, tel que ses clients le voient</h2><div class="demo-cadre"><iframe name="site-demo" id="site-demo" src="/demo/site?m=%s" title="Site de démonstration"></iframe></div></div>
+</div></section>
+<section class="bloc bloc-givre" aria-labelledby="h-vrai"><div class="w deux">
+ <div><h2 class="t2" id="h-vrai">Dans le vrai portail, vous gérez aussi le reste.</h2>
+ <p class="chapo">La démonstration montre les prix. Le portail de chaque client va plus loin, toujours aussi simplement.</p>
+ <div class="suite"><a class="btn btn-signal" href="/contact.html#apercu">Recevoir mon aperçu gratuit</a><a class="link" href="/forfaits.html">Voir les forfaits</a></div></div>
+ <ul class="liste">
+  <li><b>Votre horaire</b>Vos heures d'ouverture, une fermeture, une note pour les jours fériés.</li>
+  <li><b>Vos annonces et vos offres</b>Un message en haut du site, une promotion avec sa date de fin.</li>
+  <li><b>Les demandes de vos clients</b>Rendez-vous, soumissions et messages reçus par votre site, avec le numéro à rappeler.</li>
+  <li><b>L'historique</b>Chaque changement est gardé. Une erreur se corrige en un geste.</li>
+  <li><b>Face ID, votre empreinte ou un mot de passe</b>Vous ouvrez votresite.ca/admin, et c'est votre visage qui ouvre la porte.</li>
+  <li><b>Et pour tout le reste, un texto</b>Une photo, une nouvelle section : on s'en occupe en 48 heures, ou votre mois est remboursé.</li>
+ </ul>
+</div></section>''' % (choix, m, m)
+        nouvelle(fichier, "Démonstration du portail pour %s | Studio Atlas Rimouski" % un,
+                 "Changez un prix dans le portail et voyez-le paraître sur le site : la démonstration de l'outil que reçoit chaque client de Studio Atlas, à Rimouski.",
+                 "/demo.html", "/contact.html#apercu", contenu)
+
+
 G48 = ("en moins de 48 heures", "en 48 heures, ou votre mois est remboursé")
 PAGES = [  # page, lien du menu à marquer, adresse de l'aperçu, phrases à remplacer
     ("forfaits.html", "/forfaits.html", "/contact.html#apercu", [G48]),
@@ -348,7 +404,7 @@ PAGES = [  # page, lien du menu à marquer, adresse de l'aperçu, phrases à rem
 
 def plan_du_site():
     s = lire("sitemap.xml")
-    for page, prio in (("cybersecurite.html", "0.7"), ("conditions.html", "0.3")):
+    for page, prio in (("cybersecurite.html", "0.7"), ("conditions.html", "0.3"), ("demo.html", "0.8"), ("demo-garage.html", "0.6"), ("demo-salon.html", "0.6")):
         loc = "https://studioatlasrimouski.ca/" + page
         if loc not in s:
             s = s.replace("</urlset>", "  <url><loc>%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>\n</urlset>" % (loc, JOUR, prio))
@@ -360,11 +416,11 @@ if __name__ == "__main__":
     ecrire("atlas.css", open(os.path.join(ICI, "base.css"), encoding="utf-8").read().rstrip() + "\n" + open(os.path.join(ICI, "refonte.css"), encoding="utf-8").read())
     for page, courant, apercu, phrases in PAGES:
         habiller(page, courant, apercu, phrases)
-    accueil(); cyber(); conditions(); plan_du_site()
+    accueil(); cyber(); conditions(); demos(); plan_du_site()
     # Où signaler une faille : la norme security.txt
     ecrire(".well-known/security.txt", "Contact: mailto:%s\nExpires: 2027-12-20T00:00:00Z\nPreferred-Languages: fr, en\nCanonical: https://studioatlasrimouski.ca/.well-known/security.txt\nPolicy: https://studioatlasrimouski.ca/cybersecurite.html\n" % COURRIEL)
     # Vérifications : chaque page a un seul en-tête et un seul pied, et plus aucune trace de l'ancien menu.
-    for page in [p[0] for p in PAGES] + ["index.html", "cybersecurite.html", "conditions.html"]:
+    for page in [p[0] for p in PAGES] + ["index.html", "cybersecurite.html", "conditions.html"] + [d[1] for d in DEMOS]:
         s = lire(page)
         assert s.count('<header class="hd">') == 1 and s.count('<footer class="ft">') == 1 and s.count('<main id="contenu">') == 1, page
         assert ">Prix</a>" not in s and "moins de 48 heures" not in s, page

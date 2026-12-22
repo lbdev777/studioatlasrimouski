@@ -4,6 +4,8 @@
 import { handleAdmin, recordVisit } from "./admin.js";
 import { serveImage } from "./photos.js";
 import { handleApercu, handleClientDomain } from "./sites.js";
+import { handlePortail } from "./portail.js";
+import { handleDemo } from "./demo.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
@@ -69,13 +71,27 @@ const SECURITE = {
   "content-security-policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
 };
 // Formulaires publics : 5 envois par minute par connexion, pour qu'un robot ne puisse pas inonder la boîte courriel.
-const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/admin/login"];
+const FORMULAIRES = ["/api/contact", "/api/site-demande", "/api/site-avis", "/admin/login", "/client/api/invitation", "/client/api/connexion", "/client/api/connexion/options"];
 
 // Pages du site (fichiers statiques) : seuls nos propres scripts s'exécutent. Un script injecté ne tournerait pas.
 // Chaque petit script écrit dans une page a son empreinte ici ; worker/securite.test.mjs vérifie qu'il n'en manque aucune.
 export const SCRIPTS_PERMIS = ["sha256-+0J+y8OqCCjYOJHETmJ9Eh77ZFKCMH9XP5PIbNGNIYA=", "sha256-3M5+jAsqm914CByF00VB3qhSWb3DjsB/NMwKrcegB3s=", "sha256-Q0psz9AbdWjMfMFZXV8fvBRgLHamg6bDkOEUFLYPTvM=", "sha256-S211MarnhCB+ZogDY9SKbdoQbnj2eQCRFNBLhn2eI2E=", "sha256-re+qsALlAO9Ps/I8TEZ1Lb8mLTkFSo4BYKJyyToPG/k=", "sha256-rkQAD1Usr7TqhqoFWCN15UOW6eCQZnJuXe4PD+VPULk=", "sha256-uK7k0Lk1qskedY2bEoDsXJVkrLChmG2J6qIi414Mtto=", "sha256-zW9INZkzPws7aLV/n6JwrLZiW1Iq73xgJq69xEWM91I="];
 const CSP_PAGES = "default-src 'self'; script-src 'self' " + SCRIPTS_PERMIS.map((h) => `'${h}'`).join(" ") +
   "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
+
+const MAX_ENVOI = 64000;
+// Lit un corps sans jamais garder plus que max octets. Retourne null s'il est plus gros.
+async function lirePlafonne(corps, max) {
+  const lecteur = corps.getReader(), morceaux = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) return new Blob(morceaux);
+    n += value.byteLength;
+    if (n > max) { await lecteur.cancel().catch(() => {}); return null; }
+    morceaux.push(value);
+  }
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -90,9 +106,21 @@ async function route(request, env, ctx) {
     const url = new URL(request.url);
     // Le chemin est comparé sans ses barres obliques de fin : « /admin/login/ » mène au même endroit que « /admin/login ».
     const chemin = url.pathname.replace(/\/+$/, "") || "/";
-    if (request.method === "POST" && env.LIMITE && FORMULAIRES.includes(chemin)) {
-      const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + chemin });
+    // Le portail vit aussi à l'adresse de chaque site (« …/admin/api/… ») : mêmes limites que sous /client.
+    if (request.method === "POST" && env.LIMITE && (FORMULAIRES.includes(chemin) || /\/admin\/api\/(invitation|connexion|connexion\/options|connexion\/mdp)$/.test(chemin))) {
+      const { success } = await env.LIMITE.limit({ key: (request.headers.get("cf-connecting-ip") || "") + url.hostname + chemin });
       if (!success) return new Response(JSON.stringify({ ok: false, error: "Trop d'envois d'un coup. Réessayez dans une minute." }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
+
+    // Aucun envoi public ne pèse plus que quelques kilo-octets : un envoi sans longueur annoncée, ou trop gros, est refusé
+    // avant d'être lu. Les photos passent par /admin, qui a sa propre connexion.
+    // (« /admin » est la console du studio sur nos hôtes seulement ; sur le domaine d'un client, c'est son portail.)
+    if (request.method === "POST" && !(chemin.startsWith("/admin") && estAtlas(url.hostname, env))) {
+      const annonce = request.headers.get("content-length");
+      // Longueur annoncée : elle suffit (le réseau la fait respecter). Sinon, on lit avec un plafond et la suite reçoit ce qui a été lu.
+      const lu = annonce !== null ? Number(annonce) <= MAX_ENVOI : request.body ? await lirePlafonne(request.body, MAX_ENVOI) : true;
+      if (!lu) return new Response(JSON.stringify({ ok: false, error: "Envoi trop volumineux." }), { status: 413, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+      if (lu !== true) request = new Request(request, { body: lu });
     }
 
     if (url.pathname.startsWith("/img/")) return serveImage(request, env, ctx, url);
@@ -110,6 +138,8 @@ async function route(request, env, ctx) {
     if (url.pathname.startsWith("/apercu/")) { const r = await handleApercu(request, env, ctx, url); if (r) return r; }
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
+    if (url.pathname === "/client" || url.pathname.startsWith("/client/")) return handlePortail(request, env, ctx, url);
+    if (url.pathname.startsWith("/demo/")) { const r = handleDemo(request, url); if (r) return r; }
     if (url.pathname === "/api/v" && request.method === "POST") {
       try { return await recordVisit(request, env); } catch (e) { console.error("Visite non comptée", e); return new Response(null, { status: 204 }); }
     }

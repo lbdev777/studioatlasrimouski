@@ -39,5 +39,31 @@
   ],
   // Plus de tâche planifiée : les photos sont toutes générées. Liste vide = aucun cron.
   "triggers": { "crons": [] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Préproduction : le même code, avec sa propre base et ses propres photos, derrière Cloudflare Access.
+  // Elle ne contient que des données de démonstration, jamais celles d'un vrai client.
+  //  - en ligne : Workers Builds la déploie à chaque poussée sur la branche « preprod » (npx wrangler deploy --env preprod) ;
+  //  - sur un poste de travail : npx wrangler dev --env preprod (tout est simulé localement, rien ne touche Cloudflare).
+  "env": {
+    "preprod": {
+      "name": "studioatlasrimouski-preprod",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "HOTE_PREPROD": "studioatlasrimouski-preprod.1608qc.workers.dev" },
+      "send_email": [
+        { "name": "EMAIL", "destination_address": "studioatlasrimouski@gmail.com" }
+      ],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "atlas-preprod", "database_id": "01886e37-54e9-447d-ac88-cfed0655be2f" }
+      ],
+      "images": { "binding": "IMG" },
+      "ratelimits": [
+        { "name": "LIMITE", "namespace_id": "1609", "simple": { "limit": 5, "period": 60 } }
+      ],
+      "kv_namespaces": [
+        { "binding": "IMAGES", "id": "55435d1529054e479e6c95a180c0d80a" }
+      ]
+    }
+  }
 }

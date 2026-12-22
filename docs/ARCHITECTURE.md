@@ -1,0 +1,231 @@
+# Architecture de la plateforme Atlas
+
+État au 21 décembre 2026. Ce document décrit ce qui existe dans le code, pas ce qui est prévu.
+Ce qui est prévu est dans [REGISTRE.md](REGISTRE.md).
+
+## En une page
+
+Un seul Worker Cloudflare (`worker/index.js`) répond à tout. Il n'y a ni serveur à entretenir,
+ni dépendance npm dans le code qui tourne en ligne.
+
+| Module | Adresse | Fichiers | État |
+| --- | --- | --- | --- |
+| Atlas Web (site du studio) | `/` | fichiers HTML produits par `outils/site.py` | En production |
+| Moteur de sites clients | domaine du client, `/apercu/<nom>` | `worker/sites.js`, `worker/photos.js` | En production |
+| Atlas Console (studio) | `/admin` | `worker/admin.js`, `worker/sites.js`, `worker/console-portail.js` | En production, sauf la page « Portail » (préproduction) |
+| Atlas Client (portail des commerçants) | adresse du site + `/admin` (et `/client`) | `worker/portail.js`, `worker/acces.js`, `client.js`, `client.css` | Préproduction, à valider |
+| Démonstration publique | `/demo.html`, `/demo/portail`, `/demo/site` | `worker/demo.js` | Préproduction, à valider |
+
+Les autres modules de la directive (facturation, contrats, surveillance, rapports) n'existent pas encore.
+
+```
+navigateur ──> Cloudflare (TLS 1.2+, pare-feu, Access devant /admin)
+                 └─> Worker « studioatlasrimouski »
+                       ├─ fichiers statiques (ASSETS) : site du studio, client.js, client.css
+                       ├─ D1 (DB)      : sites, demandes, comptes, sessions, clés, journal, versions
+                       ├─ KV (IMAGES)  : photos et leurs versions réduites
+                       ├─ Images (IMG) : réduction des photos, une fois par photo et par largeur
+                       ├─ EMAIL        : courriels vers la boîte du studio seulement
+                       └─ LIMITE       : 5 envois par minute par connexion et par formulaire
+```
+
+## Ordre des routes
+
+`worker/index.js` décide dans cet ordre :
+
+1. Limite d'envoi sur les formulaires publics (`FORMULAIRES`), avant tout le reste.
+2. `/img/…` : photos.
+3. Hôte qui n'est pas celui du studio : c'est le domaine d'un client, servi par `handleClientDomain`
+   (seulement les sites au statut `enligne`). L'adresse `*.workers.dev` de production est fermée.
+4. `/admin` : console du studio (sur nos hôtes seulement). `/demo/…` : démonstration.
+5. Portail d'un commerce : à l'adresse de son site, `sondomaine.ca/admin`, ou `/apercu/<slug>/admin` tant qu'il n'a pas de domaine
+   (`portailDuSite` dans `worker/portail.js`). Ce sont les pages de `/client`, limitées à ce site ; `/client` reste l'entrée
+   commune, utile à une personne qui a plusieurs commerces.
+5. Le reste : fichiers statiques, avec les en-têtes de sécurité.
+
+Une clé d'accès est liée à l'hôte où elle a été créée : celle d'un domaine ne sert sur aucun autre, et un commerce qui
+reçoit son domaine après coup a besoin d'un nouveau code. Le témoin de session, lui, est propre à chaque hôte dans le
+navigateur (`__Host-`), mais la base ne note pas l'hôte : une session présentée à la main sur un autre hôte est reconnue,
+et n'y ouvre que ce que son compte a le droit de voir (rien, sur le site d'un autre commerce).
+
+`estAtlas()` reconnaît l'hôte du studio. En préproduction, l'hôte déclaré dans `HOTE_PREPROD` est reconnu aussi.
+
+## Atlas Client : qui peut entrer
+
+La clé d'accès (empreinte, visage ou NIP de l'appareil) est la porte normale. Un mot de passe est possible, au choix du
+commerçant, pour un appareil qui n'a rien de tout ça (souvent un ordinateur) : c'est la porte la plus faible, et elle est
+bornée (voir le point 5).
+
+1. **Code d'accès.** Dans la console, « Donner un accès » crée le compte et un code à 8 chiffres, envoyé par texto avec
+   l'adresse `<adresse du site>/admin`. Un code court se lit et se tape, sur n'importe quel appareil ; en échange il est
+   borné : une seule fois, 72 heures, seulement à l'adresse d'un site où ce compte a un accès, et 10 essais ratés en
+   15 minutes ferment la porte pour ce site (`essais_mdp`, partagé avec le mot de passe). La base garde l'empreinte de
+   « code:compte ». Le lien du texto porte aussi le code après le `#` : sur un cellulaire, un seul bouton l'accepte et
+   active la clé d'accès. Un nouveau code annule l'ancien.
+2. **Session.** Le serveur pose le témoin `__Host-atlas_client` (HttpOnly, Secure, SameSite=Lax).
+   La base garde seulement l'empreinte SHA-256 du jeton de session. Une session s'éteint après
+   60 jours sans visite, ou 180 jours au plus.
+3. **Clé d'accès (WebAuthn).** Le commerçant peut activer l'empreinte, le visage ou le NIP de son
+   appareil. À la connexion suivante, aucun lien n'est nécessaire. Le serveur vérifie le défi
+   (à usage unique, 5 minutes), l'origine, l'identifiant du site, la présence et la vérification de
+   l'utilisateur, la signature (ES256 ou RS256, par WebCrypto) et le compteur. Au plus 8 clés par compte.
+4. **Coupure.** Chaque compte porte un numéro de génération. « Couper ses accès » et « Désactiver »
+   l'augmentent dans la même transaction que l'effacement des sessions et des clés. Une session ou une
+   clé n'est écrite que si le numéro n'a pas changé depuis que la personne a prouvé qui elle est : une
+   connexion partie une milliseconde avant la coupure ne laisse donc rien derrière elle.
+
+Rien de cryptographique n'est inventé : hasard, empreintes et signatures viennent de WebCrypto.
+
+5. **Mot de passe (facultatif).** Seulement à l'adresse d'un site (`…/admin/api/connexion/mdp`), jamais sous `/client`.
+   La personne se nomme par son cellulaire (un seul compte par cellulaire et par site, garanti par la console) : un mot de
+   passe n'ouvre que le compte nommé. Elle le crée à sa première entrée ou dans « Compte ». Le changer demande l'ancien,
+   sauf dans les 30 minutes après une entrée par un code neuf (mot de passe oublié : le studio envoie un code).
+   « Couper ses accès » l'efface avec le reste.
+6. **Verrou des essais.** La table `essais_mdp` compte les essais par porte : « code » pour le code du site, ou l'empreinte
+   du cellulaire nommé pour un mot de passe (que le compte existe ou non : la réponse ne dit pas qui a un compte). Dix
+   essais en 15 minutes ferment cette porte-là. L'essai est inscrit avant la vérification, par une seule requête
+   conditionnelle : une rafale ne passe pas. Une entrée réussie n'efface que les essais de son propre cellulaire.
+
+## Atlas Client : qui peut faire quoi
+
+`siteDe(env, compte, id, droit)` dans `worker/portail.js` est la seule porte vers un commerce.
+Elle vérifie la ligne `acces(compte, site)` et le droit demandé. Un refus répond 404, comme si la
+page n'existait pas.
+
+| Droit | Propriétaire | Employé |
+| --- | --- | --- |
+| Horaire | oui | oui |
+| Annonces et offres | oui | oui |
+| Demandes reçues (voir, statut, note) | oui | oui |
+| Coordonnées | oui | non |
+| Menu, services et prix | oui | non |
+| Export des demandes (CSV) | oui | non |
+| Historique et retour en arrière | oui | non |
+| Demander un changement au studio | oui | non |
+
+Chaque enregistrement passe par `enregistrer()` : une copie de l'état d'avant va dans `versions`,
+puis le site est mis à jour seulement si personne ne l'a modifié entre-temps (`sites.modifie`).
+Deux personnes qui enregistrent en même temps : la deuxième est refusée et rien n'est écrasé.
+La console suit la même règle : une fiche ouverte avant un changement du commerçant ne s'enregistre pas par-dessus.
+Chaque action importante laisse une ligne dans `journal`. Les refus anonymes (lien inconnu, clé inconnue)
+n'y vont pas, pour que personne ne puisse le remplir : ils restent dans les journaux de Cloudflare.
+
+Un site conçu sur mesure (page fixe du dépôt) ne se dessine pas à partir de ces champs : le portail
+n'y offre que les demandes reçues, l'historique et « Demander un changement ».
+
+## Données
+
+Schéma complet : `donnees/0001_base.sql` (production actuelle) et `donnees/0002_portail.sql` (portail).
+
+| Table | Contenu | Renseignements personnels |
+| --- | --- | --- |
+| `sites` | un commerce : nom, thème, statut, domaine, contenu (JSON) | coordonnées d'affaires |
+| `site_demandes` | demandes envoyées par les clients d'un commerçant | **oui** : nom, téléphone, courriel, message |
+| `comptes`, `acces` | personnes du portail et leurs commerces | nom, téléphone |
+| `sessions`, `invitations`, `defis` | empreintes de jetons, appareil | type d'appareil |
+| `cles` | partie publique des clés d'accès | non |
+| `versions` | état d'un site avant chaque changement (60 par site) | coordonnées d'affaires |
+| `changements` | demandes de changement au studio, horloge de 48 heures | texte libre |
+| `journal` | qui a fait quoi, quand | pas de détail sur les clients des commerçants |
+| `visites`, `evenements`, `presence` | statistiques du site du studio | adresse IP hachée, ville |
+
+## Environnements
+
+| | Développement | Essais | Préproduction | Production |
+| --- | --- | --- | --- | --- |
+| Où | poste de travail, `wrangler dev --env preprod` | même moteur, base neuve à chaque lancement | `studioatlasrimouski-preprod.1608qc.workers.dev` | `studioatlasrimouski.ca` |
+| Base | fichier local | fichier local jetable | D1 `atlas-preprod` | D1 `atlas-admin` |
+| Photos | KV local | KV local | KV `atlas-preprod-images` | KV de production |
+| Données | inventées | inventées | inventées | réelles |
+| Accès | local | local | Cloudflare Access sur tout l'hôte | Access sur `/admin` |
+| Déploiement | aucun | `essais/lancer.sh` | poussée sur la branche `preprod` | fusion dans `main` |
+
+Aucune donnée d'un vrai client ne doit entrer en développement, en essais ou en préproduction.
+La préproduction n'a pas la liaison d'IA : la page « Voix » de la console n'y fonctionne pas.
+
+## Modèle de menaces
+
+Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
+
+### Ce qu'on protège
+
+1. Les demandes des clients des commerçants (renseignements personnels confiés par un tiers).
+2. Le contenu des sites : un prix ou un horaire faux nuit au commerçant.
+3. L'accès à la console, qui voit et modifie tous les commerces.
+4. La disponibilité des sites.
+5. Le compte Cloudflare, le dépôt GitHub et la boîte courriel du studio.
+
+### Qui pourrait nuire
+
+| Acteur | Ce qu'il peut faire |
+| --- | --- |
+| Robot ou visiteur anonyme | envoyer des requêtes à toutes les adresses publiques |
+| Commerçant ou employé connecté | changer les identifiants dans les adresses, rejouer des requêtes |
+| Ancien employé d'un commerçant | réutiliser un appareil ou un lien encore valide |
+| Personne qui a le téléphone d'un commerçant | lire ses textos, ouvrir un lien d'invitation |
+| Site web malveillant visité par un commerçant | envoyer des requêtes à son insu (CSRF) |
+| Personne qui prend le contrôle d'un compte du studio | tout |
+
+### Menaces et défenses
+
+| Menace | Défense | Vérifié par |
+| --- | --- | --- |
+| Un commerçant lit ou modifie un autre commerce | `siteDe()` sur chaque route, requêtes SQL filtrées par commerce, 404 au refus | essais 13, 14, 25, 26, 27 |
+| Un employé dépasse son rôle | droits vérifiés côté serveur, jamais seulement cachés à l'écran | essais 8, 15 |
+| Vol ou devinette d'un lien d'invitation | 256 bits de hasard, 72 heures, usage unique, limite de 5 essais par minute, empreinte seulement en base | essais 11, 12, 34 |
+| Vol de session | témoin HttpOnly, Secure, préfixe `__Host-`, expiration, « Couper les accès » dans la console | essais 29, 30, 33 |
+| Hameçonnage | une clé d'accès ne fonctionne que sur le vrai site. Un mot de passe, lui, peut être donné à un faux site : **risque accepté** pour le commerçant qui en choisit un | essais 22, 23, 24 |
+| Deviner un mot de passe ou un code | mot de passe de 10 caractères au moins, sans les plus courants ni le nom, le cellulaire ou le commerce ; 5 essais par minute par connexion et par hôte ; 10 essais en 15 minutes ferment la porte visée (un cellulaire, ou le code du site), essai inscrit avant la vérification | essais 51 à 54 |
+| Fermer la porte de quelqu'un exprès | **risque accepté** : qui connaît le cellulaire d'un commerçant peut fermer sa porte du mot de passe 15 minutes à la fois, et n'importe qui peut fermer la porte du code d'un site. La clé d'accès ouvre toujours | essai 53 |
+| Session volée qui pose un mot de passe | changer un mot de passe demande l'ancien ; en créer un premier ne demande que la session : **risque accepté**, « Couper ses accès » efface tout | essai 52 |
+| Vol de la base | le mot de passe est dérivé par PBKDF2-SHA256 (600 000 tours, ou 100 000 si la plateforme plafonne ; sel par compte), jamais gardé en clair | lecture du code |
+| Requête forgée depuis un autre site (CSRF) | origine vérifiée sur chaque envoi, SameSite=Lax | essais 11, 21 |
+| Code injecté dans un champ (XSS) | tout texte est échappé à l'affichage ; CSP sans script en ligne sur le portail | essais 18, 33 |
+| Injection SQL | requêtes préparées partout, aucun texte collé dans une requête | lecture du code |
+| Formule piégée dans l'export CSV | préfixe `'` devant `= + - @`, point-virgule remplacé | essais 27, 45 |
+| Écrasement d'un changement par un autre | verrou sur `sites.modifie`, historique, retour en arrière | essais 16, 20, 40 |
+| Inondation de formulaires | 5 envois par minute par connexion et par formulaire, barre oblique finale comprise | essais 34, 36, `securite.test.mjs` |
+| Envoi énorme pour épuiser le serveur | tout envoi public est plafonné à 64 000 octets avant d'être lu | essai 37, `securite.test.mjs` |
+| Connexion lancée à l'instant où le studio coupe un accès | numéro de génération vérifié à l'écriture | essai 35, et 100 tentatives du script de la revue |
+| Lien d'invitation ouvert par quelqu'un d'autre avant la vraie personne | la console et la personne sont prévenues qu'un appareil est déjà connecté | essai 38 |
+| La console écrase un changement du commerçant | même verrou que le portail, sur chaque enregistrement | essai 39 |
+| Suppression d'un site qui échoue à moitié | la base d'abord, les photos ensuite ; ce qui dépend du site part avec lui | essai 46 |
+| Contournement de Cloudflare Access par `workers.dev` | adresse fermée en production | `securite.test.mjs` |
+| Démonstration détournée pour afficher un faux contenu | valeurs acceptées seulement depuis notre propre page, texte échappé, rien en base | `securite.test.mjs` |
+| Perte de la base | D1 Time Travel, 30 jours | essai de restauration du 21 décembre 2026, en préproduction |
+
+### Ce qui n'est pas couvert
+
+- **Aucun audit indépendant par une firme.** Les vérifications sont les nôtres : essais automatisés,
+  et une revue adversariale par un second agent qui n'avait pas vu le code s'écrire (21 décembre 2026).
+  Cette revue n'a trouvé aucun accès entre commerces ; ses 14 constats (2 élevés, 4 moyens, 8 faibles)
+  sont corrigés, chacun avec son essai. Un test d'intrusion par une firme reste à faire avant de
+  dépasser quelques clients.
+- **Un lien d'invitation pris par quelqu'un d'autre ne déconnecte personne automatiquement.** La console
+  et la vraie personne voient l'appareil en trop ; c'est le studio qui coupe.
+- **Un changement fait par le studio ne s'annule pas d'un geste.** L'état d'avant est gardé, mais ni la
+  console ni le portail n'ont encore de bouton pour y revenir.
+- **Le lien d'invitation vaut ce que vaut le téléphone.** Qui lit les textos du commerçant dans les
+  72 heures peut entrer à sa place. Le commerçant le voit ensuite dans « Mes appareils ».
+- **La console repose sur un seul mot de passe** derrière Cloudflare Access. Il n'y a pas encore de
+  comptes par employé du studio, ni de rôles.
+- **Aucune alerte automatique** : une série de refus ou une connexion inhabituelle ne prévient personne.
+- **Pas de chiffrement applicatif** des demandes : elles reposent sur le chiffrement au repos de Cloudflare.
+- **La restauration n'a été essayée qu'en préproduction.** Les photos (KV) n'ont pas d'historique : une photo supprimée est perdue.
+- Les clés d'accès ont été essayées avec un appareil simulé et avec Chrome, pas encore sur un vrai iPhone ou Android.
+
+## Repères OWASP ASVS
+
+Autoévaluation partielle, niveau 1 visé. Elle indique où regarder, pas une conformité.
+
+| Chapitre | État | Note |
+| --- | --- | --- |
+| V2 Authentification | en grande partie | sans mot de passe, clés d'accès ; pas de second facteur distinct côté console (Access en tient lieu) |
+| V3 Sessions | couvert | jeton aléatoire, empreinte en base, expiration, révocation |
+| V4 Contrôle d'accès | couvert | refus par défaut, une seule porte, essais d'isolation |
+| V5 Validation et encodage | couvert | validations par champ, échappement à la sortie |
+| V7 Journalisation | partiel | journal des actions ; pas d'alerte ni de conservation définie |
+| V8 Protection des données | partiel | pages jamais en cache ; pas de durée de conservation des demandes |
+| V9 Communications | couvert | TLS 1.2 et plus, HSTS |
+| V13 API | couvert | origine vérifiée, taille des envois limitée |
+| V14 Configuration | couvert | en-têtes de sécurité, CSP, secrets hors du dépôt |
