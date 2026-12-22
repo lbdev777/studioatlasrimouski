@@ -25,6 +25,8 @@ export const COMMERCES = [
   { nom: "Mécanique Macareux", theme: "atelier", metier: "Garage", accroche: "Entretien, freins et diagnostic, toutes marques.", photos: G("svc-diagnostic", "svc-entretien", "gal-accueil", "hero"), services: sv(["Changement d'huile", "", "à partir de 69 $"], ["Diagnostic", "", "95 $"], ["Freins", "", ""]), design: { palette: "orange-gris" }, rdv: true },
   { nom: "Comptabilité Estran", theme: "cabinet", metier: "Comptable", accroche: "Tenue de livres et impôts pour les petites entreprises.", photos: [], services: sv(["Tenue de livres", "Par mois", "à partir de 150 $"], ["Déclaration de revenus", "Particulier", "à partir de 85 $"], ["Démarrage d'entreprise", "", ""]), design: { palette: "marine", hero: "texte" } },
   { nom: "Clinique Capelan", theme: "cabinet", metier: "Massothérapie", accroche: "Massages thérapeutiques et de détente, reçus pour assurances.", photos: [], services: sv(["Massage de 60 minutes", "", "90 $"], ["Massage de 90 minutes", "", "125 $"]), design: { palette: "sarcelle", hero: "texte" }, rdv: true },
+  // ---------- page sur mesure (hors gabarit), avec ses champs modifiables ----------
+  { nom: "Ébénisterie de l'Estran", slug: "ebenisterie-estran", theme: "atelier", metier: "Ébéniste", accroche: "Meubles en bois massif, faits un à la fois.", photos: [], services: [], surMesure: "sur-mesure/essai-atelier/index.html" },
   // ---------- archivés ----------
   { nom: "Librairie Frasil", theme: "boutique", statut: "archive", metier: "Librairie", accroche: "Livres neufs et usagés.", photos: F("p-coffret", "story"), services: sv(["Commande spéciale", "", ""], ["Rachat de livres", "", ""]), design: { palette: "kraft" } },
   { nom: "Rénovations Cap-Tempête", theme: "chantier", statut: "archive", metier: "Rénovation", accroche: "Sous-sols, salles de bain et planchers.", photos: N("r1", "r3"), services: sv(["Salle de bain", "", ""], ["Sous-sol", "", ""]), design: { palette: "jaune" } },
@@ -35,7 +37,7 @@ const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 function ligne(c, i, maintenant) {
   const s = c.slug || slug(c.nom), statut = c.statut || "apercu";
   const data = { ville: "Rimouski", adresse: `${100 + i * 2}, rue de l'Exemple`, codepostal: "G5L 0A0", mention: true, metier: c.metier, accroche: c.accroche, telephone: `418 555-01${String(10 + i).padStart(2, "0")}`,
-    horaire: SEMAINE, photos: c.photos, services: c.services, formRdv: !!c.rdv, formSoumission: !!c.soumission, formContact: true, design: c.design || {}, ...(c.rbq ? { rbq: c.rbq } : {}) };
+    horaire: SEMAINE, photos: c.photos, services: c.services, formRdv: !!c.rdv, formSoumission: !!c.soumission, formContact: true, design: c.design || {}, ...(c.rbq ? { rbq: c.rbq } : {}), ...(c.surMesure ? { surMesure: c.surMesure } : {}) };
   return `INSERT INTO sites (slug, nom, theme, statut, domaine, data, notes, cree, modifie) SELECT ${q(s)}, ${q(c.nom)}, ${q(c.theme)}, ${q(statut)}, ${statut === "enligne" ? q(s + ".example") : "NULL"}, ${q(JSON.stringify(data))}, 'Commerce inventé pour les essais de préproduction.', ${maintenant - i * 60000}, ${maintenant - i * 60000} WHERE NOT EXISTS (SELECT 1 FROM sites WHERE slug = ${q(s)});`;
 }
 // Demandes de changement en attente : une dans les délais, deux dont la plus vieille a dépassé les 48 heures.

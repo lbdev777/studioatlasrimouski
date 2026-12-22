@@ -564,12 +564,27 @@ export async function handleApercu(request, env, ctx, url) {
 
 // Page conçue sur mesure par Studio Atlas (dossier sur-mesure/ du dépôt) : servie à la place du gabarit.
 // Elle porte trois repères que le Worker remplit : {{BANDEAU}} et {{FIN}} (aperçu seulement) et {{SCRIPT}}.
+// Les champs qu'une page sur mesure laisse modifier : [{ cle, nom, defaut, max, long }]. null si le site n'est pas sur mesure.
+export async function champsMesure(env, origine, d) {
+  if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
+  try {
+    const r = await env.ASSETS.fetch(new Request(origine + "/" + d.surMesure.replace("index.html", "champs.json")));
+    const l = r.ok ? await r.json() : [];
+    return (Array.isArray(l) ? l : []).filter((f) => f && /^[a-z0-9-]{1,40}$/.test(f.cle) && typeof f.nom === "string").slice(0, 40)
+      .map((f) => ({ cle: f.cle, nom: f.nom.slice(0, 60), defaut: String(f.defaut ?? "").slice(0, 2000), max: Math.min(2000, +f.max || 200), long: !!f.long }));
+  } catch { return []; }
+}
 export async function pageSurMesure(env, url, row, mode, suivi = true) {
   const d = lireData(row);
   if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
   const r = await env.ASSETS.fetch(new Request(url.origin + "/" + d.surMesure));
   if (!r.ok) return null;
-  const html = await r.text();
+  let html = await r.text();
+  // Champs modifiables : « {{champ:cle}} » dans la page, décrits dans champs.json à côté d'elle. La valeur du site, sinon celle par défaut.
+  if (html.includes("{{champ:")) {
+    const liste = (await champsMesure(env, url.origin, d)) || [], valeurs = d.mesure && typeof d.mesure === "object" ? d.mesure : {};
+    html = html.replace(/\{\{champ:([a-z0-9-]{1,40})\}\}/g, (_, k) => { const f = liste.find((x) => x.cle === k); return f ? esc(k in valeurs ? valeurs[k] : f.defaut).replace(/\n/g, "<br>") : ""; });
+  }
   const apercu = mode === "apercu", slug = encodeURIComponent(row.slug || ""), nom = esc(row.nom);
   const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
   const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";

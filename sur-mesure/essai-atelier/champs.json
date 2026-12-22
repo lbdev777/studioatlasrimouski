@@ -1,0 +1,7 @@
+[
+  { "cle": "accroche", "nom": "Phrase d'accueil", "defaut": "Meubles en bois massif, faits un à la fois.", "max": 120 },
+  { "cle": "annonce", "nom": "Annonce en haut de la page", "defaut": "Atelier ouvert au public le samedi.", "max": 120 },
+  { "cle": "telephone", "nom": "Téléphone", "defaut": "418 555-0199", "max": 30 },
+  { "cle": "heures", "nom": "Heures d'ouverture", "defaut": "Lundi au vendredi, 8 h à 16 h\nSamedi, 10 h à 14 h", "max": 300, "long": true },
+  { "cle": "delai", "nom": "Délai de fabrication", "defaut": "6 à 8 semaines", "max": 60 }
+]

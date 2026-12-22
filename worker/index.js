@@ -7,6 +7,7 @@ import { handleApercu, handleClientDomain } from "./sites.js";
 import { handlePortail } from "./portail.js";
 import { handleDemo } from "./demo.js";
 import { handleBureau } from "./bureau.js";
+import { ronde } from "./moniteur.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
@@ -95,6 +96,10 @@ async function lirePlafonne(corps, max) {
 }
 
 export default {
+  // Atlas Monitor : la ronde automatique des sites (toutes les cinq minutes, là où un déclencheur est configuré).
+  async scheduled(event, env, ctx) {
+    if (env.DB) ctx.waitUntil(ronde(env, "https://" + (env.HOTE_PREPROD || "studioatlasrimouski.ca")));
+  },
   async fetch(request, env, ctx) {
     const r = await route(request, env, ctx);
     const out = new Response(r.body, r);

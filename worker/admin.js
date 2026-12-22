@@ -1,5 +1,6 @@
 import { genererVoix, voixBody } from "./voix.js";
 import { portailAdmin, compterChangements } from "./console-portail.js";
+import { equipeAdmin } from "./equipe.js";
 import { sitesAdmin, apercusRecents } from "./sites.js";
 // Tableau de bord privé de Studio Atlas Rimouski : /admin
 // Visites, messages du formulaire et clients. Protégé par le mot de passe ADMIN_PASSWORD (secret Cloudflare).
@@ -17,7 +18,7 @@ const money = (n) => new Intl.NumberFormat("fr-CA", { style: "currency", currenc
 const num = (n) => new Intl.NumberFormat("fr-CA").format(n || 0);
 const dateHeure = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(ts));
 
-async function hmac(key, data) {
+export async function hmac(key, data) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -26,25 +27,16 @@ export async function sha(data) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-function safeEqual(a, b) {
+export function safeEqual(a, b) {
   if (a.length !== b.length) return false;
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
-function getCookie(request, name) {
+export function getCookie(request, name) {
   const c = request.headers.get("cookie") || "";
   const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return m ? m[1] : "";
-}
-// Jeton d'aperçu du bureau : signé comme la session mais avec sa propre clé, il n'ouvre que les aperçus des sites et
-// expire seul. Il voyage dans l'adresse des cadres, pour les navigateurs qui n'envoient pas les témoins à un cadre isolé.
-const DUREE_JETON = 12 * 36e5;
-export async function jetonApercu(env) { const e = String(Date.now() + DUREE_JETON); return `${e}.${await hmac(env.ADMIN_PASSWORD + ":apercu", e)}`; }
-export async function jetonApercuBon(env, j) {
-  const [e, sig] = String(j || "").split(".");
-  if (!env.ADMIN_PASSWORD || !e || !sig || !/^\d{13}$/.test(e) || Number(e) < Date.now() || Number(e) > Date.now() + DUREE_JETON) return false;
-  return safeEqual(sig, await hmac(env.ADMIN_PASSWORD + ":apercu", e));
 }
 // Le bureau (/employee) est hors du chemin /admin : il reçoit la même session dans un second témoin, limité à son chemin.
 // Quand les employés auront leurs propres comptes, c'est ce témoin-là qui portera leur session.
@@ -132,7 +124,7 @@ function page(title, current, body, counts = {}) {
 <title>${esc(title)} · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
 <header class="top"><a class="brand" href="/admin">${LOGO}<span>Studio Atlas · Admin</span></a>
 <div class="right"><a href="/" target="_blank" rel="noopener">Voir le site</a><a href="/admin/logout">Se déconnecter</a></div></header>
-<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/bureau", "Bureau", "bureau")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
+<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/bureau", "Bureau", "bureau")}${item("/admin/equipe", "Équipe", "equipe")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
 <main>${body}</main></div></body></html>`);
 }
 
@@ -458,6 +450,7 @@ export async function handleAdmin(request, env, url) {
   if (p === "/admin/voix") return page("Voix", "voix", voixBody(esc));
   { const rs = await sitesAdmin(request, env, p, { page, redirect, counts }); if (rs) return rs; }
   { const rp = await portailAdmin(request, env, p, { page, redirect, counts }, url); if (rp) return rp; }
+  { const re = await equipeAdmin(request, env, p, { page, redirect, counts }, url); if (re) return re; }
 
   if (request.method === "POST") {
     let m;

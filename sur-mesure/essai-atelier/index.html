@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ROBOTS}}
+<title>Ébénisterie de l'Estran | Page sur mesure d'essai</title>
+<meta name="description" content="Page sur mesure d'essai de Studio Atlas. Ce commerce est inventé.">
+<style>
+@font-face{font-family:"Bonum";src:url(/exemples/fonts/bonum.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Heros";src:url(/exemples/fonts/heros.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Heros";src:url(/exemples/fonts/heros-gras.woff) format("woff");font-weight:700;font-display:swap}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:400 18px/1.55 Heros,Arial,sans-serif;color:#2A2118;background:#F3ECDF}
+.w{width:min(1080px,100% - 48px);margin-inline:auto}
+.sa-apercu{background:#0B1B33;color:#E8F2F8;display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 20px;font:400 14px/1.4 Heros,Arial,sans-serif;text-align:center}
+.sa-apercu a{background:#A9D9EC;color:#0B1B33;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:4px;white-space:nowrap}
+.annonce{background:#2A2118;color:#F3ECDF;text-align:center;padding:10px 20px;font-weight:700;font-size:15px}
+header{padding:28px 0;border-bottom:2px solid #2A2118}
+header .w{display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap}
+.nom{font:400 26px/1 Bonum,Georgia,serif}
+nav a{color:inherit;margin-left:22px;font-weight:700;font-size:15px}
+.hero{padding:clamp(56px,9vw,120px) 0}
+h1{font:400 clamp(40px,7vw,86px)/1 Bonum,Georgia,serif;letter-spacing:-.02em;max-width:13em}
+.hero p{margin-top:26px;font-size:20px;max-width:34em}
+.btn{display:inline-block;margin-top:30px;background:#8A4B1F;color:#fff;font-weight:700;text-decoration:none;padding:15px 24px;border-radius:3px}
+.bande{background:#E4D8C3;padding:clamp(40px,6vw,72px) 0}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:36px}
+h2{font:400 30px/1.15 Bonum,Georgia,serif;margin-bottom:12px}
+.gros{font:400 clamp(28px,4vw,44px)/1.1 Bonum,Georgia,serif}
+footer{padding:30px 0;font-size:15px}
+.sa-fin{background:#0B1B33;color:#E8F2F8;padding:clamp(48px,7vw,80px) 0}
+.sa-fin .sa-in{width:min(1080px,100% - 48px);margin-inline:auto}
+.sa-fin h2{font:700 clamp(26px,3.2vw,38px)/1.1 Heros,Arial,sans-serif;color:#fff}
+.sa-fin p{margin-top:16px;max-width:40em}
+.sa-btn{display:inline-block;background:#A9D9EC;color:#0B1B33;font-weight:700;text-decoration:none;padding:13px 20px;border-radius:4px;margin:8px 8px 0 0}
+.sa-ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1px #A9D9EC}
+.sa-petit{font-size:14px;opacity:.85}
+</style>
+</head>
+<body>
+{{BANDEAU}}
+<p class="annonce" data-champ="annonce">{{champ:annonce}}</p>
+<header><div class="w"><span class="nom">Ébénisterie de l'Estran</span><nav><a href="#atelier">L'atelier</a><a href="#heures">Heures</a></nav></div></header>
+<main id="haut">
+<section class="hero"><div class="w">
+<h1 data-champ="accroche">{{champ:accroche}}</h1>
+<p>Tables, armoires et lits en érable, en merisier ou en frêne du Bas-Saint-Laurent. Cette page est une page sur mesure d'essai : le commerce est inventé.</p>
+<a class="btn" href="#heures">Passer à l'atelier</a>
+</div></section>
+<section class="bande" id="atelier"><div class="w deux">
+<div><h2>Délai de fabrication</h2><p class="gros" data-champ="delai">{{champ:delai}}</p></div>
+<div><h2>Nous appeler</h2><p class="gros" data-champ="telephone">{{champ:telephone}}</p></div>
+</div></section>
+<section class="hero" id="heures"><div class="w">
+<h2>Heures d'ouverture</h2>
+<p data-champ="heures">{{champ:heures}}</p>
+</div></section>
+{{FIN}}
+</main>
+<footer><div class="w">Ébénisterie de l'Estran, 100, rue de l'Exemple, Rimouski. Commerce inventé pour les essais.</div></footer>
+{{SCRIPT}}
+</body>
+</html>

@@ -142,7 +142,8 @@ export function variables(c) {
 // ---------- nettoyage de ce que le client envoie ----------
 const s = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
 const sTexte = (v, n) => String(v ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, n);
-export const okLien = (u) => /^https:\/\/[^\s"'<>]+$/i.test(u) || /^tel:\+?[0-9 ().-]{7,20}$/.test(u) || /^mailto:[^\s"'<>@]+@[^\s"'<>@]+\.[a-z]{2,}$/i.test(u);
+// Un lien peut aussi mener à une section de la page (« #rdv ») ; Atlas Monitor vérifie que la section existe.
+export const okLien = (u) => /^#[a-z0-9-]{1,40}$/.test(u) || /^https:\/\/[^\s"'<>]+$/i.test(u) || /^tel:\+?[0-9 ().-]{7,20}$/.test(u) || /^mailto:[^\s"'<>@]+@[^\s"'<>@]+\.[a-z]{2,}$/i.test(u);
 
 export function nettoyerDesign(x, theme) {
   x = x && typeof x === "object" ? x : {};

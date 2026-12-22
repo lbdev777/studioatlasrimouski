@@ -28,7 +28,7 @@ const valeur = (temoins, nom) => (temoins.find((c) => c.startsWith(nom + "=")) |
 let admin = "", bureau = "";
 await essai("sans session : la page mène à la connexion, les données et les aperçus sont refusés", async () => {
   const p = await appel("/employee");
-  assert.equal(p.status, 303); assert.equal(p.headers.location, "/admin/bureau");
+  assert.equal(p.status, 303); assert.equal(p.headers.location, "/employee/connexion");
   assert.equal((await appel("/employee/etat")).status, 401);
   const a = await appel("/employee/apercu/1"); assert.equal(a.status, 401); assert.ok(!a.texte.includes("<html"));
   const c = await appel("/admin/bureau"); assert.ok(c.texte.includes('name="suite" value="/employee"'), "la connexion sait qu'on venait du bureau");
@@ -73,7 +73,7 @@ await essai("la page : nos fichiers seulement, jamais indexée ni gardée, les d
   assert.equal(r.texte.match(/<script(?![^>]*type="application\/json")[^>]*>/g).length, 1, "un seul script, le nôtre");
   assert.ok(r.texte.includes('<script src="/employee.js" defer>') && !/ on[a-z]+="/.test(r.texte) && !/ style="/.test(r.texte));
   const d = JSON.parse(r.texte.match(/<script type="application\/json" id="donnees">(.*?)<\/script>/s)[1]);
-  assert.ok(d.sites.some((s) => s.id === A) && d.droits.modifier === true && d.essai === true);
+  assert.ok(d.sites.some((s) => s.id === A) && d.moi.proprio === true && d.moi.droits.includes("publier") && d.essai === true);
   assert.equal((await appel("/employee/", { cookie: bureau })).status, 200, "la barre oblique finale mène au même endroit");
 });
 await essai("états : aperçu privé = prospect, en ligne = client actif, archivé = suspendu", async () => {
@@ -113,15 +113,15 @@ await essai("aperçus : le vrai site pour chaque état, isolable, sans compteur 
 });
 await essai("jeton d'aperçu : il ouvre les aperçus sans témoin, et rien d'autre", async () => {
   const d = JSON.parse((await appel("/employee", { cookie: bureau })).texte.match(/<script type="application\/json" id="donnees">(.*?)<\/script>/s)[1]);
-  assert.match(d.jeton, /^\d{13}\.[0-9a-f]+$/);
+  assert.match(d.jeton, /^\d{13}\.p\.[0-9a-f]+$/);
   assert.equal((await appel(`/employee/apercu/${A}?j=${d.jeton}`)).status, 200, "un cadre isolé qui n'envoie pas le témoin affiche quand même le site");
-  const [e, sig] = d.jeton.split(".");
-  for (const faux of [`${+e + 1}.${sig}`, `${e}.${sig.slice(0, -1)}${sig.endsWith("0") ? "1" : "0"}`, `${Date.now() - 1000}.${sig}`, e, "", "1.2"]) assert.equal((await appel(`/employee/apercu/${A}?j=${faux}`)).status, 401, "jeton modifié, expiré ou vide : refusé");
+  const [e, , sig] = d.jeton.split(".");
+  for (const faux of [`${+e + 1}.p.${sig}`, `${e}.p.${sig.slice(0, -1)}${sig.endsWith("0") ? "1" : "0"}`, `${Date.now() - 1000}.p.${sig}`, `${e}.1g0.${sig}`, e, "", "1.2"]) assert.equal((await appel(`/employee/apercu/${A}?j=${faux}`)).status, 401, "jeton modifié, expiré ou vide : refusé");
   assert.equal((await appel(`/employee/etat?j=${d.jeton}`)).status, 401, "le jeton ne donne pas la liste des sites");
   assert.equal((await appel(`/employee?j=${d.jeton}`)).status, 303, "… ni le bureau");
   assert.equal((await appel("/employee/etat", { cookie: `atlas_bureau=${d.jeton}` })).status, 401, "… et il ne vaut pas une session");
   assert.ok(!(await appel("/admin/sites", { cookie: `atlas_admin=${d.jeton}` })).texte.includes("Essai Bureau"), "… ni dans la console");
-  const r = await etat(); assert.match(r.headers["x-atlas-jeton"], /^\d{13}\./); assert.ok(!("jeton" in r.json()), "le jeton renouvelé voyage dans un en-tête, pas dans la liste");
+  const r = await etat(); assert.match(r.headers["x-atlas-jeton"], /^\d{13}\.p\./); assert.ok(!("jeton" in r.json()), "le jeton renouvelé voyage dans un en-tête, pas dans la liste");
 });
 await essai("lecture seule : aucune écriture par le bureau, rien sur le domaine d'un client", async () => {
   for (const p of ["/employee", "/employee/etat", `/employee/apercu/${A}`]) assert.equal((await appel(p, { method: "POST", cookie: bureau, form: { x: "1" } })).status, 405, p);
