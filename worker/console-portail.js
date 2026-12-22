@@ -18,14 +18,14 @@ const GENS = `SELECT c.id, c.nom, c.telephone, c.actif, c.derniere_connexion, a.
 
 const etat = (g) => (!g.actif ? '<span class="tag gris">Désactivé</span>'
   : g.derniere_connexion ? `<span class="tag ok">Actif</span> <span class="muted">dernière connexion ${esc(quand(g.derniere_connexion))}, ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}, ${g.cles ? "empreinte ou visage activé" : "sans empreinte ni visage"}${g.mdp ? ", mot de passe" : ""}</span>`
-  : g.invite ? `<span class="tag">Lien envoyé</span> <span class="muted">valide jusqu'au ${esc(quand(g.invite))}</span>` : '<span class="tag hot">Lien expiré</span>');
+  : g.invite ? `<span class="tag">Code envoyé</span> <span class="muted">valide jusqu'au ${esc(quand(g.invite))}</span>` : '<span class="tag hot">Code expiré</span>');
 const bouton = (action, label, classe = "light", confirmer = "") =>
   `<form class="inline" method="post" action="${action}"${confirmer ? ` onsubmit="return confirm('${confirmer}')"` : ""}><button class="${classe}" type="submit">${label}</button></form>`;
-// Un nouveau lien ajoute un appareil et garde les autres. Si la personne dit n'être jamais entrée, c'est que quelqu'un d'autre a
+// Un nouveau code ajoute un appareil et garde les autres. Si la personne dit n'être jamais entrée, c'est que quelqu'un d'autre a
 // pris son lien : il faut couper d'abord. La console le rappelle avant de créer le lien.
-const DEJA = "Cette personne a déjà un appareil connecté. Un nouveau lien en ajoute un et garde les autres. Si elle vous dit qu\\'elle n\\'est jamais entrée elle-même, annulez et touchez d\\'abord « Couper ses accès ». Créer le lien?";
-const actions = (g) => `${bouton(`/admin/portail/comptes/${g.id}/lien`, g.derniere_connexion ? "Nouveau lien" : "Renvoyer un lien", "light", g.appareils || g.cles ? DEJA : "")}
-${bouton(`/admin/portail/comptes/${g.id}/couper`, "Couper ses accès", "light", "Fermer toutes ses sessions et retirer ses appareils? La personne devra recevoir un nouveau lien.")}
+const DEJA = "Cette personne a déjà un appareil connecté. Un nouveau code en ajoute un et garde les autres. Si elle vous dit qu\\'elle n\\'est jamais entrée elle-même, annulez et touchez d\\'abord « Couper ses accès ». Créer le code?";
+const actions = (g) => `${bouton(`/admin/portail/comptes/${g.id}/lien`, g.derniere_connexion ? "Nouveau code" : "Renvoyer un code", "light", g.appareils || g.cles ? DEJA : "")}
+${bouton(`/admin/portail/comptes/${g.id}/couper`, "Couper ses accès", "light", "Fermer toutes ses sessions et retirer ses appareils? La personne devra recevoir un nouveau code.")}
 ${g.actif ? bouton(`/admin/portail/comptes/${g.id}/desactiver`, "Désactiver", "danger", "Désactiver ce compte? La personne ne pourra plus entrer.") : bouton(`/admin/portail/comptes/${g.id}/reactiver`, "Réactiver")}
 ${bouton(`/admin/portail/acces/${g.id}/${g.site_id}/retirer`, "Retirer de ce site", "danger", "Retirer son accès à ce site?")}`;
 
@@ -42,23 +42,25 @@ ${gens.length ? `<table><tr><th>Personne</th><th>Rôle</th><th>État</th><th></t
 <label>Nom de la personne<input name="nom" required maxlength="80" placeholder="Prénom et nom"></label>
 <label>Son cellulaire (pour le texto)<input name="telephone" type="tel" maxlength="30" placeholder="418 555-1234"></label>
 <label>Rôle<select name="role"><option value="proprietaire">Propriétaire : tout</option><option value="employe">Employé : horaire, annonces, demandes</option></select></label>
-<div><button type="submit">Créer l'accès et son lien</button></div></form></section>`;
+<div><button type="submit">Créer l'accès et son code</button></div></form></section>`;
 }
 
 // Page affichée une seule fois après la création d'un lien. Le lien n'est gardé nulle part en clair.
 function pageLien(g, jeton, origine) {
   // Le portail vit à l'adresse du site : son domaine s'il est en ligne, sinon son aperçu.
   const lien = `${g.statut === "enligne" && g.domaine ? `https://${g.domaine}` : `${origine}/apercu/${g.slug}`}/admin#${jeton}`, prenom = String(g.nom).split(" ")[0];
-  const msg = `Bonjour ${prenom}! Voici votre accès pour gérer le site de ${g.site} vous-même. Touchez le lien, puis le bouton. Il sert une seule fois, d'ici 3 jours : ${lien}`;
+  const code = `${jeton.slice(0, 4)} ${jeton.slice(4)}`;
+  const msg = `Bonjour ${prenom}! Pour gérer le site de ${g.site} vous-même : ${lien}\nSi on vous demande un code : ${code}. Il sert une seule fois, d'ici 3 jours.`;
   const tel = String(g.telephone || "").replace(/[^\d+]/g, "");
-  return `<div class="hd"><h1>Lien d'accès de ${esc(g.nom)}</h1><span class="sub">${esc(g.site)}</span></div>
+  return `<div class="hd"><h1>Code d'accès de ${esc(g.nom)}</h1><span class="sub">${esc(g.site)}</span></div>
 ${g.appareils || g.cles ? `<div style="background:#FFF4E5;border:1px solid #E8B45A;color:#5A3B00;padding:12px 16px;border-radius:10px;margin:0 0 16px"><strong>${esc(prenom)} a déjà ${g.appareils} appareil${g.appareils > 1 ? "s" : ""} connecté${g.appareils > 1 ? "s" : ""}.</strong> Ce lien en ajoute un autre et les garde connectés. Si cette personne vous dit ne jamais avoir ouvert son portail, n'envoyez pas ce lien : revenez à la fiche, touchez « Couper ses accès », puis créez un nouveau lien.</div>` : ""}
 <section class="card"><h2>À envoyer maintenant</h2>
-<p><strong>Ce lien ne sera plus jamais affiché.</strong> Il sert une seule fois et expire dans 72 heures. Envoyez-le seulement à ${esc(prenom)}, à son propre numéro.</p>
+<p style="font-size:26px;font-weight:800;letter-spacing:2px;margin:4px 0 10px">${code}</p>
+<p><strong>Ce code ne sera plus jamais affiché.</strong> Il sert une seule fois, d'ici 72 heures, et seulement à l'adresse de ce site. Envoyez-le seulement à ${esc(prenom)}, à son propre numéro.</p>
 <label>Message prêt à envoyer<textarea id="msg" rows="4" readonly>${esc(msg)}</textarea></label>
 <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${tel ? `<a class="btn" href="sms:${esc(tel)}?&body=${encodeURIComponent(msg)}">Ouvrir un texto à ${esc(g.telephone)}</a>` : ""}
 <button class="light" type="button" onclick="navigator.clipboard.writeText(document.getElementById('msg').value).then(()=>{this.textContent='Copié'})">Copier le message</button></p>
-<p class="muted">Si le lien est perdu ou expiré, créez-en un nouveau : l'ancien cesse aussitôt de fonctionner.</p>
+<p class="muted">Si le code est perdu ou expiré, créez-en un nouveau : l'ancien cesse aussitôt de fonctionner.</p>
 <p><a href="/admin/sites/${g.site_id}#portail">Revenir à la fiche du site</a></p></section>`;
 }
 

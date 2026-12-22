@@ -44,6 +44,11 @@ p{margin:0 0 14px}
 [data-mdp]{display:none}
 .sans-bio [data-bio],.choix-mdp [data-bio]{display:none}
 .sans-bio [data-mdp],.choix-mdp [data-mdp]{display:block}
+[data-autre]{display:none}
+.choix-mdp [data-autre]{display:block}
+.sans-bio [data-autre]{display:none}
+form[data-mdp=code]{margin-top:30px;border-top:1px solid var(--ligne)}
+form[data-mdp=code] h2{margin-top:22px}
 .lien{font:inherit;color:var(--bleu);background:none;border:0;padding:12px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .btn.gros{display:block;width:100%;max-width:420px;font-size:20px;padding:18px 22px;margin-top:22px}
 

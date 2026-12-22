@@ -91,21 +91,30 @@ export async function menage(env) {
 
 // ---------- invitations ----------
 // Un nouveau lien annule les liens précédents qui n'ont pas servi.
+// Un code d'accès à 8 chiffres, que la personne peut lire dans un texto et taper : c'est plus simple qu'un long lien secret.
+// Il est court, donc il est borné : une seule fois, 72 heures, seulement à l'adresse d'un site où ce compte a un accès,
+// et les essais ratés ferment la porte pour ce site (voir essais_mdp). La base garde l'empreinte de « code:compte ».
+export const CODE = /^\d{8}$/;
+export const codePropre = (v) => String(v ?? "").replace(/[\s-]/g, "");
 export async function inviter(env, compteId) {
-  const jeton = alea(), now = Date.now();
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1e8, code = String(n).padStart(8, "0"), now = Date.now();   // biais négligeable : 2^32 / 10^8
   await env.DB.batch([
     env.DB.prepare("DELETE FROM invitations WHERE compte_id = ? AND utilise IS NULL").bind(compteId),
-    env.DB.prepare("INSERT INTO invitations (jeton_h, compte_id, expire, cree) VALUES (?,?,?,?)").bind(await empreinte(jeton), compteId, now + DUREES.invitation, now),
+    env.DB.prepare("INSERT INTO invitations (jeton_h, compte_id, expire, cree) VALUES (?,?,?,?)").bind(await empreinte(`${code}:${compteId}`), compteId, now + DUREES.invitation, now),
   ]);
-  return jeton;
+  return code;
 }
-// Une seule requête marque le lien comme utilisé : deux essais en même temps ne peuvent pas réussir tous les deux.
-export async function accepterInvitation(env, jeton) {
-  if (!JETON.test(String(jeton))) return null;
+// Une seule requête marque le code comme utilisé : deux essais en même temps ne peuvent pas réussir tous les deux.
+export async function accepterInvitation(env, code, site) {
+  if (!CODE.test(code)) return null;
   const now = Date.now();
-  const r = await env.DB.prepare("UPDATE invitations SET utilise = ? WHERE jeton_h = ? AND utilise IS NULL AND expire > ? AND compte_id IN (SELECT id FROM comptes WHERE actif = 1) RETURNING compte_id, (SELECT generation FROM comptes WHERE id = invitations.compte_id) AS generation")
-    .bind(now, await empreinte(jeton), now).first();
-  return r ? { id: r.compte_id, generation: r.generation } : null;
+  const gens = (await env.DB.prepare("SELECT i.compte_id FROM invitations i JOIN acces a ON a.compte_id = i.compte_id JOIN comptes c ON c.id = i.compte_id WHERE a.site_id = ? AND i.utilise IS NULL AND i.expire > ? AND c.actif = 1 LIMIT 12").bind(site, now).all()).results || [];
+  for (const g of gens) {
+    const r = await env.DB.prepare("UPDATE invitations SET utilise = ? WHERE jeton_h = ? AND utilise IS NULL AND expire > ? AND compte_id IN (SELECT id FROM comptes WHERE actif = 1) RETURNING compte_id, (SELECT generation FROM comptes WHERE id = invitations.compte_id) AS generation")
+      .bind(now, await empreinte(`${code}:${g.compte_id}`), now).first();
+    if (r) return { id: r.compte_id, generation: r.generation };
+  }
+  return null;
 }
 
 // ---------- clés d'accès (WebAuthn) ----------

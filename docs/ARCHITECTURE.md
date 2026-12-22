@@ -55,13 +55,12 @@ La clé d'accès (empreinte, visage ou NIP de l'appareil) est la porte normale. 
 commerçant, pour un appareil qui n'a rien de tout ça (souvent un ordinateur) : c'est la porte la plus faible, et elle est
 bornée (voir le point 5).
 
-1. **Invitation.** Dans la console, « Donner un accès » crée le compte et un lien
-   `<adresse du site>/admin#<jeton>`. Le jeton fait 32 octets aléatoires. Il est dans le fragment de
-   l'adresse : il n'est donc jamais envoyé au serveur par la simple ouverture du lien, ni écrit dans
-   les journaux d'accès. Le lien vaut 72 heures et une seule fois. Un nouveau lien annule l'ancien.
-   Le commerçant doit toucher « Activer et entrer » : ce geste accepte le lien, puis active tout de suite la clé
-   d'accès de l'appareil (un refus de l'appareil n'empêche pas d'entrer). L'aperçu d'un lien dans une application de
-   messagerie ne peut pas consommer l'invitation.
+1. **Code d'accès.** Dans la console, « Donner un accès » crée le compte et un code à 8 chiffres, envoyé par texto avec
+   l'adresse `<adresse du site>/admin`. Un code court se lit et se tape, sur n'importe quel appareil ; en échange il est
+   borné : une seule fois, 72 heures, seulement à l'adresse d'un site où ce compte a un accès, et 10 essais ratés en
+   15 minutes ferment la porte pour ce site (`essais_mdp`, partagé avec le mot de passe). La base garde l'empreinte de
+   « code:compte ». Le lien du texto porte aussi le code après le `#` : sur un cellulaire, un seul bouton l'accepte et
+   active la clé d'accès. Un nouveau code annule l'ancien.
 2. **Session.** Le serveur pose le témoin `__Host-atlas_client` (HttpOnly, Secure, SameSite=Lax).
    La base garde seulement l'empreinte SHA-256 du jeton de session. Une session s'éteint après
    60 jours sans visite, ou 180 jours au plus.

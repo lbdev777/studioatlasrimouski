@@ -127,22 +127,36 @@ async function creerSite(nom, metier, services) {
 }
 async function inviter(site, nom, role) {
   const r = await appel("/admin/portail/acces", { method: "POST", cookie: admin, form: { site_id: site, nom, telephone: "418 555-0199", role }, ip: "10.0.9.1" });
-  assert.equal(r.status, 200); const m = r.texte.match(/\/admin#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien d'invitation est affiché"); return m[1];
+  assert.equal(r.status, 200); const m = lire(r.texte); assert.ok(m, "le code d'accès est affiché"); return m;
 }
-async function accepter(jeton, ip) { const r = await appel("/client/api/invitation", { method: "POST", json: { jeton }, ip }); return r; }
+// Un code ne vaut qu'à l'adresse du site pour lequel il a été émis : on retient cette adresse en le lisant dans la console.
+const OU = new Map();
+function lire(texte) {
+  const m = texte.match(/https?:\/\/([a-z0-9.:-]+?)((?:\/apercu\/[a-z0-9-]+)?\/admin)#(\d{8})/);
+  if (!m) return null;
+  OU.set(m[3], { hote: m[1], base: m[2] }); return m[3];
+}
+// Un code inconnu est essayé à la dernière adresse vue.
+function accepter(jeton, ip, o = {}) {
+  const ou = OU.get(jeton) || [...OU.values()].pop();
+  return appel(ou.base + "/api/invitation", { method: "POST", json: { jeton }, ip, hote: ou.hote, origine: "http://" + ou.hote, ...o });
+}
 await essai("console : deux commerces, trois personnes", async () => {
   A.id = await creerSite("Resto Essai A", "Restaurant", "Burger | Boeuf, cheddar | 14,99 $\nPoutine | | 9 $");
   B.id = await creerSite("Garage Essai B", "Garage", "Changement d'huile | | 69 $");
   assert.notEqual(A.id, B.id);
   A.jeton = await inviter(A.id, "Alice Essai", "proprietaire"); A.jetonEve = await inviter(A.id, "Ève Essai", "employe"); B.jeton = await inviter(B.id, "Bob Essai", "proprietaire");
   const fiche = await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" });
-  assert.ok(fiche.texte.includes("Alice Essai") && fiche.texte.includes("Lien envoyé") && !fiche.texte.includes(A.jeton), "la fiche montre l'accès, jamais le lien");
+  assert.ok(fiche.texte.includes("Alice Essai") && fiche.texte.includes("Code envoyé") && !fiche.texte.includes(A.jeton), "la fiche montre l'accès, jamais le lien");
 });
 
 // ---------- 3. invitations ----------
 await essai("invitation : refusée d'un autre site (origine), puis acceptée une seule fois", async () => {
-  assert.equal((await appel("/client/api/invitation", { method: "POST", json: { jeton: A.jeton }, origine: "https://pirate.example", ip: "10.0.1.1" })).status, 403);
-  assert.equal((await appel("/client/api/invitation", { method: "POST", json: { jeton: A.jeton }, origine: null, ip: "10.0.1.1" })).status, 403);
+  assert.equal((await accepter(A.jeton, "10.0.1.1", { origine: "https://pirate.example" })).status, 403);
+  assert.equal((await accepter(A.jeton, "10.0.1.1", { origine: null })).status, 403);
+  assert.equal((await appel("/client/api/invitation", { method: "POST", json: { jeton: A.jeton }, ip: "10.0.1.1" })).status, 404, "un code ne vaut pas hors de l'adresse d'un site");
+  const chezB = OU.get(B.jeton);
+  assert.equal((await appel(chezB.base + "/api/invitation", { method: "POST", json: { jeton: A.jeton }, ip: "10.0.1.1", hote: chezB.hote, origine: "http://" + chezB.hote })).status, 400, "le code de A ne vaut rien à l'adresse de B");
   const r = await accepter(A.jeton, "10.0.1.1"); assert.equal(r.status, 200); A.cookie = r.cookie; assert.match(A.cookie, /^__Host-atlas_client=[A-Za-z0-9_-]{43}$/);
   assert.match(r.headers["set-cookie"][0], /HttpOnly; Secure; SameSite=Lax/);
   assert.equal((await accepter(A.jeton, "10.0.1.2")).status, 400, "un lien ne sert qu'une fois");
@@ -155,7 +169,7 @@ await essai("invitation : un nouveau lien annule l'ancien", async () => {
   const fiche = await appel(`/admin/sites/${B.id}`, { cookie: admin, ip: "10.0.9.1" });
   const id = fiche.texte.match(/Carl Essai[\s\S]*?\/admin\/portail\/comptes\/(\d+)\/lien/)[1];
   const r = await appel(`/admin/portail/comptes/${id}/lien`, { method: "POST", cookie: admin, form: {}, ip: "10.0.9.1" });
-  const neuf = r.texte.match(/\/admin#([A-Za-z0-9_-]{43})/)[1]; assert.notEqual(neuf, ancien);
+  const neuf = lire(r.texte); assert.notEqual(neuf, ancien);
   assert.equal((await accepter(ancien, "10.0.4.1")).status, 400); B.carl = { id, jeton: neuf };
 });
 
@@ -347,7 +361,7 @@ await essai("console : couper les accès ferme tout, tout de suite", async () =>
   assert.equal((await connexionPar(tel)).status, 401, "sa clé d'accès est retirée");
   assert.equal((await appel(`/client/s/${A.id}`, { cookie: A.eve, ip: "10.0.3.1" })).status, 200, "Ève n'est pas touchée");
   // Désactiver : même un lien neuf ne fonctionne plus.
-  const jeton = (await appel(`/admin/portail/comptes/${B.carl.id}/lien`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: {} })).texte.match(/admin#([A-Za-z0-9_-]{43})/)[1];
+  const jeton = lire((await appel(`/admin/portail/comptes/${B.carl.id}/lien`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: {} })).texte);
   assert.equal((await appel(`/admin/portail/comptes/${B.carl.id}/desactiver`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: {} })).status, 303);
   assert.equal((await accepter(jeton, "10.0.4.2")).status, 400);
   // Retirer Ève du site : sa session ne lui ouvre plus rien.
@@ -408,7 +422,7 @@ await essai("coupure : une connexion partie au même instant ne survit pas, et u
 });
 await essai("limite : une barre oblique à la fin de l'adresse ne contourne rien", async () => {
   const codes = []; for (let i = 0; i < 7; i++) codes.push((await appel("/client/api/invitation/", { method: "POST", json: { jeton: "z".repeat(43) }, ip: "10.0.7.9" })).status);
-  assert.deepEqual(codes, [400, 400, 400, 400, 400, 429, 429]);
+  assert.deepEqual(codes, [404, 404, 404, 404, 404, 429, 429]);
   const avant = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
   assert.ok(!avant.includes("invitation.refusee"), "un refus anonyme ne remplit pas le journal");
 });
@@ -425,7 +439,7 @@ await essai("nouveau lien : la console et la personne sont prévenues qu'un appa
   assert.ok((await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes("1 appareil connecté"));
   const page = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte;
   assert.ok(page.includes("a déjà 1 appareil connecté") && page.includes("Couper ses accès"), "la console le dit avant l'envoi du lien");
-  const r = await accepter(page.match(/admin#([A-Za-z0-9_-]{43})/)[1], ipNeuve());
+  const r = await accepter(lire(page), ipNeuve());
   assert.equal(r.json().autres, true);
   assert.ok((await appel("/client/compte?autres=1", { cookie: r.cookie })).texte.includes("Un autre appareil est déjà connecté"));
   const seule = await accepter(await inviter(C.id, "Fred Essai", "employe"), ipNeuve()); assert.equal(seule.json().autres, false);
@@ -452,7 +466,7 @@ await essai("prix : deux lignes du même nom, le changement de la première est 
 });
 await essai("retirer le dernier accès : la clé et le lien en attente ne servent plus, et le compte disparaît", async () => {
   const cookie = await entrer(C.id, "Gina Essai", "employe"), cle = await activer(cookie), id = await idCompte(C.id, "Gina Essai");
-  const attente = (await admPost(`/admin/portail/comptes/${id}/lien`)).texte.match(/admin#([A-Za-z0-9_-]{43})/)[1];
+  const attente = lire((await admPost(`/admin/portail/comptes/${id}/lien`)).texte);
   assert.equal((await admPost(`/admin/portail/acces/${id}/${C.id}/retirer`)).status, 303);
   assert.equal((await connexionPar(cle)).status, 401, "sa clé");
   assert.equal((await accepter(attente, ipNeuve())).status, 400, "son lien en attente");
@@ -513,7 +527,7 @@ const sur = (hote, chemin, o = {}) => appel(chemin, { hote, origine: "http://" +
 const S = {};
 await essai("adresse du site : le lien mène au domaine du commerce, et la page ne parle que de « /admin »", async () => {
   const page = (await admPost("/admin/portail/acces", { site_id: A.id, nom: "Sam Essai", telephone: "418 555-0188", role: "proprietaire" })).texte;
-  const m = page.match(/https:\/\/resto-essai-a\.test\/admin#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien est à l'adresse du site");
+  const m = page.match(/https:\/\/resto-essai-a\.test\/admin#(\d{8})/); assert.ok(m, "le lien est à l'adresse du site"); assert.ok(page.includes(`${m[1].slice(0, 4)} ${m[1].slice(4)}`), "le code est aussi écrit en clair, pour le taper");
   const e = await sur(HA, "/admin");
   assert.ok(e.texte.includes('data-base="/admin"') && e.texte.includes("Activer et entrer") && e.texte.includes('src="/client.js"') && !/"\/client["\/?#]/.test(e.texte));
   assert.equal(e.headers["cache-control"], "no-store"); assert.match(e.headers["content-security-policy"], /default-src 'none'/);
@@ -552,7 +566,7 @@ await essai("adresse du site : une session ou une clé d'un commerce n'ouvre pas
 await essai("adresse du site : sans domaine, le portail vit sous l'aperçu ; avec domaine, l'aperçu y renvoie", async () => {
   const id = await creerSite("Aperçu Essai P", "Salon", "Coupe | | 30 $");
   const page = (await admPost("/admin/portail/acces", { site_id: id, nom: "Paul Essai", telephone: "418 555-0177", role: "proprietaire" })).texte;
-  const m = page.match(/http:\/\/localhost:8787(\/apercu\/[a-z0-9-]+\/admin)#([A-Za-z0-9_-]{43})/); assert.ok(m, "le lien est sous l'aperçu");
+  const m = page.match(/http:\/\/localhost:8787(\/apercu\/[a-z0-9-]+\/admin)#(\d{8})/); assert.ok(m, "le lien est sous l'aperçu");
   const base = m[1], e = await appel(base);
   assert.equal(e.status, 200); assert.ok(e.texte.includes(`data-base="${base}"`) && e.texte.includes("Aperçu Essai P"));
   const r = await appel(base + "/api/invitation", { method: "POST", json: { jeton: m[2] }, ip: ipNeuve() }); assert.equal(r.status, 200);
@@ -562,6 +576,28 @@ await essai("adresse du site : sans domaine, le portail vit sous l'aperçu ; ave
   const renvoi = await appel(`/apercu/${slugA}/admin`); assert.equal(renvoi.status, 302); assert.equal(renvoi.headers.location, "https://resto-essai-a.test/admin");
   assert.equal((await appel(`/apercu/${slugA}/admin`, { cookie: r.cookie })).status, 302);
   assert.equal((await appel("/apercu/nexiste-pas-abc/admin")).status, 404);
+});
+
+await essai("code d'accès : tapé avec des espaces, une seule fois, et dix mauvais codes ferment la porte de ce site seulement", async () => {
+  const id = await creerSite("Code Essai K", "Salon", "Coupe | | 30 $"), autre = await creerSite("Code Essai L", "Salon", "Coupe | | 30 $");
+  const code = await inviter(id, "Kim Essai", "proprietaire"), k = OU.get(code), codeL = await inviter(autre, "Léa Essai", "proprietaire"), l = OU.get(codeL);
+  const taper = (ou, jeton) => appel(ou.base + "/api/invitation", { method: "POST", json: { jeton }, ip: ipNeuve() });
+  const entree = (await appel(k.base)).texte;
+  assert.ok(entree.includes('data-mdp="code"') && entree.includes('autocomplete="one-time-code"') && entree.includes('class="choix-mdp"'), "sans appareil activé, la page montre le mot de passe et le code, pas la clé d'accès");
+  assert.equal((await taper(k, "1234")).status, 400); assert.equal((await taper(k, 12345678)).status, 400, "un code deviné au hasard");
+  const r = await taper(k, `${code.slice(0, 4)} ${code.slice(4)}`); assert.equal(r.status, 200, "les espaces sont permis");
+  assert.equal((await taper(k, code)).status, 400, "une seule fois");
+  assert.ok((await appel(k.base + "/compte?ok=premier", { cookie: r.cookie })).texte.includes("Choisissez maintenant comment vous reviendrez"));
+  // Dix mauvais codes bien formés : la porte se ferme pour K. Celle de L, un autre commerce, reste ouverte.
+  const codes = []; for (let i = 0; i < 12; i++) codes.push((await taper(k, String(10000000 + i))).status);
+  assert.ok(codes.slice(0, 8).every((c) => c === 400) && codes[11] === 429, codes.join(","));
+  assert.equal((await taper(l, codeL)).status, 200, "le verrou d'un commerce ne ferme pas la porte d'un autre");
+  // Le témoin de l'appareil : après une connexion par clé, la page propose d'abord la clé.
+  const cookie = (await taper(l, await inviter(autre, "Luc Essai", "proprietaire"))).cookie, app = new Appareil();
+  const o = (await appel(l.base + "/api/cle/options", { method: "POST", cookie, json: {} })).json();
+  const cle = await appel(l.base + "/api/cle", { method: "POST", cookie, json: await app.creer(o) });
+  assert.equal(cle.status, 200); assert.match(cle.cookie, /__Host-atlas_cle=1/);
+  assert.ok(!(await appel(l.base, { cookie: "__Host-atlas_cle=1" })).texte.includes('class="choix-mdp"'), "appareil activé : la clé d'accès est proposée en premier");
 });
 
 // ---------- 13. mot de passe facultatif ----------

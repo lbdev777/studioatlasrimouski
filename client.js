@@ -20,7 +20,7 @@
   // le navigateur réclamer une clé USB.
   (possible && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false))
     .catch(function () { return false; }).then(function (oui) { if (!oui) document.documentElement.className += " sans-bio"; });
-  if (genre && possible) Array.prototype.forEach.call(document.querySelectorAll("[data-" + genre + "]"), function (b) { b.textContent = b.getAttribute("data-" + genre); });
+  if (genre && possible) Array.prototype.forEach.call(document.querySelectorAll("[data-" + genre + "]"), function (b) { b.textContent = b.getAttribute("data-" + genre) + (b.getAttribute("data-suffixe") || ""); });
   var SANS = "Cet appareil ou ce navigateur ne permet pas l'accès par empreinte ou visage. Vous pouvez continuer avec les liens reçus par texto.";
 
   // Crée la clé d'accès de cet appareil. La promesse échoue si l'appareil refuse ou si la personne annule.
@@ -71,12 +71,12 @@
   // Lien d'invitation : le jeton est après le # (il n'est donc jamais envoyé au serveur par le simple chargement de la page).
   // Il faut toucher le bouton : un aperçu de lien fabriqué par une application de messagerie ne peut pas le consommer.
   var jeton = "", bienvenue = document.querySelector("[data-bienvenue]"), retour = document.querySelector("[data-retour]");
-  if (bienvenue) {
-    jeton = location.hash.slice(1);
+  if (bienvenue && retour) {
+    // Le lien du texto porte le code après le # (jamais envoyé au serveur par le simple chargement de la page) : on accueille.
+    // Sans code dans l'adresse, la page d'entrée ordinaire reste là, avec sa case pour le taper.
+    jeton = location.hash.slice(1).replace(/[\s-]/g, "");
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
-    // Page d'entrée : avec un lien de texto on accueille, sinon on propose de rentrer.
-    if (retour) { if (/^[A-Za-z0-9_-]{20,}$/.test(jeton)) { bienvenue.hidden = false; retour.hidden = true; } }
-    else if (!jeton) dire(bienvenue, "Ce lien est incomplet. Rouvrez le texto et touchez le lien au complet.", "erreur");
+    if (/^\d{8}$/.test(jeton)) { bienvenue.hidden = false; retour.hidden = true; }
   }
   // Un seul geste : le lien est accepté, puis l'empreinte ou le visage s'active. Un refus de l'appareil n'empêche pas d'entrer.
   function accepter(btn) {
@@ -108,9 +108,18 @@
       b.disabled = false; dire(form, j.error || "Ce mot de passe n'est pas le bon.", "erreur");
     }).catch(function () { b.disabled = false; dire(form, PERDU, "erreur"); });
   }
+  // Code tapé à la main (première visite sans le lien, ou sur un ordinateur) : on entre, puis la page Compte demande
+  // de choisir comment revenir.
+  function codeEntrer(form, b) {
+    b.disabled = true;
+    envoyer(B + "/api/invitation", { jeton: form.elements.code.value }).then(function (j) {
+      if (j.ok) return location.replace(B + "/compte?" + (j.autres ? "autres=1" : "ok=premier"));
+      b.disabled = false; dire(form, j.error || "Ce code n'est plus valide.", "erreur");
+    }).catch(function () { b.disabled = false; dire(form, PERDU, "erreur"); });
+  }
   document.addEventListener("submit", function (e) {
     var f = e.target.closest("form[data-mdp]"); if (!f) return;
-    e.preventDefault(); (f.getAttribute("data-mdp") === "neuf" ? mdpNeuf : mdpEntrer)(f, f.querySelector("button[type=submit]"));
+    e.preventDefault(); ({ neuf: mdpNeuf, entrer: mdpEntrer, code: codeEntrer })[f.getAttribute("data-mdp")](f, f.querySelector("button[type=submit]"));
   });
 
   document.addEventListener("click", function (e) {
