@@ -125,8 +125,9 @@ async function creerSite(nom, metier, services) {
   const r = await appel("/admin/sites/nouveau", { method: "POST", cookie: admin, form: champsSite(nom, metier, services), ip: "10.0.9.1" });
   assert.equal(r.status, 303); return +r.headers.location.match(/\/admin\/sites\/(\d+)/)[1];
 }
+let nTel = 1000;
 async function inviter(site, nom, role) {
-  const r = await appel("/admin/portail/acces", { method: "POST", cookie: admin, form: { site_id: site, nom, telephone: "418 555-0199", role }, ip: "10.0.9.1" });
+  const r = await appel("/admin/portail/acces", { method: "POST", cookie: admin, form: { site_id: site, nom, telephone: `418 556-${nTel++}`, role }, ip: "10.0.9.1" });
   assert.equal(r.status, 200); const m = lire(r.texte); assert.ok(m, "le code d'accès est affiché"); return m;
 }
 // Un code ne vaut qu'à l'adresse du site pour lequel il a été émis : on retient cette adresse en le lisant dans la console.
@@ -590,7 +591,7 @@ await essai("code d'accès : tapé avec des espaces, une seule fois, et dix mauv
   assert.ok((await appel(k.base + "/compte?ok=premier", { cookie: r.cookie })).texte.includes("Choisissez maintenant comment vous reviendrez"));
   // Dix mauvais codes bien formés : la porte se ferme pour K. Celle de L, un autre commerce, reste ouverte.
   const codes = []; for (let i = 0; i < 12; i++) codes.push((await taper(k, String(10000000 + i))).status);
-  assert.ok(codes.slice(0, 8).every((c) => c === 400) && codes[11] === 429, codes.join(","));
+  assert.ok(codes.slice(0, 8).every((c) => c === 400) && codes[10] === 429 && codes[11] === 429, codes.join(","));
   assert.equal((await taper(l, codeL)).status, 200, "le verrou d'un commerce ne ferme pas la porte d'un autre");
   // Le témoin de l'appareil : après une connexion par clé, la page propose d'abord la clé.
   const cookie = (await taper(l, await inviter(autre, "Luc Essai", "proprietaire"))).cookie, app = new Appareil();
@@ -601,41 +602,66 @@ await essai("code d'accès : tapé avec des espaces, une seule fois, et dix mauv
 });
 
 // ---------- 13. mot de passe facultatif ----------
-await essai("mot de passe : refusé s'il est faible, accepté sinon, et il n'ouvre que son propre site", async () => {
-  const BON = "tarte au sucre 418";
+const TEL_SAM = "418 555-0188", BON = "tarte au sucre 418";
+const entre = (hote, tel, mdp, o = {}) => sur(hote, "/admin/api/connexion/mdp", { method: "POST", json: { tel, mdp }, ip: ipNeuve(), ...o });
+await essai("mot de passe : refusé s'il est faible ou devinable, accepté sinon, et il n'ouvre que le compte nommé, sur son propre site", async () => {
   const def = (mdp, o = {}) => sur(HA, "/admin/api/mdp", { method: "POST", cookie: S.cookie, json: { mdp }, ...o });
-  for (const faible of ["court", "1234567890", "aaaaaaaaaaaa", "MotDePasse", 12345678901, null]) assert.equal((await def(faible)).status, 400, String(faible));
+  for (const faible of ["court", "1234567890", "aaaaaaaaaaaa", "MotDePasse", "motdepasse12", "Password1234", "１２３４５６７８９０", "resto essai 2026", "mon 4185550188 a moi", "samessai-secret", 12345678901, null, { toString: 1 }])
+    assert.equal((await def(faible)).status, 400, JSON.stringify(faible));
   assert.equal((await sur(HA, "/admin/api/mdp", { method: "POST", json: { mdp: BON } })).status, 401, "il faut être connecté pour en créer un");
   assert.equal((await def(BON, { origine: OB })).status, 403);
   assert.equal((await def(BON)).status, 200);
   assert.ok((await sur(HA, "/admin/compte", { cookie: S.cookie })).texte.includes("Vous avez un mot de passe"));
   assert.ok((await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes(", mot de passe"), "la console le signale, sans jamais le montrer");
-  const entre = (hote, mdp, o = {}) => sur(hote, "/admin/api/connexion/mdp", { method: "POST", json: { mdp }, ip: ipNeuve(), ...o });
-  assert.equal((await entre(HA, "tarte au sucre 419")).status, 401);
-  assert.equal((await entre(HA, BON, { origine: OB })).status, 403);
-  assert.equal((await entre(HB, BON)).status, 401, "le mot de passe d'un commerce n'ouvre pas celui d'un autre");
-  assert.notEqual((await appel("/client/api/connexion/mdp", { method: "POST", json: { mdp: BON }, ip: ipNeuve() })).status, 200, "hors de l'adresse d'un site, pas de mot de passe");
-  const r = await entre(HA, BON); assert.equal(r.status, 200); assert.match(r.cookie, /^__Host-atlas_client=/);
+  assert.equal((await entre(HA, TEL_SAM, "tarte au sucre 419")).status, 401);
+  assert.equal((await entre(HA, "418 555-0000", BON)).status, 401, "le bon mot de passe avec un autre cellulaire n'ouvre rien");
+  assert.equal((await entre(HA, "", BON)).status, 400); assert.equal((await entre(HA, { toString: 1 }, { toString: 1 })).status, 400, "des valeurs piégées ne font pas d'erreur 500");
+  assert.equal((await entre(HA, TEL_SAM, BON, { origine: OB })).status, 403);
+  assert.equal((await entre(HB, TEL_SAM, BON)).status, 401, "le mot de passe d'un commerce n'ouvre pas celui d'un autre");
+  assert.notEqual((await appel("/client/api/connexion/mdp", { method: "POST", json: { tel: TEL_SAM, mdp: BON }, ip: ipNeuve() })).status, 200, "hors de l'adresse d'un site, pas de mot de passe");
+  const r = await entre(HA, "(418) 555-0188", BON); assert.equal(r.status, 200, "le cellulaire s'écrit comme on veut"); assert.match(r.cookie, /^__Host-atlas_client=/);
   assert.ok((await sur(HA, "/admin", { cookie: r.cookie })).texte.includes('href="/admin/horaire"'));
-  // Par le formulaire de la page Compte : changer, puis retirer.
-  assert.equal((await sur(HA, "/admin/compte/mdp", { method: "POST", cookie: r.cookie, form: { mdp: "court" } })).headers.location, "/admin/compte?ok=mdp-refuse");
-  assert.equal((await sur(HA, "/admin/compte/mdp", { method: "POST", cookie: r.cookie, form: { mdp: "pouding chomeur 2026" } })).headers.location, "/admin/compte?ok=1");
-  assert.equal((await entre(HA, BON)).status, 401, "l'ancien mot de passe ne vaut plus rien"); assert.equal((await entre(HA, "pouding chomeur 2026")).status, 200);
+  // Changer demande l'ancien mot de passe ; retirer ferme cette porte.
+  const changer = (form) => sur(HA, "/admin/compte/mdp", { method: "POST", cookie: r.cookie, form });
+  assert.equal((await changer({ mdp: "pouding chomeur 2026" })).headers.location, "/admin/compte?ok=mdp-ancien");
+  assert.equal((await changer({ ancien: "pas le bon du tout", mdp: "pouding chomeur 2026" })).headers.location, "/admin/compte?ok=mdp-ancien");
+  assert.equal((await changer({ ancien: BON, mdp: "court" })).headers.location, "/admin/compte?ok=mdp-refuse");
+  assert.equal((await changer({ ancien: BON, mdp: "pouding chomeur 2026" })).headers.location, "/admin/compte?ok=1");
+  assert.equal((await entre(HA, TEL_SAM, BON)).status, 401, "l'ancien mot de passe ne vaut plus rien"); assert.equal((await entre(HA, TEL_SAM, "pouding chomeur 2026")).status, 200);
   assert.equal((await sur(HA, "/admin/compte/mdp/retirer", { method: "POST", cookie: r.cookie, form: {} })).status, 303);
-  assert.equal((await entre(HA, "pouding chomeur 2026")).status, 401, "retiré : il n'ouvre plus rien");
+  assert.equal((await entre(HA, TEL_SAM, "pouding chomeur 2026")).status, 401, "retiré : il n'ouvre plus rien");
   assert.equal((await def(BON)).status, 200);
+  assert.ok((await sur(HA, "/admin?ok=__proto__", { cookie: r.cookie })).texte.includes("C'est enregistré") === false, "un faux message ne s'affiche pas");
 });
-await essai("mot de passe : couper les accès l'efface, et dix essais ratés ferment cette porte sans toucher à la clé d'accès", async () => {
-  const BON = "tarte au sucre 418", entre = (mdp) => sur(HA, "/admin/api/connexion/mdp", { method: "POST", json: { mdp }, ip: ipNeuve() });
-  assert.equal((await entre(BON)).status, 200);
-  // Dix essais ratés : la porte du mot de passe se ferme, même pour le bon. La clé d'accès de Sam ouvre encore.
-  for (let i = 0; i < 10; i++) assert.equal((await entre("mauvais essai " + i)).status, 401);
-  assert.equal((await entre(BON)).status, 429);
+await essai("mot de passe : le même que celui d'un collègue n'ouvre pas son compte, et l'entrée d'un employé n'efface pas les essais contre le propriétaire", async () => {
+  // Une employée sur le même site, avec son propre cellulaire et, par hasard, le même mot de passe que Sam.
+  const code = lire((await admPost("/admin/portail/acces", { site_id: A.id, nom: "Emma Aide", telephone: "418 555-0333", role: "employe" })).texte);
+  assert.ok((await admPost("/admin/portail/acces", { site_id: A.id, nom: "Autre Sam", telephone: "1 (418) 555-0188", role: "proprietaire" })).texte.includes("a déjà un accès"), "un cellulaire, un seul accès par site");
+  const e = await sur(HA, "/admin/api/invitation", { method: "POST", json: { jeton: code }, ip: ipNeuve() });
+  assert.equal((await sur(HA, "/admin/api/mdp", { method: "POST", cookie: e.cookie, json: { mdp: BON } })).status, 200);
+  const emma = await entre(HA, "418 555-0333", BON), sam = await entre(HA, TEL_SAM, BON);
+  assert.equal((await sur(HA, "/admin/prix", { cookie: emma.cookie })).status, 404, "Emma reste employée");
+  assert.equal((await sur(HA, "/admin/prix", { cookie: sam.cookie })).status, 200);
+  // Neuf mauvais essais contre Sam, une entrée d'Emma, un dixième essai : la porte de Sam est fermée, celle d'Emma ne l'est pas.
+  for (let i = 0; i < 9; i++) assert.equal((await entre(HA, TEL_SAM, "mauvais essai " + i)).status, 401);
+  assert.equal((await entre(HA, "418 555-0333", BON)).status, 200);
+  assert.equal((await entre(HA, TEL_SAM, "mauvais essai 9")).status, 401);
+  assert.equal((await entre(HA, TEL_SAM, BON)).status, 429, "les essais contre Sam sont restés comptés");
+  assert.equal((await entre(HA, "418 555-0333", BON)).status, 200, "fermer la porte de Sam ne ferme pas celle d'Emma");
+  // Un cellulaire inconnu se ferme de la même façon : la réponse ne dit pas qui a un compte.
+  const inconnu = []; for (let i = 0; i < 11; i++) inconnu.push((await entre(HA, "418 555-0999", "nimporte quoi " + i)).status);
+  assert.deepEqual(inconnu, [...Array(10).fill(401), 429]);
+  // La clé d'accès de Sam ouvre toujours.
   const ip = ipNeuve(), o = (await sur(HA, "/admin/api/connexion/options", { method: "POST", json: {}, ip })).json();
   assert.equal((await sur(HA, "/admin/api/connexion", { method: "POST", json: await S.app.signer(o, { origine: OA }), ip })).status, 200);
-  await admPost(`/admin/portail/comptes/${await idCompte(A.id, "Sam Essai")}/couper`);
-  assert.ok(!(await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes(", mot de passe"), "coupé : plus de mot de passe");
-  assert.equal((await sur(HA, "/admin", { cookie: S.cookie })).texte.includes("/admin/horaire"), false);
+});
+await essai("mot de passe : des essais en rafale ne dépassent pas dix, et couper les accès efface le mot de passe", async () => {
+  const rafale = await Promise.all(Array.from({ length: 30 }, (_, i) => entre(HA, "418 555-0444", "rafale " + i)));
+  assert.equal(rafale.filter((r) => r.status === 401).length, 10, rafale.map((r) => r.status).join(","));
+  assert.equal(rafale.filter((r) => r.status === 429).length, 20);
+  await admPost(`/admin/portail/comptes/${await idCompte(A.id, "Emma Aide")}/couper`);
+  assert.equal((await entre(HA, "418 555-0333", BON)).status, 401, "coupé : son mot de passe n'ouvre plus rien");
+  assert.ok(!(await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(/Emma Aide[\s\S]{0,400}, mot de passe/));
 });
 
 console.log(`\n${reussis} essais réussis, ${rates.length} ratés${rates.length ? " : " + rates.join(" | ") : ""}`);

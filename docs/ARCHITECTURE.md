@@ -44,8 +44,9 @@ navigateur ──> Cloudflare (TLS 1.2+, pare-feu, Access devant /admin)
 5. Le reste : fichiers statiques, avec les en-têtes de sécurité.
 
 Une clé d'accès est liée à l'hôte où elle a été créée : celle d'un domaine ne sert sur aucun autre, et un commerce qui
-reçoit son domaine après coup a besoin d'un nouveau lien. La session l'est aussi (témoin `__Host-`), et à l'adresse d'un
-site elle n'ouvre que ce site.
+reçoit son domaine après coup a besoin d'un nouveau code. Le témoin de session, lui, est propre à chaque hôte dans le
+navigateur (`__Host-`), mais la base ne note pas l'hôte : une session présentée à la main sur un autre hôte est reconnue,
+et n'y ouvre que ce que son compte a le droit de voir (rien, sur le site d'un autre commerce).
 
 `estAtlas()` reconnaît l'hôte du studio. En préproduction, l'hôte déclaré dans `HOTE_PREPROD` est reconnu aussi.
 
@@ -76,8 +77,14 @@ bornée (voir le point 5).
 Rien de cryptographique n'est inventé : hasard, empreintes et signatures viennent de WebCrypto.
 
 5. **Mot de passe (facultatif).** Seulement à l'adresse d'un site (`…/admin/api/connexion/mdp`), jamais sous `/client`.
-   Le commerçant le crée à sa première entrée (appareil sans empreinte ni visage) ou dans « Compte ». Oublié : le studio
-   envoie un nouveau lien. « Couper ses accès » l'efface avec le reste. La table `essais_mdp` compte les essais ratés par site.
+   La personne se nomme par son cellulaire (un seul compte par cellulaire et par site, garanti par la console) : un mot de
+   passe n'ouvre que le compte nommé. Elle le crée à sa première entrée ou dans « Compte ». Le changer demande l'ancien,
+   sauf dans les 30 minutes après une entrée par un code neuf (mot de passe oublié : le studio envoie un code).
+   « Couper ses accès » l'efface avec le reste.
+6. **Verrou des essais.** La table `essais_mdp` compte les essais par porte : « code » pour le code du site, ou l'empreinte
+   du cellulaire nommé pour un mot de passe (que le compte existe ou non : la réponse ne dit pas qui a un compte). Dix
+   essais en 15 minutes ferment cette porte-là. L'essai est inscrit avant la vérification, par une seule requête
+   conditionnelle : une rafale ne passe pas. Une entrée réussie n'efface que les essais de son propre cellulaire.
 
 ## Atlas Client : qui peut faire quoi
 
@@ -168,7 +175,9 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
 | Vol ou devinette d'un lien d'invitation | 256 bits de hasard, 72 heures, usage unique, limite de 5 essais par minute, empreinte seulement en base | essais 11, 12, 34 |
 | Vol de session | témoin HttpOnly, Secure, préfixe `__Host-`, expiration, « Couper les accès » dans la console | essais 29, 30, 33 |
 | Hameçonnage | une clé d'accès ne fonctionne que sur le vrai site. Un mot de passe, lui, peut être donné à un faux site : **risque accepté** pour le commerçant qui en choisit un | essais 22, 23, 24 |
-| Deviner un mot de passe | 10 caractères au moins, les plus courants refusés, 5 essais par minute par connexion, 10 essais ratés en 15 minutes ferment la porte du mot de passe pour ce site | essais 51, 52 |
+| Deviner un mot de passe ou un code | mot de passe de 10 caractères au moins, sans les plus courants ni le nom, le cellulaire ou le commerce ; 5 essais par minute par connexion et par hôte ; 10 essais en 15 minutes ferment la porte visée (un cellulaire, ou le code du site), essai inscrit avant la vérification | essais 51 à 54 |
+| Fermer la porte de quelqu'un exprès | **risque accepté** : qui connaît le cellulaire d'un commerçant peut fermer sa porte du mot de passe 15 minutes à la fois, et n'importe qui peut fermer la porte du code d'un site. La clé d'accès ouvre toujours | essai 53 |
+| Session volée qui pose un mot de passe | changer un mot de passe demande l'ancien ; en créer un premier ne demande que la session : **risque accepté**, « Couper ses accès » efface tout | essai 52 |
 | Vol de la base | le mot de passe est dérivé par PBKDF2-SHA256 (600 000 tours, ou 100 000 si la plateforme plafonne ; sel par compte), jamais gardé en clair | lecture du code |
 | Requête forgée depuis un autre site (CSRF) | origine vérifiée sur chaque envoi, SameSite=Lax | essais 11, 21 |
 | Code injecté dans un champ (XSS) | tout texte est échappé à l'affichage ; CSP sans script en ligne sur le portail | essais 18, 33 |

@@ -52,7 +52,8 @@ export function page(titre, corps, { compte = null, vitrine = "" } = {}) {
 // data-bio : montré seulement si l'appareil a une empreinte, un visage ou un NIP (client.js le vérifie).
 // data-mdp : les formulaires ; cachés quand la clé d'accès est la porte proposée, jusqu'à « Entrer autrement ».
 const BIO = (verbe) => `data-ios="${verbe} Face ID" data-touch="${verbe} Touch ID" data-android="${verbe} mon empreinte" data-windows="${verbe} Windows Hello"`;
-const CHAMP_MDP = (neuf) => `<input type="text" name="identifiant" autocomplete="username" value="gestion" hidden><label>${neuf ? `Mot de passe (${A.MDP_MIN} caractères ou plus)` : "Mot de passe"}<input type="password" name="mdp" autocomplete="${neuf ? "new" : "current"}-password" ${neuf ? `minlength="${A.MDP_MIN}" ` : ""}maxlength="${A.MDP_MAX}" required></label>`;
+// Pour entrer par mot de passe, la personne se nomme par son cellulaire : un mot de passe n'ouvre que le compte nommé.
+const CHAMP_MDP = (neuf) => `${neuf ? "" : `<label>Votre cellulaire<input type="tel" name="tel" autocomplete="username" maxlength="30" placeholder="418 555-1234" required></label>`}<label>${neuf ? `Mot de passe (${A.MDP_MIN} caractères ou plus)` : "Mot de passe"}<input type="password" name="mdp" autocomplete="${neuf ? "new" : "current"}-password" ${neuf ? `minlength="${A.MDP_MIN}" ` : ""}maxlength="${A.MDP_MAX}" required></label>`;
 // Arrivée par le lien du texto (le code est après le #) : un seul geste accepte le code et active l'empreinte ou le visage.
 const BIENVENUE = `<h1>Bienvenue</h1>
 <div data-bio><p class="sous">Un seul geste, et c'est votre visage ou votre empreinte qui ouvre votre site.</p>
@@ -74,10 +75,16 @@ const ENTREE = (aCle) => `<div data-bienvenue hidden>${BIENVENUE}</div>
 <noscript><p class="alerte">Votre navigateur bloque JavaScript. Activez-le pour entrer.</p></noscript>`;
 // Témoin « cet appareil a une clé d'accès » : il ne donne aucun droit, il choisit seulement le bouton montré en premier.
 const TEMOIN_CLE = "__Host-atlas_cle=1; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax";
-// La porte du mot de passe et du code se ferme pour un site après 10 essais ratés en 15 minutes. La clé d'accès n'est pas touchée.
-const FENETRE = 15 * 60e3, MAX_ESSAIS = 10, FERMEE = "Trop d'essais ratés. Réessayez dans 15 minutes.";
-const porteFermee = async (env, site) => ((await env.DB.prepare("SELECT COUNT(*) AS n FROM essais_mdp WHERE site_id = ? AND ts > ?").bind(site, Date.now() - FENETRE).first())?.n || 0) >= MAX_ESSAIS;
-const essaiRate = (env, site) => env.DB.prepare("INSERT INTO essais_mdp (site_id, ts) VALUES (?, ?)").bind(site, Date.now()).run();
+// Dix essais en 15 minutes ferment UNE porte d'un site : celle du code, ou celle du mot de passe d'un cellulaire nommé.
+// La clé d'accès n'est jamais touchée. L'essai est inscrit AVANT la vérification, par une seule requête conditionnelle :
+// des essais envoyés en rafale ne passent pas entre le compte et l'écriture. Retourne 0 si la porte est fermée,
+// sinon le moment inscrit (pour retirer cet essai s'il réussit).
+const FENETRE = 15 * 60e3, MAX_ESSAIS = 10, FERMEE = "Trop d'essais. Réessayez dans 15 minutes.";
+async function reserverEssai(env, site, porte) {
+  const now = Date.now();
+  const r = await env.DB.prepare("INSERT INTO essais_mdp (site_id, porte, ts) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM essais_mdp WHERE site_id = ?1 AND porte = ?2 AND ts > ?4) < ?5").bind(site, porte, now, now - FENETRE, MAX_ESSAIS).run();
+  return r.meta.changes === 1 ? now : 0;
+}
 const introuvable = (compte) => html(page("Introuvable", `<h1>Page introuvable</h1><p>Cette page n'existe pas, ou vous n'y avez pas accès.</p><p><a href="/client">Revenir à mon portail</a></p>`, { compte }), 404);
 
 // ---------- les sections qu'un commerçant modifie lui-même ----------
@@ -253,7 +260,7 @@ async function accueilSite(env, row, compte, url) {
   const enLigne = row.statut === "enligne" && row.domaine;
   const msg = ok === "rien" ? `<p class="note" role="status">Rien n'a changé : votre site est resté comme il était.</p>`
     : ok === "cle" ? `<p class="succes" role="status"><b>C'est activé.</b> ${enLigne ? `Pour revenir : <b>${esc(row.domaine)}/admin</b>, et votre visage ou votre empreinte suffit.` : "La prochaine fois, votre visage ou votre empreinte suffit."}</p>`
-    : SECTIONS[ok] || ok === "retour" ? `<p class="succes" role="status">${enLigne ? "<b>C'est en ligne.</b> Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "<b>C'est enregistré.</b> Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">${enLigne ? "Voir mon site" : "Voir l'aperçu"}</a></p>` : "";
+    : Object.hasOwn(SECTIONS, ok) || ok === "retour" ? `<p class="succes" role="status">${enLigne ? "<b>C'est en ligne.</b> Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "<b>C'est enregistré.</b> Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">${enLigne ? "Voir mon site" : "Voir l'aperçu"}</a></p>` : "";
   const plus = rang("coordonnees", "Coordonnées") + rang("aide", "Demander un changement") + rang("historique", "Historique");
   return html(page(row.nom, `${msg}
 <h1>${esc(row.nom)}</h1>
@@ -338,10 +345,12 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
     let f; try { f = await corpsJson(request); } catch { return json({ ok: false, error: "Requête illisible." }, 400); }
     const code = A.codePropre(f.jeton);
     if (!A.CODE.test(code)) return json({ ok: false, error: "Le code a 8 chiffres. Regardez le texto qu'on vous a envoyé." }, 400);
-    if (await porteFermee(env, portee.site)) return json({ ok: false, error: FERMEE }, 429);
+    const essai = await reserverEssai(env, portee.site, "code");
+    if (!essai) return json({ ok: false, error: FERMEE }, 429);
     const inv = await A.accepterInvitation(env, code, portee.site);
+    if (inv) await env.DB.prepare("DELETE FROM essais_mdp WHERE site_id = ? AND porte = 'code' AND ts = ?").bind(portee.site, essai).run();   // un bon code ne compte pas
     // Un refus anonyme ne va pas au journal : n'importe qui pourrait le remplir. Il reste dans les journaux de Cloudflare.
-    if (!inv) { await essaiRate(env, portee.site); console.warn("Code refusé", portee.site); return json({ ok: false, error: "Ce code a déjà servi, ou il n'est plus valide. Écrivez-nous par texto et on vous en envoie un nouveau." }, 400); }
+    if (!inv) { console.warn("Code refusé", portee.site); return json({ ok: false, error: "Ce code a déjà servi, ou il n'est plus valide. Écrivez-nous par texto et on vous en envoie un nouveau." }, 400); }
     const cookie = await A.ouvrirSession(env, inv.id, request, "invitation", inv.generation);
     if (!cookie) return json({ ok: false, error: "Cet accès vient d'être fermé. Écrivez-nous par texto pour recevoir un nouveau code." }, 401);
     await A.noter(env, "client", "invitation.acceptee", { compte: inv.id, site: portee.site, detail: A.appareil(request) });
@@ -367,19 +376,20 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
   }
   if (post && p === "/client/api/connexion/mdp" && portee) {
     let f; try { f = await corpsJson(request); } catch { return json({ ok: false, error: "Requête illisible." }, 400); }
-    if (await porteFermee(env, portee.site)) return json({ ok: false, error: FERMEE + " Ou entrez avec votre empreinte ou votre visage." }, 429);
-    const gens = (await env.DB.prepare("SELECT c.id, c.generation, c.mdp FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ? AND c.actif = 1 AND c.mdp IS NOT NULL ORDER BY c.id LIMIT 6").bind(portee.site).all()).results || [];
-    let bon = null;
-    // Chaque compte est vérifié, même après une réussite, et un calcul a lieu même sans aucun compte : le temps de réponse ne dit rien.
-    for (const g of gens.length ? gens : [{ mdp: "" }]) if (await A.verifierMdp(String(f.mdp ?? ""), g.mdp) && !bon) bon = g;
-    if (!bon) {
-      await essaiRate(env, portee.site); console.warn("Mot de passe refusé", portee.site);
-      return json({ ok: false, error: "Ce mot de passe n'est pas le bon." }, 401);
-    }
-    const cookie = await A.ouvrirSession(env, bon.id, request, "mdp", bon.generation);
-    if (!cookie) return json({ ok: false, error: "Cet accès vient d'être fermé. Écrivez-nous par texto pour recevoir un nouveau lien." }, 401);
-    await env.DB.prepare("DELETE FROM essais_mdp WHERE site_id = ?").bind(portee.site).run();
-    await A.noter(env, "client", "connexion", { compte: bon.id, site: portee.site, detail: `mot de passe, ${A.appareil(request)}` });
+    const tel = A.chiffresTel(f.tel), REFUS = "Ce cellulaire ou ce mot de passe n'est pas le bon.";
+    if (!tel) return json({ ok: false, error: "Écrivez votre cellulaire au complet, avec l'indicatif régional." }, 400);
+    const porte = await A.empreinte(`tel:${tel}`);
+    if (!(await reserverEssai(env, portee.site, porte))) return json({ ok: false, error: FERMEE + " Ou entrez avec votre empreinte ou votre visage." }, 429);
+    // Le compte nommé : un seul peut porter ce cellulaire sur ce site (la console le garantit). S'il y en avait deux, aucun n'ouvre.
+    const gens = (await env.DB.prepare("SELECT c.id, c.generation, c.mdp, c.telephone FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ? AND c.actif = 1 LIMIT 40").bind(portee.site).all()).results || [];
+    const nommes = gens.filter((g) => A.chiffresTel(g.telephone) === tel), g = nommes.length === 1 ? nommes[0] : null;
+    // Toujours un calcul, et un seul : sans compte ou sans mot de passe, la vérification se fait contre un dérivé factice.
+    if (!(await A.verifierMdp(f.mdp, g?.mdp)) || !g) { console.warn("Mot de passe refusé", portee.site); return json({ ok: false, error: REFUS }, 401); }
+    const cookie = await A.ouvrirSession(env, g.id, request, "mdp", g.generation);
+    if (!cookie) return json({ ok: false, error: "Cet accès vient d'être fermé. Écrivez-nous par texto pour recevoir un nouveau code." }, 401);
+    // Réussi : seuls les essais de CE cellulaire sont effacés. Ceux qui visent quelqu'un d'autre restent comptés.
+    await env.DB.prepare("DELETE FROM essais_mdp WHERE site_id = ? AND porte = ?").bind(portee.site, porte).run();
+    await A.noter(env, "client", "connexion", { compte: g.id, site: portee.site, detail: `mot de passe, ${A.appareil(request)}` });
     return json({ ok: true }, 200, { "set-cookie": cookie });
   }
   if (!compte) {
@@ -413,14 +423,20 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
       : `<h1>Bonjour ${esc(compte.nom)}</h1><p>Votre accès est actif, mais aucun site n'y est encore rattaché. Écrivez-nous par texto, ou à ${COURRIEL}.</p>`, { compte }));
   }
   if (post && (p === "/client/api/mdp" || p === "/client/compte/mdp")) {
-    const parJson = p === "/client/api/mdp";
-    let mdp; try { mdp = parJson ? (await corpsJson(request)).mdp : (await formulaire(request))?.get("mdp"); } catch { mdp = null; }
-    const refus = A.mdpRefuse(mdp);
-    if (refus) return parJson ? json({ ok: false, error: refus }, 400) : vers("/client/compte?ok=mdp-refuse");
+    const parJson = p === "/client/api/mdp", non = (msg, code, ou) => (parJson ? json({ ok: false, error: msg }, code) : vers(ou));
+    let f; try { f = parJson ? await corpsJson(request) : Object.fromEntries((await formulaire(request)) || []); } catch { f = {}; }
+    const moi = await env.DB.prepare("SELECT c.mdp, c.telephone, (SELECT group_concat(s.nom || ' ' || COALESCE(s.domaine, ''), ' ') FROM sites s JOIN acces a ON a.site_id = s.id WHERE a.compte_id = c.id) AS sites FROM comptes c WHERE c.id = ?").bind(compte.id).first();
+    // Sans cellulaire au dossier, la personne ne pourrait pas se nommer pour entrer.
+    if (!A.chiffresTel(moi?.telephone)) return non("Il manque votre cellulaire à votre dossier. Écrivez-nous par texto pour l'ajouter.", 400, "/client/compte?ok=mdp-tel");
+    // Changer un mot de passe demande l'ancien. Exception : la personne vient d'entrer par un code neuf (mot de passe oublié).
+    const parCode = compte.methode === "invitation" && Date.now() - compte.ouverte < 30 * 60e3;
+    if (moi.mdp && !parCode && !(await A.verifierMdp(f.ancien, moi.mdp))) return non("Le mot de passe actuel n'est pas le bon.", 403, "/client/compte?ok=mdp-ancien");
+    const refus = A.mdpRefuse(f.mdp, [compte.nom, moi.telephone, moi.sites]);
+    if (refus) return non(refus, 400, "/client/compte?ok=mdp-refuse");
     // generation dans la condition : des accès coupés entre-temps ne retrouvent pas un mot de passe.
-    const r = await env.DB.prepare("UPDATE comptes SET mdp = ? WHERE id = ? AND generation = ? AND actif = 1").bind(await A.hacherMdp(mdp), compte.id, compte.generation).run();
-    if (r.meta.changes !== 1) return parJson ? json({ ok: false, error: "Cet accès vient d'être fermé." }, 401) : vers("/client");
-    await A.noter(env, "client", "mdp.defini", { compte: compte.id });
+    const r = await env.DB.prepare("UPDATE comptes SET mdp = ? WHERE id = ? AND generation = ? AND actif = 1").bind(await A.hacherMdp(f.mdp), compte.id, compte.generation).run();
+    if (r.meta.changes !== 1) return non("Cet accès vient d'être fermé.", 401, "/client");
+    await A.noter(env, "client", "mdp.defini", { compte: compte.id, detail: A.appareil(request) });
     return parJson ? json({ ok: true }) : vers("/client/compte?ok=1");
   }
   if (post && p === "/client/compte/mdp/retirer") {
@@ -538,14 +554,15 @@ async function pageCompte(env, compte, url) {
   const ses = (await env.DB.prepare("SELECT id_h, cree, vu, appareil, methode FROM sessions WHERE compte_id = ? AND expire > ? ORDER BY vu DESC").bind(compte.id, Date.now()).all()).results || [];
   const cles = (await env.DB.prepare("SELECT id, appareil, cree, vu FROM cles WHERE compte_id = ? ORDER BY cree DESC").bind(compte.id).all()).results || [];
   const aMdp = !!(await env.DB.prepare("SELECT mdp IS NOT NULL AS a FROM comptes WHERE id = ?").bind(compte.id).first())?.a, ok = url.searchParams.get("ok");
-  return html(page("Compte", `<a class="retour" href="/client">Mon portail</a><h1>${esc(compte.nom)}</h1>${ok === "mdp-refuse" ? `<div class="alerte" role="alert">Ce mot de passe n'a pas été gardé : il en faut un d'au moins ${A.MDP_MIN} caractères, difficile à deviner.</div>` : ok === "premier" ? `<p class="succes" role="status"><b>Bienvenue!</b> Choisissez maintenant comment vous reviendrez : votre empreinte ou votre visage, ou un mot de passe.</p>` : ok ? `<p class="succes" role="status">C'est fait. <a href="/client">Continuer vers mon site</a></p>` : ""}
-${url.searchParams.get("autres") ? `<div class="alerte" role="alert"><b>Un autre appareil est déjà connecté à votre compte.</b> Regardez la liste ci-dessous. Si vous ne le reconnaissez pas, déconnectez-le et retirez son accès, puis écrivez-nous tout de suite par texto.</div><p><a class="btn second" href="/client">Tout est beau, continuer vers mon portail</a></p>` : ""}
+  const REFUS = { "mdp-refuse": `Ce mot de passe n'a pas été gardé : il en faut un d'au moins ${A.MDP_MIN} caractères, difficile à deviner, sans votre nom ni celui du commerce.`, "mdp-ancien": "Le mot de passe actuel n'est pas le bon. Rien n'a changé.", "mdp-tel": "Il manque votre cellulaire à votre dossier. Écrivez-nous par texto pour l'ajouter." };
+  return html(page("Compte", `<a class="retour" href="/client">Mon portail</a><h1>${esc(compte.nom)}</h1>${Object.hasOwn(REFUS, ok) ? `<div class="alerte" role="alert">${REFUS[ok]}</div>` : ok === "premier" ? `<p class="succes" role="status"><b>Bienvenue!</b> Choisissez maintenant comment vous reviendrez : votre empreinte ou votre visage, ou un mot de passe.</p>` : ok ? `<p class="succes" role="status">C'est fait. <a href="/client">Continuer vers mon site</a></p>` : ""}
+${url.searchParams.get("autres") ? `<div class="alerte" role="alert"><b>Un autre appareil est déjà connecté à votre compte.</b> Regardez la liste ci-dessous. Si vous ne le reconnaissez pas, déconnectez-le, retirez son accès et le mot de passe s'il n'est pas le vôtre, puis écrivez-nous tout de suite par texto.</div><p><a class="btn second" href="/client">Tout est beau, continuer vers mon portail</a></p>` : ""}
 <h2>Accès par empreinte ou visage</h2>
 ${cles.length ? `<ul class="demandes">${cles.map((k) => `<li class="demande"><p class="entete"><b>${esc(k.appareil || "Appareil")}</b><span>Activé le ${esc(quand(k.cree))}${k.vu ? `, utilisé le ${esc(quand(k.vu))}` : ""}</span></p><form method="post" action="/client/compte/cle"><input type="hidden" name="id" value="${esc(k.id)}"><button class="btn second" type="submit">Retirer cet accès</button></form></li>`).join("")}</ul>` : `<p>Aucun appareil activé pour l'instant.</p>`}
 <div data-bio><p><button class="btn" type="button" data-action="creer-cle" ${BIO("Activer")} data-suffixe=" sur cet appareil">Activer sur cet appareil</button></p></div><p class="retourjs" role="status" aria-live="polite"></p>
 <h2>Mot de passe</h2>
-<p class="aide">${aMdp ? "Vous avez un mot de passe. Il ouvre votre site sur un appareil sans empreinte ni visage." : "Facultatif. Utile sur un ordinateur qui n'a ni empreinte ni visage."}</p>
-<form method="post" action="/client/compte/mdp">${CHAMP_MDP(true)}<button class="btn second" type="submit">${aMdp ? "Changer mon mot de passe" : "Créer un mot de passe"}</button></form>
+<p class="aide">${aMdp ? "Vous avez un mot de passe." : "Facultatif. Utile sur un ordinateur qui n'a ni empreinte ni visage."}${A.chiffresTel(compte.telephone) ? ` Pour entrer, vous donnez votre cellulaire (${esc(compte.telephone)}) et ce mot de passe.` : ""}</p>
+<form method="post" action="/client/compte/mdp">${aMdp ? `<label>Mot de passe actuel<input type="password" name="ancien" autocomplete="current-password" maxlength="${A.MDP_MAX}"></label>` : ""}${CHAMP_MDP(true).replace("Mot de passe (", aMdp ? "Nouveau mot de passe (" : "Mot de passe (")}<button class="btn second" type="submit">${aMdp ? "Changer mon mot de passe" : "Créer un mot de passe"}</button></form>
 ${aMdp ? `<form method="post" action="/client/compte/mdp/retirer"><button class="btn second" type="submit">Retirer mon mot de passe</button></form>` : ""}
 <h2>Appareils connectés</h2><ul class="demandes">${ses.map((s) => `<li class="demande"><p class="entete"><b>${esc(s.appareil || "Appareil")}${s.id_h === compte.session ? " (celui-ci)" : ""}</b><span>Dernière visite : ${esc(quand(s.vu))}</span></p>${s.id_h === compte.session ? "" : `<form method="post" action="/client/compte/appareil"><input type="hidden" name="id" value="${esc(s.id_h)}"><button class="btn second" type="submit">Déconnecter cet appareil</button></form>`}</li>`).join("")}</ul>
 <form method="post" action="/client/deconnexion"><button class="btn second" type="submit">Me déconnecter</button></form>

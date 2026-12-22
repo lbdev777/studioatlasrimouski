@@ -40,7 +40,7 @@ ${gens.length ? `<table><tr><th>Personne</th><th>Rôle</th><th>État</th><th></t
 <h3 style="font-size:14px;margin:18px 0 8px">Donner un accès</h3>
 <form method="post" action="/admin/portail/acces" class="fgrid"><input type="hidden" name="site_id" value="${row.id}">
 <label>Nom de la personne<input name="nom" required maxlength="80" placeholder="Prénom et nom"></label>
-<label>Son cellulaire (pour le texto)<input name="telephone" type="tel" maxlength="30" placeholder="418 555-1234"></label>
+<label>Son cellulaire (pour le texto, et pour entrer)<input name="telephone" type="tel" maxlength="30" placeholder="418 555-1234" required></label>
 <label>Rôle<select name="role"><option value="proprietaire">Propriétaire : tout</option><option value="employe">Employé : horaire, annonces, demandes</option></select></label>
 <div><button type="submit">Créer l'accès et son code</button></div></form></section>`;
 }
@@ -79,6 +79,11 @@ export async function portailAdmin(request, env, p, ui, url) {
     const row = await DB.prepare("SELECT id FROM sites WHERE id = ?").bind(site).first();
     // Un rôle absent ou inconnu est refusé : on ne donne jamais « propriétaire » par défaut.
     if (!nom || !row || !ROLES[role]) return redirect(`/admin/sites/${site || ""}#portail`);
+    // Le cellulaire est l'identifiant de la personne pour entrer par mot de passe : il en faut un, et un seul par site.
+    const tel = A.chiffresTel(String(fd.get("telephone") || "")), retour = `<p><a href="/admin/sites/${site}#portail">Revenir à la fiche du site</a></p>`;
+    if (!tel) return page("Accès", "portail", `<div class="hd"><h1>Il manque le cellulaire</h1></div><p>Écrivez le numéro au complet, avec l'indicatif régional (exemple : 418 555-1234). Il sert à envoyer le code, et à entrer par mot de passe.</p>${retour}`, await counts(env));
+    const deja = (await DB.prepare("SELECT c.telephone FROM comptes c JOIN acces a ON a.compte_id = c.id WHERE a.site_id = ?").bind(site).all()).results || [];
+    if (deja.some((x) => A.chiffresTel(x.telephone) === tel)) return page("Accès", "portail", `<div class="hd"><h1>Ce cellulaire a déjà un accès à ce site</h1></div><p>Chaque personne a son propre accès, avec son propre cellulaire. Pour cette personne, utilisez « Nouveau code » dans la fiche.</p>${retour}`, await counts(env));
     // Le compte et son accès naissent ensemble : un compte n'existe jamais sans site (voir fermerOrphelins).
     const poignee = A.alea(16);
     await DB.batch([

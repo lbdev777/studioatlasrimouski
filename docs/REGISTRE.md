@@ -59,6 +59,31 @@ Aucun constat critique, et aucun accès entre commerces. Les 14 constats sont co
 | F7. Adresse piégée (`constructor`) : erreur 500 | Faible | tables sans prototype | 43 |
 | F8. 25 demandes de changement en rafale | Faible | 5 par jour, compté à l'écriture | 44 |
 
+### Deuxième revue, le même jour : portail à l'adresse du site et mot de passe
+
+Un second agent a attaqué le moteur local après le déménagement du portail vers `sondomaine.ca/admin` et l'ajout du mot de
+passe. Aucun accès entre commerces ni à la console du studio. Tous ses constats visaient la porte du mot de passe.
+
+| Constat | Gravité | Correctif | Essai |
+| --- | --- | --- | --- |
+| M1. Une entrée réussie effaçait les essais de tout le site : un employé devinait le mot de passe du propriétaire sans blocage | Moyenne | essais comptés par cellulaire nommé ; une réussite n'efface que les siens | 53 |
+| M2. Le mot de passe seul désignait le compte : le même que celui d'un collègue ouvrait son compte | Moyenne | la personne se nomme par son cellulaire, unique par site | 53 |
+| M3. Des essais en rafale contournaient le verrou | Moyenne | essai inscrit avant la vérification, par une requête conditionnelle | 54 |
+| F1. Dix essais anonymes fermaient la porte de tout le site | Faible | verrou par cellulaire ; le reste est un risque accepté (voir ARCHITECTURE) | 53 |
+| F2. Changer le mot de passe ne demandait pas l'ancien | Faible | l'ancien est exigé, sauf après un code neuf. En créer un premier ne demande que la session : risque accepté | 52 |
+| F3. Le temps de réponse révélait combien de comptes ont un mot de passe | Faible | toujours un calcul, et un seul, contre un dérivé factice au besoin | lecture |
+| F4. Mots de passe faciles mal filtrés (pleine largeur, nom du commerce) | Faible | normalisation avant le filtre ; nom, cellulaire, commerce et domaine refusés | 52 |
+| I1. Erreur 500 sur une valeur JSON piégée | Info | types vérifiés | 52 |
+| I2. Un jeton accepté à l'adresse de n'importe quel site | Info | le code ne vaut qu'à l'adresse d'un site où le compte a un accès | 3, 51 |
+| I3. Code laissé dans la barre d'adresse sur un appareil déjà connecté | Info | retiré sur toutes les pages | lecture |
+| I5. Le document disait la session liée à l'hôte | Info | phrase corrigée | — |
+| I7. Limite d'envoi comptée sans l'hôte | Info | l'hôte fait partie de la clé | lecture |
+| I8. `?ok=__proto__` affichait un faux message | Info | seules les vraies sections | 52 |
+| I4, I6. Attache de la clé non vérifiable sans attestation ; le portail partage l'origine du site public | Info | notés, rien à corriger aujourd'hui | — |
+
+**Cette deuxième revue a précédé le code à 8 chiffres et les correctifs ci-dessus.** Ils sont couverts par les essais, pas
+encore par une revue indépendante.
+
 La même revue a signalé, hors du portail, une adresse de secours du formulaire de contact qui exposait un nom :
 retirée en production (demande de fusion 88).
 
@@ -113,7 +138,7 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 | Le portail vit à l'adresse du site du commerce (`sondomaine.ca/admin`) | demandé par le propriétaire après son essai sur iPhone : plus simple à retenir, et Face ID affiche le domaine du commerce (essais 47 à 50) |
 | Le lien du texto active l'empreinte ou le visage dans le même geste | une étape de moins à la première entrée |
 | Un code à 8 chiffres remplace le long lien secret | le propriétaire a trouvé les liens déroutants à son essai : un code se lit, se tape et se comprend. Il est court, donc borné (une fois, 72 heures, par site, verrou après 10 essais) |
-| Mot de passe facultatif, en plus de la clé d'accès | demandé par le propriétaire : un ordinateur sans empreinte ni visage réclamait une clé USB. Porte plus faible, donc bornée (essais 51 et 52). **Cette partie n'a pas été revue par la revue indépendante** : à refaire avant la production |
+| Mot de passe facultatif, en plus de la clé d'accès | demandé par le propriétaire : un ordinateur sans empreinte ni visage réclamait une clé USB. Porte plus faible, donc bornée (essais 51 et 52). Revue le même jour (voir la deuxième revue) ; ses correctifs restent à faire revoir |
 | Aucune dépendance npm en ligne | rien à mettre à jour, rien à compromettre par un paquet |
 
 ## Ce qui attend une décision du propriétaire
@@ -148,7 +173,7 @@ Phase 1 : **0 $**. Aucun service payant activé, aucun essai gratuit, aucun moye
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui, 53 essais |
+| Les essais passent | `essais/lancer.sh` sans échec | oui, 54 essais |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |

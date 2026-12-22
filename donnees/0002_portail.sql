@@ -49,6 +49,8 @@ ALTER TABLE site_demandes ADD COLUMN statut TEXT NOT NULL DEFAULT 'nouvelle';
 ALTER TABLE site_demandes ADD COLUMN note TEXT;
 ALTER TABLE site_demandes ADD COLUMN modifie INTEGER;
 
--- Essais ratés de mot de passe, par site : 10 en 15 minutes ferment la porte du mot de passe pour ce site (la clé d'accès reste).
-CREATE TABLE essais_mdp (site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE, ts INTEGER NOT NULL);
-CREATE INDEX essais_mdp_site ON essais_mdp (site_id, ts);
+-- Essais de code ou de mot de passe : 10 en 15 minutes ferment UNE porte d'un site (la clé d'accès reste toujours).
+-- porte : « code » pour le code à 8 chiffres du site, ou l'empreinte du cellulaire nommé pour un mot de passe.
+-- L'essai est inscrit AVANT la vérification, par une seule requête conditionnelle : des essais en rafale ne passent pas.
+CREATE TABLE essais_mdp (site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE, porte TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE INDEX essais_mdp_site ON essais_mdp (site_id, porte, ts);

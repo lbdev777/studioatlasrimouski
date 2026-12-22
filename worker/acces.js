@@ -60,11 +60,11 @@ export async function session(env, request) {
   const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-atlas_client=([A-Za-z0-9_-]{43})(?:;|$)/);
   if (!m) return null;
   const now = Date.now(), id_h = await empreinte(m[1]);
-  const r = await env.DB.prepare("SELECT s.vu, c.id, c.nom, c.generation FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.id_h = ? AND s.expire > ? AND s.vu > ? AND c.actif = 1 AND s.generation = c.generation")
+  const r = await env.DB.prepare("SELECT s.vu, s.cree, s.methode, c.id, c.nom, c.telephone, c.generation FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.id_h = ? AND s.expire > ? AND s.vu > ? AND c.actif = 1 AND s.generation = c.generation")
     .bind(id_h, now, now - DUREES.inactif).first();
   if (!r) return null;
   if (now - r.vu > 36e5) await env.DB.prepare("UPDATE sessions SET vu = ? WHERE id_h = ?").bind(now, id_h).run();
-  return { id: r.id, nom: r.nom, session: id_h, generation: r.generation };
+  return { id: r.id, nom: r.nom, telephone: r.telephone, session: id_h, generation: r.generation, methode: r.methode, ouverte: r.cree };
 }
 
 // Coupe tout ce qui ouvre un compte, en une seule transaction. Le numéro de génération change en même temps :
@@ -95,7 +95,9 @@ export async function menage(env) {
 // Il est court, donc il est borné : une seule fois, 72 heures, seulement à l'adresse d'un site où ce compte a un accès,
 // et les essais ratés ferment la porte pour ce site (voir essais_mdp). La base garde l'empreinte de « code:compte ».
 export const CODE = /^\d{8}$/;
-export const codePropre = (v) => String(v ?? "").replace(/[\s-]/g, "");
+export const codePropre = (v) => (typeof v === "string" || typeof v === "number" ? String(v).replace(/[\s-]/g, "") : "");
+// Le cellulaire sert d'identifiant pour le mot de passe : ses 10 derniers chiffres, ou "" s'il n'y en a pas 10.
+export const chiffresTel = (v) => { const c = (typeof v === "string" ? v : "").replace(/\D/g, ""); return c.length >= 10 && c.length <= 15 ? c.slice(-10) : ""; };
 export async function inviter(env, compteId) {
   const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1e8, code = String(n).padStart(8, "0"), now = Date.now();   // biais négligeable : 2^32 / 10^8
   await env.DB.batch([
@@ -243,12 +245,16 @@ export async function verifierConnexion(env, rep, r) {
 // (Cloudflare Workers a déjà plafonné à 100 000), on prend son plafond plutôt que d'échouer.
 const TOURS = 600000, TOURS_PLAFOND = 100000;
 export const MDP_MIN = 10, MDP_MAX = 200;
-const FACILES = ["1234567890", "0123456789", "0987654321", "motdepasse", "motdepasse1", "password123", "qwertyuiop", "azertyuiop", "1q2w3e4r5t", "abcdefghij", "iloveyou123", "studioatlas"];
+const FACILES = ["motdepasse", "password", "passe", "qwertyuiop", "azertyuiop", "qwerty", "azerty", "abcdefghij", "iloveyou", "jetaime", "bonjour", "soleil", "studioatlas", "rimouski", "admin", "gestion", "1q2w3e4r5t"];
+const simple = (t) => String(t ?? "").normalize("NFKC").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 // Ce qui ne va pas avec ce mot de passe, ou "" s'il est acceptable. La longueur compte plus que les symboles.
-export function mdpRefuse(mdp) {
+// proches : ce qu'un inconnu devinerait en premier (nom du commerce, son domaine, nom et cellulaire de la personne).
+export function mdpRefuse(mdp, proches = []) {
   if (typeof mdp !== "string" || mdp.length < MDP_MIN) return `Il faut au moins ${MDP_MIN} caractères.`;
   if (mdp.length > MDP_MAX) return "Ce mot de passe est trop long.";
-  if (new Set(mdp).size < 5 || FACILES.includes(mdp.toLowerCase())) return "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.";
+  const n = simple(mdp), sansChiffres = n.replace(/\d+/g, ""), facile = "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.";
+  if (new Set(n).size < 5 || /^\d+$/.test(n) && /^(?:0?123456789\d*|9876543210\d*|0?987654321\d*)$/.test(n) || FACILES.includes(sansChiffres) || FACILES.includes(n)) return facile;
+  for (const p of proches) for (const mot of String(p ?? "").split(/[\s.@/]+/).map(simple)) if (mot.length >= 4 && n.includes(mot)) return "Ce mot de passe contient votre nom, votre numéro ou celui du commerce. Choisissez-en un autre.";
   return "";
 }
 async function deriver(mdp, sel, tours) {
@@ -261,11 +267,17 @@ export async function hacherMdp(mdp) {
     try { return `pbkdf2-sha256$${tours}$${b64u(sel)}$${b64u(await deriver(mdp, sel, tours))}`; } catch (e) { if (tours === TOURS_PLAFOND) throw e; }
   }
 }
+// Un dérivé qui ne correspond à aucun mot de passe : quand le compte n'existe pas ou n'a pas de mot de passe, on fait
+// quand même le même calcul, pour que le temps de réponse ne dise rien.
+let factice;
 // Comparaison en temps constant. Un format inconnu ne passe jamais.
 export async function verifierMdp(mdp, garde) {
-  const m = String(garde || "").match(/^pbkdf2-sha256\$(\d{5,7})\$([A-Za-z0-9_-]{22})\$([A-Za-z0-9_-]{43})$/);
-  const a = await deriver(String(mdp).slice(0, MDP_MAX), m ? deb64u(m[2]) : new Uint8Array(16), m ? +m[1] : TOURS_PLAFOND), b = m ? deb64u(m[3]) : new Uint8Array(32);
-  let d = m ? 0 : 1;
+  mdp = typeof mdp === "string" ? mdp.slice(0, MDP_MAX) : "";
+  let m = String(garde || "").match(/^pbkdf2-sha256\$(\d{5,7})\$([A-Za-z0-9_-]{22})\$([A-Za-z0-9_-]{43})$/);
+  const vrai = !!m;
+  if (!m) m = (factice ??= await hacherMdp(alea())).match(/^pbkdf2-sha256\$(\d+)\$([^$]+)\$([^$]+)$/);
+  const a = await deriver(mdp, deb64u(m[2]), +m[1]), b = deb64u(m[3]);
+  let d = vrai ? 0 : 1;
   for (let i = 0; i < 32; i++) d |= a[i] ^ b[i];
   return d === 0;
 }

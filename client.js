@@ -77,6 +77,9 @@
     jeton = location.hash.slice(1).replace(/[\s-]/g, "");
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     if (/^\d{8}$/.test(jeton)) { bienvenue.hidden = false; retour.hidden = true; }
+  } else if (/^#[\d\s-]{8,12}$/.test(location.hash)) {
+    // Lien du texto rouvert sur un appareil déjà connecté : le code ne reste pas dans la barre d'adresse.
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   }
   // Un seul geste : le lien est accepté, puis l'empreinte ou le visage s'active. Un refus de l'appareil n'empêche pas d'entrer.
   function accepter(btn) {
@@ -103,7 +106,7 @@
   }
   function mdpEntrer(form, b) {
     b.disabled = true;
-    envoyer(B + "/api/connexion/mdp", { mdp: form.elements.mdp.value }).then(function (j) {
+    envoyer(B + "/api/connexion/mdp", { tel: form.elements.tel.value, mdp: form.elements.mdp.value }).then(function (j) {
       if (j.ok) return location.replace(B);
       b.disabled = false; dire(form, j.error || "Ce mot de passe n'est pas le bon.", "erreur");
     }).catch(function () { b.disabled = false; dire(form, PERDU, "erreur"); });
