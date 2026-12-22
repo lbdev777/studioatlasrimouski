@@ -125,3 +125,82 @@ form .btn.second{margin-top:12px}
 .demande .btn{margin-top:12px}
 @media(max-width:420px){.deux{grid-template-columns:1fr}.ligne{grid-template-columns:minmax(0,1fr) 104px}}
 @media(prefers-reduced-motion:no-preference){.btn{transition:background-color .15s}}
+
+/* ===== Phase 3 : portail reconstruit ===== */
+:root{--orange:#9A4A00;--orange-fond:#FFF1DC;--critique:#B42318;--critique-fond:#FDEBE9;--ok-fond:#E4F4EA}
+.lien{min-height:44px}
+/* Barre du bas : les cinq sections du portail, toujours au même endroit sous le pouce */
+.avec-onglets .page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.onglets-bas{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:#fff;border-top:1px solid var(--ligne);padding:0 4px env(safe-area-inset-bottom)}
+.onglets-bas a{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;padding:6px 2px;color:var(--gris);text-decoration:none;font-size:13px;line-height:1.1;font-weight:700;text-align:center}
+.onglets-bas svg{width:24px;height:24px;fill:currentColor;flex:none}
+.onglets-bas a[aria-current]{color:var(--marine);box-shadow:inset 0 3px 0 var(--marine)}
+.onglets-bas b{position:absolute;top:5px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--critique);color:#fff;font-size:12px;line-height:20px}
+.onglets-bas b i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:900px){.onglets-bas{position:static;max-width:680px;margin:0 auto 40px;border:1px solid var(--ligne);border-radius:12px;padding:0}.avec-onglets .page{padding-bottom:28px}}
+
+/* Accueil : le site d'abord */
+.vitrine{border:1.5px solid var(--marine);border-radius:14px;overflow:hidden;background:var(--givre);height:400px}
+.vitrine iframe{display:block;width:100%;height:100%;border:0;pointer-events:none;background:#fff}
+.monsite .etat{margin:10px 0 0;font-size:16px}
+.monsite .etat a{margin-left:auto;font-weight:700}
+.accueil h1{margin-top:22px}
+.accueil h2{margin-top:28px}
+.afaire ul,.dossiers{list-style:none;margin:0;padding:0}
+.afaire a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;margin-bottom:8px;border-left:6px solid var(--signal);background:#FFF6F3;border-radius:0 10px 10px 0;text-decoration:none;color:inherit}
+.afaire b{font-size:18px}
+.afaire span{color:var(--gris);font-size:15px;overflow-wrap:anywhere}
+.forfait-nom{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-size:19px}
+.forfait-nom span{color:var(--gris);font-size:16px}
+.jauge{display:grid;gap:8px;margin:0 0 8px}
+.jauge progress{width:100%;height:14px;appearance:none;-webkit-appearance:none;border:0;border-radius:7px;overflow:hidden;background:var(--ligne)}
+.jauge progress::-webkit-progress-bar{background:var(--ligne)}
+.jauge progress::-webkit-progress-value{background:var(--bleu)}
+.jauge progress::-moz-progress-bar{background:var(--bleu)}
+.jauge span{font-size:16px}
+.jauge b{font-size:22px}
+.deleguer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:16px 0 0;padding:14px 16px;background:var(--givre);border-radius:10px}
+.deleguer span{flex:1 1 240px}
+.liste a>span{display:block}
+@media(min-width:900px){.avec-onglets .page:has(.accueil){max-width:1040px}.accueil{display:grid;grid-template-columns:390px minmax(0,1fr);gap:0 44px;align-items:start}.accueil .vitrine{height:640px}.accueil h1{margin-top:0}.monsite{position:sticky;top:20px}}
+
+/* Aperçu avant confirmation */
+.change{border-left:6px solid var(--bleu);background:var(--givre);border-radius:0 10px 10px 0;padding:12px 16px;margin:0 0 16px}
+.change p{margin:4px 0 0;overflow-wrap:anywhere}
+.barre .lien{padding:12px 6px}
+
+/* Horaires spéciaux, photos, champs d'un site sur mesure */
+.speciaux{list-style:none;margin:0;padding:0;border-top:3px solid var(--marine)}
+.speciaux li{padding:4px 0 18px;border-bottom:1px solid var(--ligne)}
+.speciaux .heures{margin-top:10px}
+.mesphotos{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.mesphotos img,.champ-image img,.depart-bloc img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--givre)}
+.champ-image{margin:18px 0 0}
+.champ-image img,.depart-bloc img{max-width:240px;margin:8px 0}
+.liste-champ{border:0;margin:22px 0 0;padding:0;min-width:0}
+.liste-champ legend{font-weight:900;font-size:19px;padding:0}
+.ligne.colonnes-3,.ligne.colonnes-4,.ligne.colonnes-5{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+/* Demandes à Studio Atlas : un dossier, son échéance, sa conversation */
+.nouvelle{margin:0 0 30px}
+.nouvelle .btn{margin-top:14px}
+.dossier{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 0;border-bottom:1px solid var(--ligne);text-decoration:none;color:inherit}
+.dossier.neuf{border-left:6px solid var(--signal);padding-left:12px}
+.dossier-titre{display:grid;gap:2px;min-width:0}
+.dossier-titre b{font-size:18px;overflow-wrap:anywhere}
+.dossier-titre span{color:var(--gris);font-size:15px}
+.dossier-titre em{font-style:normal;font-weight:700;color:var(--signal)}
+.suivi{display:grid;gap:14px;margin:10px 0 6px}
+.resultat{border:2px solid var(--vert);border-radius:10px;padding:14px 16px;margin:12px 0}
+.resultat p{margin:6px 0 0}
+.prix{border:2px solid var(--orange);background:var(--orange-fond);border-radius:10px;padding:14px 16px;margin:12px 0}
+.repondre .btn{margin-top:14px}
+.regle{margin:30px 0 0;border-top:1px solid var(--ligne);padding-top:10px}
+.regle summary{font-weight:700;padding:10px 0;cursor:pointer}
+.regle p{font-size:16px}
+.code-acces{font:900 40px/1.1 Overpass,sans-serif;letter-spacing:.08em;margin:10px 0 16px}
+.depart-bloc{border-top:3px solid var(--marine);margin-top:30px}
+.depart-bloc h2{margin-top:16px}
+.depart-bloc .btn{margin-top:14px}
+.depart-bloc .coche{justify-self:start;align-items:flex-start;margin:8px 0}
+.depart-bloc .coche input{flex:none;margin-top:2px}
+@media(max-width:420px){.onglets-bas a{font-size:12px}.fil li{max-width:100%}}

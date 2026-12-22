@@ -23,6 +23,20 @@ export const empreinte = async (txt) => b64u(await crypto.subtle.digest("SHA-256
 const JETON = /^[A-Za-z0-9_-]{43}$/;
 
 // Hôte et origine attendus par les clés d'accès : ceux de la requête (le portail ne répond que sur les hôtes de Studio Atlas).
+// Clé interne tirée au hasard par le Worker et gardée dans la base : elle signe des jetons de courte durée (la vue du site dans le
+// portail). Elle ne dérive d'aucun mot de passe : qui lit un jeton n'apprend rien d'autre.
+let cleInterne = null;
+async function cleSignature(env, usages) {
+  if (!cleInterne) {
+    await env.DB.prepare("INSERT OR IGNORE INTO secrets_equipe (nom, valeur) VALUES ('portail', ?)").bind(alea(32)).run();
+    cleInterne = (await env.DB.prepare("SELECT valeur FROM secrets_equipe WHERE nom = 'portail'").first()).valeur;
+  }
+  return crypto.subtle.importKey("raw", enc.encode(cleInterne), { name: "HMAC", hash: "SHA-256" }, false, usages);
+}
+export const signer = async (env, texte) => b64u(await crypto.subtle.sign("HMAC", await cleSignature(env, ["sign"]), enc.encode(texte)));
+export async function signeBon(env, texte, sig) {
+  try { return await crypto.subtle.verify("HMAC", await cleSignature(env, ["verify"]), deb64u(sig), enc.encode(texte)); } catch { return false; }
+}
 export const rp = (url) => ({ origine: url.origin, rpId: url.hostname });
 
 export function appareil(request) {

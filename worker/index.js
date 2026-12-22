@@ -87,6 +87,9 @@ const CSP_PAGES = "default-src 'self'; script-src 'self'" + SCRIPTS_PERMIS.map((
   "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
 const MAX_ENVOI = 64000;
+// Formulaires qui portent des photos, déjà réduites par le navigateur (portail du commerçant, fiche d'une demande au bureau) :
+// plafond plus haut, vérifié de la même façon avant toute lecture. La route elle-même vérifie ensuite la session et chaque fichier.
+const AVEC_PHOTOS = /\/(aide(\/\d+)?|photos|depart|horaire|prix|annonce|coordonnees|textes)$|^\/employee\/demandes(\/\d+)?$/, MAX_ENVOI_PHOTOS = 4e6;
 // Lit un corps sans jamais garder plus que max octets. Retourne null s'il est plus gros.
 async function lirePlafonne(corps, max) {
   const lecteur = corps.getReader(), morceaux = [];
@@ -130,7 +133,8 @@ async function route(request, env, ctx) {
     if (request.method === "POST" && !(chemin.startsWith("/admin") && estAtlas(url.hostname, env))) {
       const annonce = request.headers.get("content-length");
       // Longueur annoncée : elle suffit (le réseau la fait respecter). Sinon, on lit avec un plafond et la suite reçoit ce qui a été lu.
-      const lu = annonce !== null ? Number(annonce) <= MAX_ENVOI : request.body ? await lirePlafonne(request.body, MAX_ENVOI) : true;
+      const plafond = AVEC_PHOTOS.test(chemin) ? MAX_ENVOI_PHOTOS : MAX_ENVOI;
+      const lu = annonce !== null ? Number(annonce) <= plafond : request.body ? await lirePlafonne(request.body, plafond) : true;
       if (!lu) return new Response(JSON.stringify({ ok: false, error: "Envoi trop volumineux." }), { status: 413, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       if (lu !== true) request = new Request(request, { body: lu });
     }

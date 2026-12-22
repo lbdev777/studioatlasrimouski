@@ -330,3 +330,9 @@ summary:hover{color:var(--brume)}
 .porte .cle{margin:16px 0;padding:15px 12px 12px;border:1px dashed var(--trait-fort);border-radius:9px;color:#fff;font:700 19px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 .porte .suite{margin-top:24px;font-size:13.5px;line-height:2}
 .pied .lien{color:var(--doux)}
+
+/* Phase 3 : accès aux demandes des commerçants */
+a.plein{display:inline-flex;align-items:center;text-decoration:none}
+.vers-demandes{display:inline-flex;align-items:center;gap:8px;height:36px;padding:2px 14px 0;border:1px solid var(--trait-fort);border-radius:8px;color:var(--brume);font-weight:700;text-decoration:none;white-space:nowrap}
+.vers-demandes:hover{background:rgba(255,255,255,.08)}
+.vers-demandes b{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#C63D24;color:#fff;font-size:13px;line-height:22px;text-align:center}

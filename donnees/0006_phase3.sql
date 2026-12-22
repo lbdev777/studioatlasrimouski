@@ -12,6 +12,8 @@ ALTER TABLE changements ADD COLUMN canal TEXT NOT NULL DEFAULT 'portail';   -- p
 ALTER TABLE changements ADD COLUMN saisie TEXT;          -- qui, au studio, a inscrit une demande reçue hors du portail
 ALTER TABLE changements ADD COLUMN complet INTEGER;      -- moment où tout le nécessaire a été reçu : départ des 48 heures
 ALTER TABLE changements ADD COLUMN vue INTEGER;          -- première consultation par le studio
+ALTER TABLE changements ADD COLUMN pris INTEGER;         -- moment où quelqu'un du studio en a pris la charge
+ALTER TABLE changements ADD COLUMN pris_par TEXT;        -- son nom, tel que le commerçant le voit
 ALTER TABLE changements ADD COLUMN repondu INTEGER;      -- première réponse du studio
 ALTER TABLE changements ADD COLUMN suspendu INTEGER;     -- début de l'attente en cours
 ALTER TABLE changements ADD COLUMN reste INTEGER;        -- temps qui restait au début de l'attente (ms)

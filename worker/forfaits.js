@@ -1,5 +1,5 @@
 // Les forfaits, lus par tout le Worker dans la même source que le site public (worker/forfaits.json).
-import F from "./forfaits.json";
+import F from "./forfaits.json" with { type: "json" };
 
 export const FORFAITS = F.forfaits, REGLES = F;
 // Le forfait d'un site : sa clé (les clés d'avant la phase 3 sont converties), sinon Essentiel.

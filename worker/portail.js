@@ -4,18 +4,24 @@
 // voulu sur CE site (fonction siteDe). Un site auquel on n'a pas accès répond « introuvable », comme un site qui n'existe pas.
 // Chaque changement garde l'état d'avant (table versions) et s'inscrit au journal.
 
-import { JOURS, lireData, okHeure, okUrl, geocoder } from "./sites.js";
+import { JOURS, lireData, okHeure, okUrl, geocoder, champsMesure, PUBLIC_HEADERS } from "./sites.js";
 import * as A from "./acces.js";
+import { rendu } from "./moniteur.js";
+import { policesDedans } from "./bureau.js";
+import * as C from "./client-pages.js";
 
 const TZ = "America/Toronto";
 const COURRIEL = "studioatlasrimouski@gmail.com";
 export const MAX_LIGNES = 40;
 
 // Ce que chaque rôle peut faire. Un rôle absent de cette table ne peut rien faire.
+// « modifier » et « confirmer » sont les deux temps d'un changement fait par le commerçant : il prépare, voit l'aperçu, puis confirme.
 export const DROITS = {
-  proprietaire: ["horaire", "coordonnees", "prix", "annonce", "demandes", "export", "aide", "historique"],
-  employe: ["horaire", "annonce", "demandes"],
+  proprietaire: ["horaire", "coordonnees", "prix", "annonce", "photos", "textes", "modifier", "confirmer", "demandes", "export", "aide", "historique", "equipe", "depart"],
+  employe: ["horaire", "annonce", "modifier", "confirmer", "demandes"],
 };
+// Les tuiles de modification. Un site ordinaire les remplit de ses données ; un site sur mesure, des champs de sa page (champs.json).
+export const GROUPES = ["horaire", "prix", "annonce", "photos", "coordonnees", "textes"];
 export const STATUTS = [["nouvelle", "Nouvelle"], ["consultee", "Consultée"], ["a_traiter", "À traiter"], ["en_attente", "En attente"], ["contacte", "Client contacté"],
   ["acceptee", "Acceptée"], ["refusee", "Refusée"], ["terminee", "Terminée"], ["archivee", "Archivée"]];
 // Sans prototype : un nom pris dans l'adresse (« constructor ») n'y trouve rien d'autre que ces trois vues.
@@ -31,7 +37,8 @@ const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, day: "num
 const aujourdhui = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());   // AAAA-MM-JJ, à l'heure de Rimouski
 
 // Aucune ressource d'ailleurs, aucun script écrit dans la page, aucun cadre : le portail ne charge que ses deux fichiers.
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+// Un seul cadre est permis : la vue du site du commerçant, servie par le portail lui-même, isolée dans un bac à sable.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 // « same-origin » : rien ne sort vers un autre site, et le navigateur continue d'annoncer l'origine de nos propres formulaires.
 export const ENTETES = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "referrer-policy": "same-origin", "x-frame-options": "DENY", "content-security-policy": CSP };
 const html = (corps, status = 200, h = {}) => new Response(corps, { status, headers: { "content-type": "text/html; charset=utf-8", ...ENTETES, ...h } });
@@ -41,11 +48,12 @@ const vers = (ou, h = {}) => new Response(null, { status: 303, headers: { locati
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123A6B"/><path d="M14 14h36a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="32" y="38" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="24" fill="#0B1B33">a</text></svg>';
 
 // vitrine : nom du commerce inventé de la démonstration publique (l'en-tête n'y mène nulle part).
-export function page(titre, corps, { compte = null, vitrine = "" } = {}) {
+// onglets : la barre du bas des pages principales d'un site (voir C.onglets). Une page de formulaire n'en a pas : elle a sa barre d'enregistrement.
+export function page(titre, corps, { compte = null, vitrine = "", onglets = "" } = {}) {
   return `<!DOCTYPE html><html lang="fr-CA" data-base="/client"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0B1B33">
-<title>${esc(titre)} · Studio Atlas</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/client.css"><script src="/client.js" defer></script></head><body>
+<title>${esc(titre)} · Studio Atlas</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/client.css"><link rel="stylesheet" href="/suivi.css"><script src="/client.js" defer></script><script src="/suivi.js" defer></script></head><body${onglets ? ' class="avec-onglets"' : ""} data-maintenant="${Date.now()}">
 <header class="haut">${vitrine ? `<span class="marque">${LOGO}<span>Studio Atlas</span></span><span class="qui">${esc(vitrine)}</span>` : `<a class="marque" href="/client">${LOGO}<span>Studio Atlas</span></a>${compte ? `<a class="qui" href="/client/compte">${esc(compte.nom)}</a>` : ""}`}</header>
-<main class="page">${corps}</main></body></html>`;
+<main class="page">${corps}</main>${onglets}</body></html>`;
 }
 // La page d'entrée du portail d'un site. Trois portes : la clé d'accès (empreinte, visage, NIP), le mot de passe,
 // et, la première fois, le code à 8 chiffres reçu par texto.
@@ -115,18 +123,29 @@ export function prixPropre(p) {
   return m ? `${m[1]}${m[2] ? "," + m[2].padEnd(2, "0") : ""} $` : p;
 }
 
+const MAX_SPECIAUX = 6, DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const SECTIONS = {
   horaire: {
-    champs: ["horaire", "horaireNote"],
+    champs: ["horaire", "horaireNote", "horaireSpecial"],
     lire(fd) {
-      const horaire = {}, erreurs = [];
+      const horaire = {}, erreurs = [], horaireSpecial = [];
+      // Horaires spéciaux : des dates qui remplacent l'horaire habituel. Une date passée s'efface d'elle-même.
+      const du = fd.getAll("sp_du"), au = fd.getAll("sp_au"), et = fd.getAll("sp_etat"), so = fd.getAll("sp_o"), sf = fd.getAll("sp_f"), sn = fd.getAll("sp_note");
+      du.slice(0, MAX_SPECIAUX).forEach((x, i) => {
+        x = String(x || ""); const fin = String(au[i] || "") || x, o = String(so[i] || ""), f = String(sf[i] || "");
+        if (!x) return;
+        if (!DATE.test(x) || !DATE.test(fin) || isNaN(Date.parse(x)) || isNaN(Date.parse(fin)) || fin < x) return erreurs.push(`Horaire spécial ${i + 1} : vérifiez les dates.`);
+        if (fin < aujourdhui()) return;
+        if (et[i] === "ouvert" && (!okHeure(o) || !okHeure(f) || o === f)) return erreurs.push(`Horaire spécial ${i + 1} : il faut une heure d'ouverture et une heure de fermeture, ou choisir « Fermé ».`);
+        horaireSpecial.push({ du: x, au: fin, h: et[i] === "ouvert" ? [o.padStart(5, "0"), f.padStart(5, "0")] : null, note: ligne1(sn[i], 60) });
+      });
       for (const [k, nom] of JOURS) {
         const o = String(fd.get("o_" + k) || ""), f = String(fd.get("f_" + k) || "");
         if (fd.get("ferme_" + k) || (!o && !f)) continue;
         if (!okHeure(o) || !okHeure(f) || o === f) { erreurs.push(`${nom} : il faut une heure d'ouverture et une heure de fermeture, ou cocher « Fermé ».`); continue; }
         horaire[k] = [o.padStart(5, "0"), f.padStart(5, "0")];
       }
-      return { champs: { horaire, horaireNote: ligne1(fd.get("horaire_note"), 160) }, erreurs };
+      return { champs: { horaire, horaireNote: ligne1(fd.get("horaire_note"), 160), horaireSpecial }, erreurs };
     },
   },
   coordonnees: {
@@ -156,6 +175,7 @@ export const SECTIONS = {
       return { champs: { services, servicesNote: ligne1(fd.get("services_note"), 200) }, erreurs };
     },
   },
+  photos: { champs: ["photos"] },   // lues par C.photos (envoi de fichiers)
   annonce: {
     champs: ["annonce", "promo"],
     lire(fd) {
@@ -174,6 +194,13 @@ export function resumer(section, a, b) {
     const f = (h) => (h ? `${hh(h[0])} à ${hh(h[1])}` : "fermé");
     for (const [k, nom] of JOURS) if (f(a.horaire?.[k]) !== f(b.horaire?.[k])) out.push(`${nom} : ${f(b.horaire?.[k])}`);
     if (v(a.horaireNote) !== v(b.horaireNote)) out.push(b.horaireNote ? "note modifiée" : "note retirée");
+    const sp = (l) => (l || []).map((x) => `${x.du === x.au ? x.du : `${x.du} au ${x.au}`} : ${x.h ? `${hh(x.h[0])} à ${hh(x.h[1])}` : "fermé"}`);
+    if (JSON.stringify(a.horaireSpecial || []) !== JSON.stringify(b.horaireSpecial || [])) out.push(sp(b.horaireSpecial).length ? `horaire spécial : ${sp(b.horaireSpecial).join(", ")}` : "horaires spéciaux retirés");
+  } else if (section === "photos") {
+    const av = a.photos || [], ap = b.photos || [], plus = ap.filter((k) => !av.includes(k)).length, moins = av.filter((k) => !ap.includes(k)).length;
+    if (plus) out.push(`${plus} photo${plus > 1 ? "s" : ""} ajoutée${plus > 1 ? "s" : ""}`);
+    if (moins) out.push(`${moins} photo${moins > 1 ? "s" : ""} retirée${moins > 1 ? "s" : ""}`);
+    if (!plus && !moins && av.join() !== ap.join()) out.push("ordre des photos modifié");
   } else if (section === "prix") {
     const av = new Map((a.services || []).map((s) => [s.n, s])), ap = new Map((b.services || []).map((s) => [s.n, s]));
     for (const [n, s] of ap) {
@@ -223,7 +250,12 @@ export async function siteDe(env, compte, id, droit) {
 const ligne = (s = {}) => `<li class="ligne"><label>Nom<input name="n" maxlength="90" value="${esc(s.n || "")}"></label><label>Prix<input name="p" maxlength="30" value="${esc(s.p || "")}" placeholder="16,99 $"></label><label class="large">Détail (facultatif)<input name="d" maxlength="220" value="${esc(s.d || "")}"></label><p class="outils"><button type="button" data-action="monter">Monter</button><button type="button" data-action="retirer">Retirer</button></p></li>`;
 export const FORMS = {
   horaire: (d) => `<div class="jours">${JOURS.map(([k, nom]) => { const h = d.horaire?.[k]; return `<div class="jour${h ? "" : " est-ferme"}" role="group" aria-label="${nom}"><b>${nom}</b><label class="coche"><input type="checkbox" name="ferme_${k}"${h ? "" : " checked"}> Fermé</label><p class="heures"><input type="time" name="o_${k}" aria-label="${nom}, ouverture" value="${h ? esc(h[0]) : ""}"><span>à</span><input type="time" name="f_${k}" aria-label="${nom}, fermeture" value="${h ? esc(h[1]) : ""}"></p></div>`; }).join("")}</div>
-<label>Note sous l'horaire (facultatif)<input name="horaire_note" maxlength="160" value="${esc(d.horaireNote || "")}" placeholder="Exemple : fermé les jours fériés"></label>`,
+<label>Note sous l'horaire (facultatif)<input name="horaire_note" maxlength="160" value="${esc(d.horaireNote || "")}" placeholder="Exemple : fermé les jours fériés"></label>
+<h2>Horaires spéciaux</h2><p class="aide">Les Fêtes, des vacances, un jour férié. Ces dates remplacent votre horaire habituel sur votre site, puis s'effacent toutes seules une fois passées.</p>
+<ol class="speciaux">${[...(d.horaireSpecial || []), {}, {}].slice(0, MAX_SPECIAUX).map((x, i) => `<li role="group" aria-label="Horaire spécial ${i + 1}"><div class="deux"><label>Du<input type="date" name="sp_du" value="${esc(x.du || "")}"></label><label>Au (facultatif)<input type="date" name="sp_au" value="${esc(x.au && x.au !== x.du ? x.au : "")}"></label></div>
+<label>Ce jour-là<select name="sp_etat"><option value="ferme">Fermé</option><option value="ouvert"${x.h ? " selected" : ""}>Ouvert, à des heures différentes</option></select></label>
+<p class="heures"><input type="time" name="sp_o" aria-label="Horaire spécial ${i + 1}, ouverture" value="${x.h ? esc(x.h[0]) : ""}"><span>à</span><input type="time" name="sp_f" aria-label="Horaire spécial ${i + 1}, fermeture" value="${x.h ? esc(x.h[1]) : ""}"></p>
+<label>Raison affichée (facultatif)<input name="sp_note" maxlength="60" value="${esc(x.note || "")}" placeholder="Exemple : congé des Fêtes"></label></li>`).join("")}</ol>`,
   coordonnees: (d) => `<label>Téléphone<input name="telephone" type="tel" maxlength="30" autocomplete="tel" value="${esc(d.telephone || "")}"></label>
 <label>Courriel affiché sur le site (facultatif)<input name="courriel" type="email" maxlength="120" autocomplete="email" value="${esc(d.courriel || "")}"></label>
 <label>Adresse<input name="adresse" maxlength="160" autocomplete="street-address" value="${esc(d.adresse || "")}"></label>
@@ -245,52 +277,47 @@ const TITRES = {
   coordonnees: () => ["Coordonnées", "Votre téléphone, votre adresse et vos liens."],
   prix: (menu) => [menu ? "Menu et prix" : "Services et prix", menu ? "Ajoutez un plat, changez un prix, retirez ce qui n'est plus offert." : "Ajoutez un service, changez un prix, retirez ce qui n'est plus offert."],
   annonce: () => ["Annonce et offre", "Un message temporaire pour vos clients : une fermeture, une promotion, une nouveauté."],
+  photos: () => ["Photos", "Ajoutez des photos, retirez-en, choisissez celle qui paraît en premier."],
+  textes: () => ["Textes", "Les textes de votre site."],
 };
-const erreursHtml = (erreurs) => (erreurs.length ? `<div class="alerte" role="alert"><b>Ce n'est pas encore enregistré.</b><ul>${erreurs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : "");
+export const erreursHtml = (erreurs) => (erreurs.length ? `<div class="alerte" role="alert"><b>Ce n'est pas encore enregistré.</b><ul>${erreurs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : "");
 
 function pageSection(row, d, section, compte, erreurs = []) {
   const [titre, aide] = TITRES[section](row.theme === "bistro");
-  return page(titre, `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>${titre}</h1><p class="sous">${aide}</p>${erreursHtml(erreurs)}
+  return page(titre, `<a class="retour" href="/client/s/${row.id}/modifier">Modifier mon site</a><h1>${titre}</h1><p class="sous">${aide}</p>${erreursHtml(erreurs)}
 <form method="post" action="/client/s/${row.id}/${section}"><input type="hidden" name="m" value="${row.modifie}">${FORMS[section](d)}
-<div class="barre"><button class="btn" type="submit">${row.statut === "enligne" ? "Mettre en ligne" : "Enregistrer"}</button><a href="/client/s/${row.id}">Annuler</a></div></form>`, { compte });
+<div class="barre"><button class="btn" type="submit">Voir l'aperçu</button><a href="/client/s/${row.id}/modifier">Annuler</a></div></form>`, { compte });
 }
 
-const adresseSite = (row) => (row.statut === "enligne" && row.domaine ? `https://${row.domaine}/` : `/apercu/${encodeURIComponent(row.slug)}`);
-function etatHoraire(d) {
+export const adresseSite = (row) => (row.statut === "enligne" && row.domaine ? `https://${row.domaine}/` : `/apercu/${encodeURIComponent(row.slug)}`);
+export function etatHoraire(d) {
   const k = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"][new Date(aujourdhui() + "T12:00:00Z").getUTCDay()], h = d.horaire?.[k];
+  const sp = (d.horaireSpecial || []).find((x) => x.du <= aujourdhui() && aujourdhui() <= (x.au || x.du));
+  if (sp) return sp.h ? `Aujourd'hui (horaire spécial) : ${hh(sp.h[0])} à ${hh(sp.h[1])}` : "Aujourd'hui : fermé (horaire spécial)";
   return h ? `Aujourd'hui : ${hh(h[0])} à ${hh(h[1])}` : Object.keys(d.horaire || {}).length ? "Aujourd'hui : fermé" : "Aucun horaire";
 }
 
-async function accueilSite(env, row, compte, url) {
-  const d = lireData(row), peut = (x) => (DROITS[row.role] || []).includes(x), menu = row.theme === "bistro", ok = url.searchParams.get("ok");
-  const neuves = peut("demandes") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM site_demandes WHERE site_id = ? AND statut = 'nouvelle'").bind(row.id).first())?.n || 0 : 0;
-  const cles = (await env.DB.prepare("SELECT COUNT(*) AS n FROM cles WHERE compte_id = ?").bind(compte.id).first())?.n || 0;
-  const voit = (droit) => peut(droit) && !(d.surMesure && SECTIONS[droit]);
-  const tuile = (droit, titre, etat, neuf) => (voit(droit) ? `<a href="/client/s/${row.id}/${droit}"${neuf ? ' class="neuf"' : ""}><b>${titre}</b><span>${esc(etat)}</span></a>` : "");
-  const rang = (droit, titre) => (voit(droit) ? `<a href="/client/s/${row.id}/${droit}"><b>${titre}</b></a>` : "");
-  const enLigne = row.statut === "enligne" && row.domaine;
-  const msg = ok === "rien" ? `<p class="note" role="status">Rien n'a changé : votre site est resté comme il était.</p>`
-    : ok === "cle" ? `<p class="succes" role="status"><b>C'est activé.</b> ${enLigne ? `Pour revenir : <b>${esc(row.domaine)}/admin</b>, et votre visage ou votre empreinte suffit.` : "La prochaine fois, votre visage ou votre empreinte suffit."}</p>`
-    : Object.hasOwn(SECTIONS, ok) || ok === "retour" ? `<p class="succes" role="status">${enLigne ? "<b>C'est en ligne.</b> Vos clients voient le changement tout de suite, ou dans les 5 minutes s'ils avaient déjà la page ouverte." : "<b>C'est enregistré.</b> Votre aperçu est à jour."} <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">${enLigne ? "Voir mon site" : "Voir l'aperçu"}</a></p>` : "";
-  const plus = rang("coordonnees", "Coordonnées") + rang("aide", "Demander un changement") + rang("historique", "Historique");
-  return html(page(row.nom, `${msg}
-<h1>${esc(row.nom)}</h1>
-<p class="etat">${enLigne ? `<span class="pastille"></span>En ligne : <a href="https://${esc(row.domaine)}/" target="_blank" rel="noopener">${esc(row.domaine)}</a>` : `<span class="pastille attente"></span>Aperçu privé. <a href="${esc(adresseSite(row))}" target="_blank" rel="noopener">Voir l'aperçu</a>`}</p>
-${d.surMesure ? `<p class="note">Votre site a été conçu sur mesure. Pour changer votre horaire, vos prix ou une annonce, touchez « Demander un changement » : c'est fait en 48 heures.</p>` : ""}
-<nav class="tuiles" aria-label="Gérer mon site">
-${tuile("demandes", "Demandes", neuves ? `${neuves} nouvelle${neuves > 1 ? "s" : ""}` : "Aucune nouvelle", neuves)}
-${tuile("horaire", "Horaire", etatHoraire(d))}
-${tuile("prix", menu ? "Menu et prix" : "Services et prix", d.services.length ? `${d.services.length} ligne${d.services.length > 1 ? "s" : ""}` : "Liste vide")}
-${tuile("annonce", "Annonce", d.annonce || (d.promo ? d.promo.titre || "Offre en cours" : "Aucune"))}
-</nav>
-${plus ? `<nav class="liste" aria-label="Autres réglages">${plus}</nav>` : ""}
-${cles ? "" : `<div class="cle" id="cle" data-bio><p><b>Entrez plus vite la prochaine fois.</b> Activez votre visage ou votre empreinte sur cet appareil.</p><p><button class="btn second" type="button" data-action="creer-cle" ${BIO("Activer")}>Activer</button></p><p class="retourjs" role="status" aria-live="polite"></p></div>`}
-<p class="pied">Une question? Écrivez-nous par texto, ou à ${COURRIEL}.</p>`, { compte }));
+// Modification préparée par le commerçant, en attente de sa confirmation. Une par personne et par site ; oubliée après un jour.
+export async function attenteDe(env, row, compte) {
+  const a = await env.DB.prepare("SELECT * FROM attentes_client WHERE site_id = ? AND compte_id = ? AND ts > ?").bind(row.id, compte.id, Date.now() - 864e5).first();
+  if (!a) return null;
+  try { return { section: a.section, base: a.base, ...JSON.parse(a.champs) }; } catch { return null; }
 }
+export const poserAttente = (env, row, compte, section, champs, resume) => env.DB.prepare(`INSERT INTO attentes_client (site_id, compte_id, section, champs, base, ts) VALUES (?1,?2,?3,?4,?5,?6)
+  ON CONFLICT (site_id, compte_id) DO UPDATE SET section = ?3, champs = ?4, base = ?5, ts = ?6`).bind(row.id, compte.id, section, JSON.stringify({ champs, resume }), row.modifie, Date.now()).run();
+// Le site tel que le public le reçoit, pour le cadre du portail : sans compter d'ouverture, isolé dans un bac à sable.
+async function vueSite(request, env, url, row, data) {
+  let corps = await rendu(env, url.origin, data ? { ...row, data } : row);
+  let csp = PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'; sandbox allow-scripts";
+  if (env.HOTE_PREPROD && request.headers.has("cf-access-jwt-assertion")) { corps = await policesDedans(env, url, corps); csp = csp.replace("font-src 'self'", "font-src 'self' data:"); }
+  return new Response(corps, { headers: { ...PUBLIC_HEADERS, "content-security-policy": csp, "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
+}
+// Jeton de cette vue : le cadre est isolé, et certains navigateurs ne lui envoient pas le témoin de session.
+export const jetonVue = async (env, siteId, compteId, e = Date.now() + 20 * 60e3) => `${e}.${compteId}.${await A.signer(env, `vue:${siteId}:${compteId}:${e}`)}`;
 
 // ---------- demandes reçues par le site du commerçant ----------
 const TYPES = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
-async function pageDemandes(env, ctx, row, compte, url) {
+async function pageDemandes(env, ctx, row, compte, url, nb) {
   const vue = VUES[url.searchParams.get("voir")] ? url.searchParams.get("voir") : "ouvertes";
   const no = Math.min(Math.max(parseInt(url.searchParams.get("page"), 10) || 1, 1), 1000);
   const lues = (await env.DB.prepare(`SELECT * FROM site_demandes WHERE site_id = ? AND statut IN (${VUES[vue].map(() => "?").join(",")}) ORDER BY ts DESC, id DESC LIMIT ? OFFSET ?`).bind(row.id, ...VUES[vue], PAR_PAGE + 1, (no - 1) * PAR_PAGE).all()).results || [];
@@ -308,13 +335,13 @@ ${[["Service", k.service], ["Moment souhaité", k.moment], ["Adresse", k.adresse
   // Les demandes affichées ne sont plus « nouvelles » à la prochaine visite. Celles des pages suivantes le restent.
   const neuves = liste.filter((x) => x.statut === "nouvelle").map((x) => x.id);
   if (neuves.length) ctx.waitUntil(env.DB.prepare(`UPDATE site_demandes SET statut = 'consultee', modifie = ? WHERE site_id = ? AND statut = 'nouvelle' AND id IN (${neuves.map(() => "?").join(",")})`).bind(Date.now(), row.id, ...neuves).run());
-  return html(page("Demandes reçues", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Demandes reçues</h1>
-<p class="sous">Ce que vos clients vous ont écrit à partir de votre site. Rien n'est confirmé automatiquement : c'est vous qui rappelez.</p>
+  return html(page("Demandes de vos clients", `<h1>Demandes de vos clients</h1>
+<p class="sous">Les rendez-vous, soumissions et messages que vos clients ont envoyés à partir de votre site. Rien n'est confirmé automatiquement : c'est vous qui rappelez.</p>
 <nav class="onglets" aria-label="Filtrer">${onglet("ouvertes", "À traiter")}${onglet("reglees", "Réglées")}${onglet("archives", "Archivées")}</nav>
 ${url.searchParams.get("ok") ? `<p class="succes" role="status">Demande mise à jour.</p>` : ""}
 ${corps ? `<ul class="demandes">${corps}</ul>` : `<p class="vide">Aucune demande ici pour l'instant.</p>`}
 ${no > 1 || suite ? `<nav class="onglets" aria-label="Pages">${no > 1 ? `<a href="?voir=${vue}&amp;page=${no - 1}">Plus récentes</a>` : ""}${suite ? `<a href="?voir=${vue}&amp;page=${no + 1}">Plus anciennes</a>` : ""}</nav>` : ""}
-${(DROITS[row.role] || []).includes("export") ? `<p><a href="/client/s/${row.id}/export">Télécharger toutes mes demandes (fichier CSV)</a></p>` : ""}`, { compte }));
+${(DROITS[row.role] || []).includes("export") ? `<p><a href="/client/s/${row.id}/export">Télécharger toutes mes demandes (fichier CSV)</a></p>` : ""}`, { compte, onglets: C.onglets(row, "demandes", nb) }));
 }
 // Une cellule qui commence par = + - @ serait lue comme une formule par un tableur : on la neutralise.
 // Le point-virgule devient une virgule : un Excel en français coupe les colonnes aux points-virgules, même entre guillemets mal lus,
@@ -329,9 +356,10 @@ async function corpsJson(request) {
   const j = JSON.parse(t || "{}");
   return j && typeof j === "object" ? j : {};
 }
-async function formulaire(request) {
+// max : un formulaire du portail pèse quelques kilo-octets ; seuls ceux qui portent des photos en annoncent davantage.
+async function formulaire(request, max = 64000) {
   const n = Number(request.headers.get("content-length"));
-  if (!(n >= 0) || n > 64000) return null;                       // un formulaire du portail pèse quelques kilo-octets
+  if (!(n >= 0) || n > max) return null;
   try { return await request.formData(); } catch { return null; }
 }
 
@@ -347,6 +375,17 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
   const deChezNous = origine === url.origin || ((origine === null || origine === "null") && request.headers.get("sec-fetch-site") === "same-origin");
   if (post && !deChezNous) return json({ ok: false, error: "Requête refusée." }, 403);
   if (Math.random() < 0.02) ctx.waitUntil(A.menage(env).catch(() => {}));
+  // Vue du site dans le portail (cadre isolé) : le jeton remis à la page tient lieu de session, vingt minutes, pour ce site seulement.
+  // « attente » : avec la modification que cette personne a préparée et pas encore confirmée.
+  const mv = !post && p.match(/^\/client\/s\/(\d{1,9})\/site$/);
+  if (mv) {
+    const [e, cid, sig] = String(url.searchParams.get("j") || "").split(".");
+    if ((portee && +mv[1] !== portee.site) || !/^\d{13}$/.test(e) || +e < Date.now() || !/^\d{1,12}$/.test(cid) || !(await A.signeBon(env, `vue:${+mv[1]}:${+cid}:${e}`, sig))) return new Response("Session requise.", { status: 401, headers: ENTETES });
+    const vu = await env.DB.prepare("SELECT s.* FROM sites s JOIN acces a ON a.site_id = s.id AND a.compte_id = ?1 JOIN comptes c ON c.id = a.compte_id AND c.actif = 1 WHERE s.id = ?2 AND s.statut != 'archive'").bind(+cid, +mv[1]).first();
+    if (!vu) return new Response("Introuvable", { status: 404, headers: ENTETES });
+    const a = url.searchParams.get("attente") ? await attenteDe(env, vu, { id: +cid }) : null;
+    return vueSite(request, env, url, vu, a ? JSON.stringify({ ...JSON.parse(vu.data || "{}"), ...a.champs }) : null);
+  }
   const compte = await A.session(env, request);
 
   // --- sans connexion ---
@@ -480,37 +519,45 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
     return vers("/client/compte?ok=1", reste ? {} : { "set-cookie": TEMOIN_CLE.replace("=1;", "=;").replace("Max-Age=31536000", "Max-Age=0") });
   }
 
-  const m = (portee && p === "/client" ? `/client/s/${portee.site}` : p).match(/^\/client\/s\/(\d{1,9})(?:\/([a-z]+)(?:\/(\d{1,12})(?:\/(restaurer))?)?)?$/);
+  const m = (portee && p === "/client" ? `/client/s/${portee.site}` : p).match(/^\/client\/s\/(\d{1,9})(?:\/([a-z]+)(?:\/(\d{1,12})(?:\/([a-z]+)(?:\/(\d{1,12}))?)?)?)?$/);
   if (!m || (portee && +m[1] !== portee.site)) return introuvable(compte);
-  const [, sid, sec, sous, action] = m;
+  const [, sid, sec, sous, action, sous2] = m;
   if (sec && !DROITS.proprietaire.includes(sec)) return introuvable(compte);
   const row = await siteDe(env, compte, +sid, sec || null);
   if (!row) return introuvable(compte);
-  const d = lireData(row);
+  const d = lireData(row), droits = DROITS[row.role] || [], nb = await C.pastilles(env, row, droits);
+  const c = { env, ctx, request, url, row, d, compte, post, sec, sous, action, sous2, nb, droits, portee, ui: UI, manifeste: d.surMesure ? await champsMesure(env, url.origin, d) : null };
 
-  if (!sec) return post ? introuvable(compte) : accueilSite(env, row, compte, url);
+  if (!sec) return post ? introuvable(compte) : C.accueil(c);
+  if (sec === "modifier") return post || sous ? introuvable(compte) : C.modifier(c);
+  if (sec === "confirmer") return sous ? introuvable(compte) : C.confirmer(c);
+  if (sec === "aide") return C.studio(c);
+  if (sec === "equipe") return C.equipe(c);
+  if (sec === "depart") return sous ? introuvable(compte) : C.depart(c);
 
-  // Une page conçue sur mesure ne se dessine pas à partir de ces champs : les changer ici ne changerait rien à l'écran.
-  if (SECTIONS[sec] && d.surMesure) return introuvable(compte);
-  if (SECTIONS[sec] && !sous) {
-    if (!post) return html(pageSection(row, d, sec, compte));
+  // Les tuiles de modification. Un site sur mesure se modifie par les champs de sa page ; un site ordinaire, par ses données.
+  // Rien n'est mis en ligne ici : la modification est gardée en attente, et le commerçant la confirme après avoir vu l'aperçu.
+  if (GROUPES.includes(sec)) {
+    if (sous) return introuvable(compte);
+    if (d.surMesure) return C.mesure(c);
+    if (sec === "photos") return C.photos(c);
+    if (!SECTIONS[sec] || !SECTIONS[sec].lire) return introuvable(compte);
+    const att = await attenteDe(env, row, compte);
+    if (!post) return html(pageSection(row, url.searchParams.get("reprendre") && att && att.section === sec ? { ...d, ...att.champs } : d, sec, compte, url.searchParams.get("conflit") ? [CONFLIT] : []));
     const fd = await formulaire(request);
     if (!fd) return html(pageSection(row, d, sec, compte, ["Le formulaire n'a pas pu être lu. Réessayez."]), 400);
     const { champs, erreurs } = SECTIONS[sec].lire(fd, d);
-    if (String(fd.get("m")) !== String(row.modifie)) erreurs.unshift("Votre site a été modifié depuis l'ouverture de cette page. Vérifiez ce qui est écrit ci-dessous, puis enregistrez de nouveau.");
+    if (String(fd.get("m")) !== String(row.modifie)) erreurs.unshift(CONFLIT);
     if (erreurs.length) return html(pageSection(row, { ...d, ...champs }, sec, compte, erreurs), 422);
     if (sec === "coordonnees" && (champs.adresse !== d.adresse || champs.ville !== d.ville)) { const geo = await geocoder(champs).catch(() => null); champs.lat = geo?.lat; champs.lon = geo?.lon; }
     const resume = resumer(sec, d, { ...d, ...champs });
     if (!resume) return vers(`/client/s/${row.id}?ok=rien`);
-    if (!(await enregistrer(env, row, "client", compte.id, sec, champs, resume))) {
-      const frais = await siteDe(env, compte, row.id, sec);
-      return frais ? html(pageSection(frais, { ...lireData(frais), ...champs }, sec, compte, ["Quelqu'un a modifié votre site au même moment. Vérifiez, puis enregistrez de nouveau."]), 409) : introuvable(compte);
-    }
-    return vers(`/client/s/${row.id}?ok=${sec}`);
+    await poserAttente(env, row, compte, sec, champs, resume);
+    return vers(`/client/s/${row.id}/confirmer`);
   }
 
   if (sec === "demandes") {
-    if (!post) return sous ? introuvable(compte) : pageDemandes(env, ctx, row, compte, url);
+    if (!post) return sous ? introuvable(compte) : pageDemandes(env, ctx, row, compte, url, nb);
     const fd = await formulaire(request);
     const statut = fd && STATUTS.some(([k]) => k === fd.get("statut")) ? String(fd.get("statut")) : null;
     if (!sous || !statut) return introuvable(compte);
@@ -528,35 +575,15 @@ export async function handlePortail(request, env, ctx, url, portee = null) {
     return new Response("\ufeff" + ["Date,Type,Nom,Téléphone,Courriel,Service,Moment,Adresse,Message,Statut,Note", ...lignes].join("\r\n"), { headers: { ...ENTETES, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="demandes-${row.slug}.csv"` } });
   }
 
-  if (sec === "aide" && !sous) {
-    if (post) {
-      const fd = await formulaire(request), texte = fd ? para(fd.get("texte"), 2000) : "";
-      if (texte.length < 5) return vers(`/client/s/${row.id}/aide?ok=vide`);
-      const now = Date.now();
-      const ins = await env.DB.prepare("INSERT INTO changements (site_id, compte_id, ts, texte) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM changements WHERE site_id = ?1 AND ts > ?5) < ?6")
-        .bind(row.id, compte.id, now, texte, now - 864e5, MAX_CHANGEMENTS_PAR_JOUR).run();
-      if (ins.meta.changes !== 1) return vers(`/client/s/${row.id}/aide?ok=trop`);
-      await A.noter(env, "client", "changement.demande", { compte: compte.id, site: row.id });
-      try { await env.EMAIL.send({ to: COURRIEL, from: { email: "site@studioatlasrimouski.ca", name: "Portail Studio Atlas" }, subject: `Changement demandé : ${row.nom}`, text: `${compte.nom} (${row.nom}) demande un changement depuis son portail.\n\n${texte}\n\nL'horloge des 48 heures est partie. Pour répondre : ${portee?.studio || url.origin}/admin/portail` }); }
-      catch (e) { console.error("Courriel de changement non envoyé", String(e && e.message || e).slice(0, 200)); }
-      return vers(`/client/s/${row.id}/aide?ok=1`);
-    }
-    const liste = (await env.DB.prepare("SELECT * FROM changements WHERE site_id = ? ORDER BY ts DESC LIMIT 30").bind(row.id).all()).results || [];
-    const ok = url.searchParams.get("ok"), lab = { recue: "Reçue, en cours", faite: "Faite", refusee: "Pas possible" };
-    return html(page("Demander un changement", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Demander un changement</h1>
-<p class="sous">Pour tout ce que vous ne changez pas vous-même : une photo, une nouvelle section, un texte. C'est fait en 48 heures, ou votre mois est remboursé.</p>
-${ok === "1" ? `<p class="succes" role="status"><b>C'est reçu.</b> On s'en occupe et on vous répond ici.</p>` : ok === "vide" ? `<div class="alerte" role="alert">Écrivez d'abord ce que vous voulez changer.</div>` : ok === "trop" ? `<div class="alerte" role="alert">Vous avez déjà envoyé ${MAX_CHANGEMENTS_PAR_JOUR} demandes depuis 24 heures. Pour une urgence, écrivez-nous par texto.</div>` : ""}
-<form method="post" action="/client/s/${row.id}/aide"><label>Que voulez-vous changer?<textarea name="texte" rows="5" maxlength="2000" required></textarea></label><p class="aide">Pour envoyer une photo, écrivez-nous par texto : on la place pour vous.</p><button class="btn" type="submit">Envoyer ma demande</button></form>
-${liste.length ? `<h2>Vos demandes</h2><ul class="demandes">${liste.map((x) => `<li class="demande"><p class="entete"><b>${lab[x.statut] || x.statut}</b><span>Envoyée le ${esc(quand(x.ts))}${x.regle ? `, réglée le ${esc(quand(x.regle))}` : ""}</span></p><p class="message">${esc(x.texte)}</p>${x.reponse ? `<p><b>Réponse de Studio Atlas :</b> ${esc(x.reponse)}</p>` : ""}</li>`).join("")}</ul>` : ""}`, { compte }));
-  }
-
   if (sec === "historique") {
     if (post) {
       if (!sous || action !== "restaurer") return introuvable(compte);
       const v = await env.DB.prepare("SELECT * FROM versions WHERE id = ? AND site_id = ?").bind(+sous, row.id).first();
-      if (!v || !SECTIONS[v.section]) return introuvable(compte);
+      // Un site sur mesure garde ses valeurs dans « mesure » : c'est ce groupe entier qui revient à son état d'avant.
+      const cles = !v || !GROUPES.includes(v.section) ? null : d.surMesure ? ["mesure"] : SECTIONS[v.section]?.champs;
+      if (!cles) return introuvable(compte);
       let avant = {}; try { avant = JSON.parse(v.data); } catch {}
-      const champs = {}; for (const k of SECTIONS[v.section].champs) champs[k] = avant[k];
+      const champs = {}; for (const k of cles) champs[k] = avant[k];
       if (JSON.stringify({ ...d, ...champs }) === JSON.stringify({ ...d })) return vers(`/client/s/${row.id}?ok=rien`);
       if (!(await enregistrer(env, row, "client", compte.id, v.section, champs, `retour à l'état du ${quand(v.ts)}`))) return vers(`/client/s/${row.id}/historique?ok=conflit`);
       return vers(`/client/s/${row.id}?ok=retour`);
@@ -564,13 +591,17 @@ ${liste.length ? `<h2>Vos demandes</h2><ul class="demandes">${liste.map((x) => `
     if (sous) return introuvable(compte);
     const liste = (await env.DB.prepare("SELECT v.id, v.ts, v.acteur, v.section, v.resume, c.nom FROM versions v LEFT JOIN comptes c ON c.id = v.compte_id WHERE v.site_id = ? ORDER BY v.ts DESC LIMIT 40").bind(row.id).all()).results || [];
     const menu = row.theme === "bistro";
-    return html(page("Historique", `<a class="retour" href="/client/s/${row.id}">${esc(row.nom)}</a><h1>Historique</h1><p class="sous">Chaque changement fait à votre site. Une erreur? Revenez à l'état d'avant en un geste.</p>
+    return html(page("Historique", `<a class="retour" href="/client/s/${row.id}/modifier">Modifier mon site</a><h1>Historique</h1><p class="sous">Chaque changement fait à votre site. Une erreur? Revenez à l'état d'avant en un geste.</p>
 ${url.searchParams.get("ok") === "conflit" ? `<div class="alerte" role="alert">Votre site a changé au même moment. Réessayez.</div>` : ""}
-${liste.length ? `<ul class="demandes">${liste.map((v) => `<li class="demande"><p class="entete"><b>${SECTIONS[v.section] ? TITRES[v.section](menu)[0] : "Mise à jour par Studio Atlas"}</b><span>Le ${esc(quand(v.ts))}${v.acteur === "studio" ? "" : `, par ${esc(v.nom || "une personne qui n'a plus d'accès")}`}</span></p>${SECTIONS[v.section] ? `<p>${esc(maj(v.resume))}</p>` : ""}
-${SECTIONS[v.section] ? `<form method="post" action="/client/s/${row.id}/historique/${v.id}/restaurer"><button class="btn second" type="submit">Revenir à l'état d'avant ce changement</button></form>` : ""}</li>`).join("")}</ul>` : `<p class="vide">Aucun changement pour l'instant.</p>`}`, { compte }));
+${liste.length ? `<ul class="demandes">${liste.map((v) => `<li class="demande"><p class="entete"><b>${GROUPES.includes(v.section) ? TITRES[v.section](menu)[0] : "Mise à jour par Studio Atlas"}</b><span>Le ${esc(quand(v.ts))}${v.acteur === "studio" ? "" : `, par ${esc(v.nom || "une personne qui n'a plus d'accès")}`}</span></p>${GROUPES.includes(v.section) ? `<p>${esc(maj(v.resume))}</p>` : ""}
+${GROUPES.includes(v.section) ? `<form method="post" action="/client/s/${row.id}/historique/${v.id}/restaurer"><button class="btn second" type="submit">Revenir à l'état d'avant ce changement</button></form>` : ""}</li>`).join("")}</ul>` : `<p class="vide">Aucun changement pour l'instant.</p>`}`, { compte }));
   }
   return introuvable(compte);
 }
+
+const CONFLIT = "Votre site a été modifié depuis l'ouverture de cette page. Vérifiez ce qui est écrit ci-dessous, puis continuez.";
+// Ce que les pages de client-pages.js reçoivent de ce module (elles n'importent rien d'ici : pas de dépendance en rond).
+const UI = { page, html, json, vers, esc, ligne1, para, quand, maj, introuvable, formulaire, enregistrer, attenteDe, poserAttente, jetonVue, adresseSite, etatHoraire, erreursHtml, SECTIONS, TITRES, DROITS, GROUPES, COURRIEL, BIO, ENTETES, MAX_LIGNES };
 
 async function pageCompte(env, compte, url) {
   const ses = (await env.DB.prepare("SELECT id_h, cree, vu, appareil, methode FROM sessions WHERE compte_id = ? AND expire > ? ORDER BY vu DESC").bind(compte.id, Date.now()).all()).results || [];

@@ -267,6 +267,7 @@
     }
     for (const b of boutonsEtat) { b.setAttribute("aria-pressed", String(b.dataset.etat === filtre.etat)); $("b", b).textContent = n[b.dataset.etat]; }
     bDossiers.setAttribute("aria-pressed", String(filtre.dossiers)); $("b", bDossiers).textContent = avecDossier;
+    { const nb = $("#nb-demandes"), n = [...vues.values()].reduce((somme, v) => somme + v.site.demandes, 0); if (nb) { nb.textContent = n; nb.hidden = !n; } }
     const precis = !!(filtre.type || mots.length || filtre.dossiers || filtre.employe);
     // Sans aucun client actif, le groupe reste affiché et le dit, plutôt que de disparaître.
     const aucunClient = total.actif === 0 && !precis && (!filtre.etat || filtre.etat === "actif") && vues.size > 0;
@@ -524,11 +525,12 @@ ${faits([["Page", a.page], ["Détecté", quand(a.detecte)], ["État", !ouvert ? 
 ${ouvert ? `<div class="p-actions"><button type="button" class="sobre" data-p="montrer">Montrer dans la page</button>${peux("modifier") && !aMoi ? '<button type="button" class="sobre" data-p="prendre">Prendre en charge</button>' : ""}</div>${peux("modifier") && peux("brouillon") ? correction(a) : ""}${releve(a)}` : a.note ? `<p class="note"><strong>Note de relève.</strong> ${esc(a.note)}</p>` : ""}
 ${journal(a.journal)}</article>`;
   }
+  // Une demande d'un commerçant : le résumé ici, tout le reste (conversation, photos, attente, fermeture) dans sa fiche.
   function carteDemande(d) {
     const ouvert = d.statut === "recue", aMoi = moi.proprio ? false : d.responsable_id === moi.id;
     return `<article class="dossier" data-genre="demande" data-id="${d.id}"><h3>Demande du commerçant</h3><blockquote>${esc(d.texte)}</blockquote>
-${faits([["Reçue", quand(d.ts)], ["État", ouvert ? "En attente" + (d.responsable ? ", confiée à " + d.responsable : ", personne ne s’en occupe") : (d.statut === "faite" ? "Réglée" : "Refusée") + (d.regle ? ", " + quand(d.regle) : "")], ouvert && ["Priorité", PRIO[d.priorite] || "Normale"], ouvert && ["Échéance", quand(d.echeance) + " (" + delai(d.echeance) + ")"], !ouvert && d.reponse && ["Réponse", d.reponse]])}
-${ouvert ? `${peux("modifier") && !aMoi ? '<div class="p-actions"><button type="button" class="sobre" data-p="prendre">Prendre en charge</button></div>' : ""}${releve(d)}${peux("modifier") ? `<div class="releve"><label>Réponse au commerçant, affichée dans son espace client (facultatif)<input data-c="reponse" maxlength="600"></label><div class="p-actions"><button type="button" class="plein" data-p="faite">Marquer comme réglée</button><button type="button" class="sobre" data-p="refusee">Refuser</button></div></div>` : ""}` : d.note ? `<p class="note"><strong>Note de relève.</strong> ${esc(d.note)}</p>` : ""}
+${faits([["Reçue", quand(d.ts)], ["État", ouvert ? (d.etat === "attente" ? "En attente du commerçant" : d.etat === "traitement" ? "En traitement" : "Reçue") + (d.responsable ? ", confiée à " + d.responsable : d.pris ? "" : ", personne ne s’en occupe") : (d.statut === "faite" ? "Réglée" : "Refusée") + (d.regle ? ", " + quand(d.regle) : "")], ouvert && d.genre !== "hors" && d.etat !== "attente" && ["Échéance", quand(d.echeance) + " (" + delai(d.echeance) + ")"], !ouvert && d.reponse && ["Réponse", d.reponse]])}
+<div class="p-actions">${ouvert && peux("modifier") && !aMoi && !d.pris ? '<button type="button" class="sobre" data-p="prendre">Prendre en charge</button>' : ""}<a class="plein" href="/employee/demandes/${d.id}">Ouvrir le dossier</a></div>
 ${journal(d.journal)}</article>`;
   }
   function vueDossiers() {

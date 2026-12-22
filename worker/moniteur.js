@@ -89,7 +89,7 @@ export async function dossiersDe(env, siteId) {
   const DB = env.DB;
   const [al, de, jo] = await DB.batch([
     DB.prepare("SELECT a.*, e.nom AS responsable FROM alertes a LEFT JOIN employes e ON e.id = a.responsable_id WHERE a.site_id = ? ORDER BY (a.statut = 'resolue'), a.detecte DESC LIMIT 30").bind(siteId),
-    DB.prepare("SELECT c.id, c.ts, c.texte, c.statut, c.reponse, c.regle, c.responsable_id, c.priorite, COALESCE(c.echeance, c.ts + 172800000) AS echeance, c.note, e.nom AS responsable FROM changements c LEFT JOIN employes e ON e.id = c.responsable_id WHERE c.site_id = ? ORDER BY (c.statut != 'recue'), c.ts DESC LIMIT 30").bind(siteId),
+    DB.prepare("SELECT c.id, c.ts, c.texte, c.statut, c.etat, c.genre, c.pris, c.reponse, c.regle, c.responsable_id, c.priorite, COALESCE(c.echeance, c.ts + 172800000) AS echeance, c.note, e.nom AS responsable FROM changements c LEFT JOIN employes e ON e.id = c.responsable_id WHERE c.site_id = ? ORDER BY (c.statut != 'recue'), c.ts DESC LIMIT 30").bind(siteId),
     DB.prepare("SELECT j.* FROM dossiers_journal j WHERE (j.genre = 'alerte' AND j.ref IN (SELECT id FROM alertes WHERE site_id = ?1)) OR (j.genre = 'demande' AND j.ref IN (SELECT id FROM changements WHERE site_id = ?1)) ORDER BY j.ts DESC, j.id DESC LIMIT 400").bind(siteId),
   ]);
   jo.results.reverse();   // les 400 dernières lignes, de la plus ancienne à la plus récente

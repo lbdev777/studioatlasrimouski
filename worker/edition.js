@@ -87,11 +87,12 @@ export async function etat(env, origine, row) {
     brouillon: b ? { champs: champs(b.data), rev: b.rev, auteur: b.auteur, modifie: b.modifie, perime: b.base !== row.modifie, diffs: differences(pub, champs(b.data)), brises: liensBrises(html) } : null };
 }
 // Écrit dans le brouillon. rev : la révision que la personne avait sous les yeux (0 s'il n'y avait pas de brouillon).
-export async function ecrire(env, origine, row, qui, rev, c) {
+// permises : photos que le studio pose lui-même (une photo jointe à une demande), en plus de la banque et de celles du site.
+export async function ecrire(env, origine, row, qui, rev, c, permises = []) {
   const DB = env.DB, b = await brouillonDe(env, row.id);
   if ((b ? b.rev : 0) !== rev) return { conflit: true, raison: b ? `${b.auteur} a modifié ce brouillon pendant ce temps. Rechargez-le avant de continuer.` : "Ce brouillon n’existe plus : il a été publié ou annulé." };
   const d = JSON.parse(b ? b.data : row.data || "{}"), pub = lireData(row);
-  const erreur = appliquer(d, c && typeof c === "object" ? c : {}, await champsMesure(env, origine, pub), new Set([...pub.photos, ...(Array.isArray(d.photos) ? d.photos : []), ...PHOTOS.map((p) => p.k)]));
+  const erreur = appliquer(d, c && typeof c === "object" ? c : {}, await champsMesure(env, origine, pub), new Set([...pub.photos, ...(Array.isArray(d.photos) ? d.photos : []), ...PHOTOS.map((p) => p.k), ...permises]));
   if (erreur) return { erreur };
   const texte = JSON.stringify(d), now = Date.now();
   const ok = b ? (await DB.prepare("UPDATE brouillons SET data = ?, rev = rev + 1, auteur = ?, modifie = ? WHERE site_id = ? AND rev = ?").bind(texte, qui.nom, now, row.id, rev).run()).meta.changes === 1

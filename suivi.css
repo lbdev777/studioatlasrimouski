@@ -1,0 +1,78 @@
+/* Suivi des demandes : les mêmes règles pour le portail du commerçant, la console et le bureau.
+   L'échéance se lit d'un coup d'œil : normal, proche (orange), imminent (rouge cerné), dépassé (rouge plein). */
+:root{--s-encre:#0B1B33;--s-gris:#4E5F76;--s-ligne:#D5E3EC;--s-fond:#EEF6FA;--s-lien:#123A6B;--s-vert:#17633A;--s-ok-fond:#E4F4EA;--s-signal:#C63D24;--s-orange:#9A4A00;--s-orange-fond:#FFF1DC;--s-critique:#B42318;--s-critique-fond:#FDEBE9}
+.ech{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px;padding:10px 14px;border-radius:10px;border:2px solid var(--s-ligne);background:#fff;color:var(--s-encre)}
+.ech b{font-size:15px}
+.ech-temps{font-weight:900;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;text-align:right}
+.ech small{grid-column:1/-1;font-size:14px;color:var(--s-gris)}
+.ech em{grid-column:1/-1;font-style:normal;font-weight:900;margin-top:4px}
+.ech-proche{border-color:var(--s-orange);background:var(--s-orange-fond);color:var(--s-orange)}
+.ech-proche small{color:inherit}
+.ech-critique{border-color:var(--s-critique);border-width:3px;background:var(--s-critique-fond);color:var(--s-critique)}
+.ech-critique small{color:inherit}
+.ech-depasse,.ech-retard{border-color:var(--s-critique);background:var(--s-critique);color:#fff}
+.ech-depasse small,.ech-retard small{color:#fff}
+.ech-pause,.ech-sans{background:var(--s-fond);border-style:dashed}
+.ech-regle{border-color:var(--s-vert);background:var(--s-ok-fond);color:var(--s-vert)}
+.etapes{list-style:none;margin:0;padding:0}
+.etapes li{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:8px 0 8px 30px;color:var(--s-gris)}
+.etapes li::before{content:"";position:absolute;left:6px;top:13px;width:12px;height:12px;border-radius:50%;border:2px solid #7F93A8;background:#fff}
+.etapes li::after{content:"";position:absolute;left:12px;top:27px;bottom:-11px;width:2px;background:var(--s-ligne)}
+.etapes li:last-child::after{display:none}
+.etapes .fait{color:var(--s-encre)}
+.etapes .fait::before{background:var(--s-vert);border-color:var(--s-vert)}
+.etapes .ici::before{background:var(--s-signal);border-color:var(--s-signal);box-shadow:0 0 0 4px #FBD9D2}
+.etapes span{font-size:15px;color:var(--s-gris)}
+.etapes a{display:flex;flex:1;flex-wrap:wrap;justify-content:space-between;gap:0 12px;color:inherit;text-decoration:none}
+.etapes a:hover b{text-decoration:underline}
+.fil{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:12px}
+.fil li{max-width:92%;padding:12px 14px;border-radius:12px;background:var(--s-fond);justify-self:start}
+.fil .msg-moi{background:#E5EEF8;justify-self:end}
+.fil p{margin:0}
+.msg-qui{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;font-size:15px;margin-bottom:4px!important}
+.msg-qui span,.msg-lu{color:var(--s-gris);font-size:14px}
+.msg-texte{overflow-wrap:anywhere}
+.msg-photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.msg-photos img{display:block;width:120px;height:120px;object-fit:cover;border-radius:8px;background:#fff}
+.msg-lu{margin-top:6px!important;text-align:right}
+.photos-champ{margin:16px 0 0}
+.photos-bouton{display:inline-flex;align-items:center;min-height:48px;padding:10px 16px;border:2px dashed #7F93A8;border-radius:8px;color:var(--s-lien);cursor:pointer;margin:0}
+.photos-bouton input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}
+.photos-bouton:focus-within{outline:3px solid var(--s-lien);outline-offset:3px}
+.photos-liste{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0;padding:0;font-size:14px;color:var(--s-gris)}
+.photos-liste li{display:grid;gap:2px;justify-items:center}
+.photos-liste img{width:96px;height:96px;object-fit:cover;border-radius:8px}
+.photos-trop{align-self:center;color:var(--s-orange)}
+
+
+/* Côté studio (console et bureau) : compteurs, liste par urgence, fiche d'un dossier */
+.ds-compteurs{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.ds-compteurs li{display:grid;gap:2px;padding:12px 14px;border:2px solid var(--s-ligne);border-radius:12px;background:#fff;color:var(--s-gris);font-size:14px;font-weight:700}
+.ds-compteurs b{font-size:30px;line-height:1;color:var(--s-encre);font-variant-numeric:tabular-nums}
+.ds-compteurs .rouge{border-color:var(--s-critique);background:var(--s-critique);color:#fff}
+.ds-compteurs .rouge b{color:#fff}
+.ds-compteurs .orange{border-color:var(--s-orange);background:var(--s-orange-fond);color:var(--s-orange)}
+.ds-compteurs .orange b{color:var(--s-orange)}
+.ds-liste{list-style:none;margin:0;padding:0}
+.ds-liste a{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,260px);gap:10px 18px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--s-ligne);text-decoration:none;color:inherit}
+.ds-liste a:hover{background:var(--s-fond)}
+.ds-liste b{font-size:16px}
+.ds-quoi{display:grid;gap:3px;min-width:0}
+.ds-quoi span{overflow-wrap:anywhere}
+.ds-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--s-gris)}
+.ds-meta i{font-style:normal;font-weight:700;border-radius:999px;padding:1px 9px;background:var(--s-fond);color:var(--s-encre)}
+.ds-meta .vif{background:var(--s-critique);color:#fff}
+.ds-meta .doux{background:var(--s-orange-fond);color:var(--s-orange)}
+.ds-fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:24px;align-items:start}
+.ds-cote{display:grid;gap:16px;position:sticky;top:16px}
+.ds-fiche h2{font-size:16px;margin:22px 0 10px}
+.ds-fiche form{display:grid;gap:10px;margin:0 0 6px}
+.ds-fiche textarea,.ds-fiche input,.ds-fiche select{width:100%}
+.ds-boutons{display:flex;flex-wrap:wrap;gap:8px}
+.ds-journal{list-style:none;margin:0;padding:0;font-size:13px;color:var(--s-gris)}
+.ds-journal li{padding:6px 0;border-bottom:1px solid var(--s-ligne)}
+.ds-journal b{color:var(--s-encre)}
+.ds-alerte{background:var(--s-critique-fond);color:var(--s-critique);border-radius:10px;padding:10px 14px;font-weight:700;margin:0 0 14px}
+.ds-ok{background:var(--s-ok-fond);color:var(--s-vert);border-radius:10px;padding:10px 14px;font-weight:700;margin:0 0 14px}
+.ds-piece{display:inline-grid;gap:4px;justify-items:start}
+@media(max-width:860px){.ds-fiche,.ds-liste a{grid-template-columns:minmax(0,1fr)}.ds-cote{position:static}}

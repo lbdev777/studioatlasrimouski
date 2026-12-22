@@ -1,5 +1,6 @@
-import { genererVoix, voixBody } from "./voix.js";
-import { portailAdmin, compterChangements } from "./console-portail.js";
+import { portailAdmin } from "./console-portail.js";
+import { demandesAdmin, compterTout, operations, demandesApercu, depuisMessage, clientsEnLigne, blocCommerce } from "./console-demandes.js";
+import { FORFAITS as LISTE_FORFAITS } from "./forfaits.js";
 import { equipeAdmin } from "./equipe.js";
 import { sitesAdmin, apercusRecents } from "./sites.js";
 // Tableau de bord privé de Studio Atlas Rimouski : /admin
@@ -61,11 +62,14 @@ const html = (body, status = 200, headers = {}) =>
 const redirect = (to, headers = {}) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store", ...headers } });
 
 // ---------- gabarit ----------
-const CSS = `
+export const CSS = `
 *{box-sizing:border-box}body{margin:0;font-family:"Atlas Sans",system-ui,sans-serif;background:#F0F6F9;color:#0B1B33;font-size:15px;line-height:1.5}
 a{color:inherit}h1,h2{font-family:"Atlas Serif",Georgia,serif;letter-spacing:-.02em;margin:0}
 .top{background:#0B1B33;color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px}
 .top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700}
+.apps{position:relative}.apps summary{cursor:pointer;color:#C2DCE8;list-style:none}.apps summary::after{content:" ▾"}.apps div{position:absolute;right:0;top:calc(100% + 10px);z-index:20;width:280px;background:#fff;border:1px solid #D2E5EE;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(11,27,51,.18)}
+.top .right .apps div a{display:block;color:#475B70;padding:9px 12px;border-radius:8px;font-size:13px}.top .right .apps div a b{display:block;color:#0B1B33;font-size:14px}.top .right .apps div a:hover{background:#F0F6F9}.top .right .apps div a[aria-current]{background:#E1EFF6}
+.tag.hot{background:#FDE8E8;color:#7F1D1D}.tag.gris{background:#E6E8EC;color:#4B5563}
 .top .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px}.top .right a{color:#C2DCE8;text-decoration:none}.top .right a:hover{color:#A9D9EC}
 .layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 56px)}
 nav.side{background:#fff;border-right:1px solid #D2E5EE;padding:16px 10px;display:flex;flex-direction:column;gap:2px}
@@ -115,7 +119,7 @@ input,select,textarea{font:inherit;font-weight:400;padding:9px 11px;border:1.5px
 @media(max-width:860px){.layout{grid-template-columns:1fr}nav.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #D2E5EE}.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.grid2,.fgrid{grid-template-columns:1fr}}
 `;
 // Polices hébergées sur le site (aucun appel à Google Fonts).
-const FONTS = '<style>@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-regular.woff) format("woff");font-weight:400;font-display:swap}@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-bold.woff) format("woff");font-weight:600 800;font-display:swap}@font-face{font-family:"Atlas Serif";src:url(/fonts/atlas-serif-bold.woff) format("woff");font-weight:600 800;font-display:swap}</style>';
+export const FONTS = '<style>@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-regular.woff) format("woff");font-weight:400;font-display:swap}@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-bold.woff) format("woff");font-weight:600 800;font-display:swap}@font-face{font-family:"Atlas Serif";src:url(/fonts/atlas-serif-bold.woff) format("woff");font-weight:600 800;font-display:swap}</style>';
 const LOGO = '<svg width="34" height="30" viewBox="0 0 46 40" aria-hidden="true"><path d="M6 6h32a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H20l-8 7v-7H6a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="22" y="25" text-anchor="middle" font-family="Georgia" font-weight="800" font-size="17" fill="#0B1B33">a</text></svg>';
 
 function page(title, current, body, counts = {}) {
@@ -124,8 +128,8 @@ function page(title, current, body, counts = {}) {
   return html(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(title)} · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
 <header class="top"><a class="brand" href="/admin">${LOGO}<span>Studio Atlas · Admin</span></a>
-<div class="right"><a href="/" target="_blank" rel="noopener">Voir le site</a><a href="/admin/logout">Se déconnecter</a></div></header>
-<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/bureau", "Bureau", "bureau")}${item("/admin/equipe", "Équipe", "equipe")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
+<div class="right"><details class="apps"><summary>Applications Atlas</summary><div><a href="/admin" aria-current="true"><b>Atlas Console</b>Diriger : prospects, clients, demandes</a><a href="/admin/bureau"><b>Atlas Employee</b>Le bureau : les sites, les alertes d'Atlas Monitor, l'édition</a><a href="/" target="_blank" rel="noopener"><b>Site public</b>Ce que voient les commerçants</a></div></details><a href="/admin/logout">Se déconnecter</a></div></header>
+<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/prospects", "Prospects", "prospects", counts.nouveaux)}${item("/admin/clients", "Clients", "clients")}${item("/admin/demandes", "Demandes", "demandes", counts.demandes)}${item("/admin/remboursements", "Remboursements", "remboursements", counts.remboursements)}${item("/admin/equipe", "Équipe", "equipe")}${item("/admin/journal", "Journal", "journal")}</nav>
 <main>${body}</main></div></body></html>`);
 }
 
@@ -142,10 +146,7 @@ ${error ? `<div class="err">${esc(error)}</div>` : ""}
 const PAGE_NAMES = { "/engagements": "Engagements", "/apres-la-mise-en-ligne": "Après la mise en ligne", "/partenaires": "Partenaires", "/exemples/bistro-du-havre": "Exemple : Bistro du Havre", "/exemples/salon-maree": "Exemple : Salon Marée", "/exemples/garage-boreal": "Exemple : Garage Boréal", "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/exemples": "Exemples", "/exemples/essentiel": "Exemple Essentiel (garage)", "/exemples/rendez-vous": "Exemple Rendez-vous (salon)", "/exemples/professionnel": "Exemple Professionnel (bistro)", "/exemples/entreprise": "Exemple Entreprise", "/exemples/boutique": "Exemple Boutique", "/site-web-restaurant-rimouski": "Page Restaurants", "/site-web-salon-coiffure-rimouski": "Page Salons", "/site-web-garage-rimouski": "Page Garages", "/site-web-entrepreneur-construction-rimouski": "Page Construction", "/site-web-boutique-rimouski": "Page Boutiques", "/confidentialite": "Confidentialité", "/composer": "Composer mon site" };
 const pageName = (p) => PAGE_NAMES[p] || p;
 
-async function counts(env) {
-  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE traite = 0 AND spam = 0").first();
-  return { nouveaux: r?.n || 0, changements: await compterChangements(env) };
-}
+const counts = (env) => compterTout(env);
 
 const dureeTxt = (ms) => { const m = Math.floor(ms / 60e3), sec = Math.floor((ms % 60e3) / 1e3); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m ? m + " min " + String(sec).padStart(2, "0") + " s" : sec + " s"; };
 const lieu = (r) => [r.ville, r.region].filter(Boolean).join(", ") + (r.pays && r.pays !== "CA" ? (r.ville || r.region ? " · " : "") + r.pays : "") || "Inconnu";
@@ -311,7 +312,7 @@ ${(actions.results || []).length ? `<table><tr><th>Action</th><th>Type</th><th s
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') tick(); });
 })();
 </script>`;
-  return page("Accueil", "home", body, c);
+  return page("Accueil", "home", (await operations(env)) + body, c);
 }
 
 async function messagesPage(env) {
@@ -330,13 +331,13 @@ async function messagesPage(env) {
   <form class="inline" method="post" action="/admin/messages/${m.id}/spam"><button class="light" type="submit">C'est du pourriel</button></form>`}
   <form class="inline" method="post" action="/admin/messages/${m.id}/supprimer" onsubmit="return confirm('Supprimer ce message?')"><button class="danger" type="submit">Supprimer</button></form>
 </div>`;
-  const body = `<div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par le formulaire de contact</span></div>
+  const body = `<p><a href="/admin/prospects">← Prospects</a></p><div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par les formulaires du site public</span></div>
 <section class="card">${rows.length ? rows.map(one).join("") : `<p class="empty">Aucun message pour l'instant. Ceux envoyés par le formulaire apparaîtront ici (et dans votre Gmail).</p>`}</section>
 <section class="card"><details><summary><strong>Pourriel filtré (${num(spam.length)})</strong></summary>
 <p class="muted" style="font-size:13px">Messages publicitaires envoyés par des robots. Ils ne vous sont pas envoyés par courriel. Si un vrai client s'y trouve, cliquez « Ce n'est pas du pourriel ».</p>
 ${spam.length ? spam.map(one).join("") + `<form method="post" action="/admin/messages/pourriel/vider" onsubmit="return confirm('Supprimer tout le pourriel?')"><button class="danger" type="submit">Supprimer tout le pourriel</button></form>` : `<p class="empty">Rien pour l'instant.</p>`}
 </details></section>`;
-  return page("Messages", "messages", body, c);
+  return page("Messages", "prospects", body, c);
 }
 
 
@@ -373,20 +374,21 @@ ${f.moi ? "" : `<form method="post" action="/admin/visite/${esc(session)}/moi"><
   return page("Parcours", "home", body, c);
 }
 
-const FORFAITS = [["Essentiel", 30], ["Rendez-vous", 45], ["Professionnel", 60], ["Entreprise", 75], ["Boutique", 89], ["Autre", 0]];
+// Les forfaits de la liste tenue à la main viennent de la même source que le site public et le portail.
+const FORFAITS = [...LISTE_FORFAITS.map((f) => [f.nom, f.mois || 0]), ["Autre", 0]];
 
 async function clientsPage(env) {
   const rows = (await env.DB.prepare("SELECT * FROM clients ORDER BY actif DESC, nom COLLATE NOCASE").all()).results || [];
   const actifs = rows.filter((r) => r.actif);
   const mrr = actifs.reduce((s, r) => s + (r.prix_mois || 0), 0);
-  const c = await counts(env);
-  const body = `<div class="hd"><h1>Clients</h1><span class="sub">${num(actifs.length)} actif${actifs.length > 1 ? "s" : ""}</span></div>
+  const c = await counts(env), enLigne = await clientsEnLigne(env);
+  const body = `<div class="hd"><h1>Clients</h1><span class="sub">${num(enLigne.n)} en ligne · ${num(actifs.length)} à la liste</span></div>${enLigne.html}
 <section class="card kpis" style="grid-template-columns:repeat(3,1fr)">
  <div class="kpi"><div class="l">Revenu mensuel récurrent</div><div class="v">${money(mrr)}</div></div>
  <div class="kpi"><div class="l">Sur 12 mois</div><div class="v">${money(mrr * 12)}</div></div>
  <div class="kpi"><div class="l">Clients actifs</div><div class="v">${num(actifs.length)}</div></div>
 </section>
-<section class="card"><h2>Liste</h2>${rows.length ? `<table><tr><th>Client</th><th>Forfait</th><th style="text-align:right">Par mois</th><th>Depuis</th><th>Statut</th><th></th></tr>${rows.map((r) => `<tr>
+<section class="card"><h2>Liste des clients</h2><p class="muted">Un prospect y entre par « Inscrire comme client », dans sa fiche. Le revenu ci-dessus se calcule sur cette liste.</p>${rows.length ? `<table><tr><th>Client</th><th>Forfait</th><th style="text-align:right">Par mois</th><th>Depuis</th><th>Statut</th><th></th></tr>${rows.map((r) => `<tr>
 <td><strong>${esc(r.nom)}</strong>${r.site ? `<br><a href="${esc(/^https?:\/\//.test(r.site) ? r.site : "https://" + r.site)}" target="_blank" rel="noopener">${esc(r.site)}</a>` : ""}${r.telephone ? `<br>${esc(r.telephone)}` : ""}${r.notes ? `<br><span style="color:#475B70">${esc(r.notes)}</span>` : ""}</td>
 <td>${esc(r.forfait)}</td><td class="n">${money(r.prix_mois)}</td><td>${esc(r.debut)}</td>
 <td>${r.actif ? '<span class="tag ok">Actif</span>' : '<span class="tag">Annulé</span>'}</td>
@@ -447,9 +449,9 @@ export async function handleAdmin(request, env, url) {
     return new Response(JSON.stringify(await liveData(env)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }
 
-  if (p === "/admin/voix/generer" && request.method === "POST") return genererVoix(request, env);
-  if (p === "/admin/voix") return page("Voix", "voix", voixBody(esc));
-  { const rs = await sitesAdmin(request, env, p, { page, redirect, counts }); if (rs) return rs; }
+  // Le module Voix est retiré (phase 3) : il ne correspond pas à la vocation du studio, et plus rien ne peut dépenser de crédits de synthèse.
+  { const rd = await demandesAdmin(request, env, p, { page, redirect, counts }, url); if (rd) return rd; }
+  { const rs = await sitesAdmin(request, env, p, { page, redirect, counts, blocCommerce, depuisMessage, demandesApercu }); if (rs) return rs; }
   { const rp = await portailAdmin(request, env, p, { page, redirect, counts }, url); if (rp) return rp; }
   { const re = await equipeAdmin(request, env, p, { page, redirect, counts }, url); if (re) return re; }
 
@@ -467,7 +469,8 @@ export async function handleAdmin(request, env, url) {
       const id = Number(m[1]);
       if (m[2] === "supprimer") await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(id).run();
       else await env.DB.prepare("UPDATE messages SET traite = ? WHERE id = ?").bind(m[2] === "traite" ? 1 : 0, id).run();
-      return redirect("/admin/messages");
+      const fd = await request.formData().catch(() => null);
+      return redirect(fd && fd.get("suite") === "/admin/prospects" ? "/admin/prospects" : "/admin/messages");
     }
     if (p === "/admin/clients") {
       const fd = await request.formData();

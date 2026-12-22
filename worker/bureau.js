@@ -6,6 +6,9 @@ import { PUBLIC_HEADERS } from "./sites.js";
 import { THEMES, palettePerso } from "./design.js";
 import { rendu, dossiersDe, agir, controlerSurDemande } from "./moniteur.js";
 import * as E from "./edition.js";
+import * as D from "./dossiers.js";
+import * as S from "./studio-dossiers.js";
+import { CSS as CSS_CONSOLE, FONTS } from "./admin.js";
 
 const ETATS = { enligne: "actif", apercu: "prospect", archive: "suspendu" };
 const PRIVE = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
@@ -78,7 +81,7 @@ if(d.atlas==="choisir"){var k=un(".atlas-choisi");if(k)k.classList.remove("atlas
 
 // Préproduction seulement : tout l'hôte y est derrière Cloudflare Access, qui refuse les polices demandées par un cadre
 // isolé (une police part toujours sans témoin). On les glisse donc dans la page. En production, les polices sont publiques.
-async function policesDedans(env, url, html) {
+export async function policesDedans(env, url, html) {
   const noms = [...new Set([...html.matchAll(/url\((\/(?:exemples\/)?fonts\/[a-z0-9-]+\.woff2?)\)/g)].map((m) => m[1]))].slice(0, 6);
   for (const n of noms) {
     const r = await env.ASSETS.fetch(new Request(url.origin + n));
@@ -139,7 +142,7 @@ ${d.essai ? '<p class="ruban"><strong>Préproduction.</strong> Tous les commerce
 <label class="cherche">${I(ICONES.loupe)}<span class="cache">Rechercher un site</span><input id="q" type="search" placeholder="Rechercher un site" autocomplete="off" spellcheck="false" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></label>
 <div class="reglages">
 <label class="taille" title="Taille des fenêtres"><span class="cache">Taille des fenêtres</span><i class="petit" aria-hidden="true"></i><input id="taille" type="range" min="200" max="720" step="10" value="400"><i class="grand" aria-hidden="true"></i></label>
-<span class="moi" id="moi"></span>
+<a class="vers-demandes" href="/employee/demandes">Demandes<b id="nb-demandes" hidden></b></a><span class="moi" id="moi"></span>
 </div>
 </header>
 <nav class="filtres" aria-label="Filtres">
@@ -171,11 +174,54 @@ ${outil("dossiers", "dossier", "Dossiers")}${outil("edition", "crayon", "Modifie
 </body></html>`;
 }
 
+// Demandes des commerçants, côté équipe : la liste des sites de cette personne, par urgence, et la fiche d'un dossier
+// (conversation, photos, échéance). Même fiche que dans la console ; seuls l'habillage et la portée changent.
+async function demandes(request, env, url, md) {
+  const post = request.method === "POST", esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  if (post && request.headers.get("origin") !== url.origin) return texte("Origine refusée.", 403);
+  const qui = await identite(request, env);
+  if (!qui) return new Response(null, { status: 303, headers: { location: "/employee/connexion", ...PRIVE } });
+  const cadre = (titre, corps, status = 200) => new Response(`<!DOCTYPE html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${titre} · Bureau Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS_CONSOLE}</style></head><body data-maintenant="${Date.now()}">
+<header class="top"><a class="brand" href="/employee">${LOGO}<span>Bureau · Demandes</span></a><div class="right"><a href="/employee">Revenir aux sites</a><span>${esc(qui.nom)}</span></div></header>
+<main style="margin:0 auto">${corps}</main></body></html>`, { status, headers: { "content-type": "text/html; charset=utf-8", ...PRIVE, "x-frame-options": "DENY", "referrer-policy": "same-origin",
+    "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" } });
+  const retour = (ou) => new Response(null, { status: 303, headers: { location: ou, ...PRIVE } });
+  if (!md[1]) {
+    let erreur = "";
+    if (post) {
+      if (!qui.droits.has("modifier")) return texte("Votre compte consulte les dossiers, sans pouvoir en inscrire.", 403);
+      let fd = null; try { fd = Number(request.headers.get("content-length")) <= 4e6 ? await request.formData() : null; } catch {}
+      // Un employé n'inscrit une demande que pour un site qui lui est assigné.
+      const r = fd && (await peut(env, qui, +fd.get("site") || 0, "modifier")) ? await S.saisir(env, fd, qui) : { erreur: "Envoi illisible, ou commerce non assigné." };
+      if (r.ok) return retour(`/employee/demandes/${r.id}`);
+      erreur = r.erreur;
+    }
+    await D.verifier(env);
+    const fermes = url.searchParams.get("voir") === "fermees", [n, liste, sites] = await Promise.all([D.compteurs(env, qui), D.lister(env, { qui, fermes }), listerSites(env, qui)]);
+    return cadre("Demandes", `${S.TETE}<div class="hd"><h1>Demandes des commerçants</h1><span class="sub">${n.ouvertes} ouverte${n.ouvertes > 1 ? "s" : ""} sur ${qui.proprio ? "tous les sites" : "vos sites"}, classées par urgence</span></div>
+${erreur ? `<p class="ds-alerte" role="alert">${esc(erreur)}</p>` : ""}${S.compteursHtml(n)}
+<section class="card"><p style="margin:0 0 6px"><a href="/employee/demandes"${fermes ? "" : ' style="font-weight:700"'}>Ouvertes</a> · <a href="/employee/demandes?voir=fermees"${fermes ? ' style="font-weight:700"' : ""}>Fermées</a></p>${S.listeHtml(liste, "/employee/demandes")}</section>
+${qui.droits.has("modifier") ? `<section class="card"><h2>Inscrire une demande reçue par texto, courriel ou téléphone</h2><p class="muted">L'heure de réception fait foi : la garantie part de là.</p>${S.saisieHtml("/employee/demandes", sites.filter((s) => s.etat !== "suspendu"))}</section>` : ""}`);
+  }
+  let x = await D.un(env, +md[1]);
+  if (!x || !(await peut(env, qui, x.site_id, "voir"))) return cadre("Introuvable", '<p>Ce dossier n’existe pas, ou son site ne vous est pas assigné.</p><p><a href="/employee/demandes">Toutes les demandes</a></p>', 404);
+  if (md[2]) return D.servirPiece(env, x, +md[2]);
+  let r = null;
+  if (post) { r = await S.traiter(env, request, url.origin, x, qui); if (r.ok && !r.info) return retour(`/employee/demandes/${x.id}`); }
+  else await D.marquerLu(env, x, "studio", qui.nom);
+  x = await D.un(env, x.id);
+  const employes = qui.proprio ? (await env.DB.prepare("SELECT id, nom FROM employes WHERE actif = 1 ORDER BY nom COLLATE NOCASE").all()).results : [];
+  return cadre("Demande", await S.ficheHtml(env, x, qui, "/employee/demandes", { employes, erreur: r?.erreur || r?.refus || "", message: r?.info || "" }), r && (r.erreur || r.refus) ? 400 : 200);
+}
+
 export async function handleBureau(request, env, url) {
   const p = url.pathname.replace(/\/+$/, "") || "/employee";
   if (!env.DB) return texte("Introuvable", 404);
   const porte = await pagesEquipe(request, env, url, p);
   if (porte) return porte;
+  const md = p.match(/^\/employee\/demandes(?:\/(\d{1,9})(?:\/piece\/(\d{1,9}))?)?$/);
+  if (md) return demandes(request, env, url, md);
   const m = p.match(/^\/employee(?:\/(etat)|\/apercu\/(\d{1,9})|\/sites\/(\d{1,9})\/(dossiers|edition|brouillon|annuler|publier|versions|restaurer|controler)(?:\/(\d{1,9}))?|\/dossiers\/(alerte|demande)\/(\d{1,9}))?$/);
   if (!m) return texte("Introuvable", 404);
   const lecture = request.method === "GET" || request.method === "HEAD", action = m[4] || (m[6] ? "dossier" : "");
@@ -227,7 +273,8 @@ export async function handleBureau(request, env, url) {
       if (r.ok) await env.DB.prepare("INSERT INTO dossiers_journal (genre, ref, ts, qui, action, detail) VALUES ('alerte',?,?,?,'correction',?)").bind(d.id, Date.now(), qui.nom, `Correction préparée dans le brouillon : le lien mènera à ${String(corps.lien || "").slice(0, 60)}`).run();
       return json(r, r.ok ? 200 : r.conflit ? 409 : 400);
     }
-    const r = await agir(env, url.origin, qui, m[6], d, corps);
+    // Une demande d'un commerçant suit les règles du centre de demandes (dossiers.js) ; une alerte, celles d'Atlas Monitor.
+    const r = m[6] === "demande" ? await D.agir(env, await D.un(env, d.id), qui, { ...corps, texte: corps.reponse || corps.texte }) : await agir(env, url.origin, qui, m[6], d, corps);
     return json(r, r.ok ? 200 : r.refus ? 403 : 400);
   }
 

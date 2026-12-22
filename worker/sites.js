@@ -9,6 +9,7 @@ import { PHOTOS } from "./photos.js";
 import { blocAcces } from "./console-portail.js";
 import { portailDuSite } from "./portail.js";
 import { noter, fermerOrphelins } from "./acces.js";
+import { FORFAITS } from "./forfaits.js";
 import { THEMES, POLICES_TITRE, POLICES_TEXTE, design, nettoyerDesign, nettoyerSections, SECTIONS_LIBRES, SECTIONS_MESURE } from "./design.js";
 
 const TZ = "America/Toronto";
@@ -64,6 +65,7 @@ export function lireData(row) {
   d.services = Array.isArray(d.services) ? d.services : [];
   d.photos = Array.isArray(d.photos) ? d.photos : [];
   d.horaire = d.horaire && typeof d.horaire === "object" ? d.horaire : {};
+  d.horaireSpecial = Array.isArray(d.horaireSpecial) ? d.horaireSpecial.filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.du)) : [];
   d.faq = Array.isArray(d.faq) ? d.faq.filter((x) => x && x.q) : [];
   d.embauche = d.embauche && typeof d.embauche === "object" && d.embauche.poste ? d.embauche : null;
   d.infos = Array.isArray(d.infos) ? d.infos.filter(Boolean) : [];
@@ -235,8 +237,12 @@ ${avisL.length ? `<p class="avis-moy"><span class="etoiles" aria-hidden="true">$
 <label class="hp" aria-hidden="true">Ne pas remplir<input name="site_web" tabindex="-1" autocomplete="off"></label>
 <button class="btn" type="submit">Envoyer mon avis</button><p class="frm-note" role="status">Votre avis est publié après vérification par le commerce.</p></form></div></section>` : "";
 
-  const horaire = ouvertsJours.length || d.horaireNote ? `<div class="hours"><h2 id="horaire">Horaire</h2>
+  // Horaires spéciaux (Fêtes, vacances) : ceux qui ne sont pas passés, affichés sous l'horaire et pris en compte par « Ouvert maintenant ».
+  const jourMois = (iso) => new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(iso + "T12:00:00Z"));
+  const speciaux = d.horaireSpecial.filter((x) => (x.au || x.du) >= auj).sort((a, b) => a.du.localeCompare(b.du)).slice(0, 6);
+  const horaire = ouvertsJours.length || d.horaireNote || speciaux.length ? `<div class="hours"><h2 id="horaire">Horaire</h2>
 <table>${JOURS.map(([k, l]) => { const h = d.horaire[k]; return `<tr data-j="${k}"><td>${l}</td><td>${h ? `${heure(h[0])} à ${heure(h[1])}` : "Fermé"}</td></tr>`; }).join("")}</table>
+${speciaux.length ? `<ul class="special">${speciaux.map((x) => `<li><b>${x.au && x.au !== x.du ? `Du ${jourMois(x.du)} au ${jourMois(x.au)}` : `Le ${jourMois(x.du)}`}</b> : ${Array.isArray(x.h) ? `${heure(x.h[0])} à ${heure(x.h[1])}` : "fermé"}${x.note ? ` <span>${esc(x.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}
 ${d.horaireNote ? `<p class="note">${esc(d.horaireNote)}</p>` : ""}${infos}</div>` : "";
 
   const adresse = [d.adresse, [ville, d.codepostal].filter(Boolean).join(" ")].filter(Boolean);
@@ -332,14 +338,15 @@ ${corps}
 ${finApercu}</main>
 <footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}${enligne ? `${credit ? " · " : ""}<a href="/admin" rel="nofollow">Gestion</a>` : ""}</p></div></footer>
 ${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
-<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures).replace(/</g, "\\u003c")};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
+<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures).replace(/</g, "\\u003c")};var S=${JSON.stringify(speciaux.map((x) => [x.du, x.au || x.du, Array.isArray(x.h) ? x.h : 0])).replace(/</g, "\\u003c")};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
 function mn(t){var a=t.split(':');return +a[0]*60+(+a[1]);}function f(t){var a=t.split(':'),h=+a[0],m=+a[1];return h+' h'+(m?' '+(m<10?'0':'')+m:'');}
 try{var p={};new Intl.DateTimeFormat('en-CA',{timeZone:'${TZ}',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
 var di={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],m=(+p.hour%24)*60+(+p.minute),k=J[di];
+var A0=new Intl.DateTimeFormat('en-CA',{timeZone:'${TZ}',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());function sp(i){var t=new Date(A0+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+i);var s=t.toISOString().slice(0,10);for(var q=0;q<S.length;q++)if(s>=S[q][0]&&s<=S[q][1])return S[q];}function hj(i,j){var x=sp(i);return x?x[2]||null:H[j];}
 var tr=document.querySelector('tr[data-j="'+k+'"]');if(tr)tr.className='auj';
-var el=document.querySelector('[data-etat]'),r=H[k],txt='',o=false;
-if(el&&Object.keys(H).length){if(r&&m>=mn(r[0])&&m<(mn(r[1])||1440)){o=true;txt='Ouvert maintenant, jusqu’à '+f(r[1]);}
-else{for(var i=0;i<8;i++){var dd=J[(di+i)%7],rr=H[dd];if(!rr)continue;if(i===0&&m>=mn(rr[0]))continue;txt='Fermé en ce moment. Ouvre '+(i===0?'aujourd’hui':i===1?'demain':N[dd])+' à '+f(rr[0])+'.';break;}}
+var el=document.querySelector('[data-etat]'),r=hj(0,k),txt='',o=false;
+if(el&&(Object.keys(H).length||S.length)){if(r&&m>=mn(r[0])&&m<(mn(r[1])||1440)){o=true;txt='Ouvert maintenant, jusqu’à '+f(r[1]);}
+else{for(var i=0;i<8;i++){var dd=J[(di+i)%7],rr=hj(i,dd);if(!rr)continue;if(i===0&&m>=mn(rr[0]))continue;txt='Fermé en ce moment. Ouvre '+(i===0?'aujourd’hui':i===1?'demain':N[dd])+' à '+f(rr[0])+'.';break;}}
 if(txt){el.querySelector('span').textContent=txt;if(o)el.className='etat ouvert';el.hidden=false;}}}catch(e){}
 ${formsJs}${composerJs}${beacon}})();</script>
 </body></html>`;
@@ -421,6 +428,7 @@ a{color:inherit}p{margin:0}
 .info .w{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,88px);align-items:start}@media(max-width:860px){.info .w{grid-template-columns:1fr}}
 .hours table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:18px}
 .hours td{padding:12px 0;border-bottom:1px solid var(--line)}.hours td+td{text-align:right}
+.hours .special{list-style:none;margin:14px 0 0;padding:0;font-size:17px}.hours .special li{padding:9px 0;border-bottom:1px solid var(--line)}.hours .special span{color:var(--muted)}
 .hours tr.auj td{font-weight:700}.hours tr.auj td:first-child::after{content:" (aujourd’hui)";font-weight:400;color:var(--muted)}
 address{font-style:normal;font-size:20px;line-height:1.5}.contact p{margin-top:12px}.contact .big{font-size:24px;font-weight:700}.contact .big a{text-decoration:none}
 .soc{display:flex;gap:20px;font-weight:700}.rbq{color:var(--muted)}
@@ -571,7 +579,10 @@ export async function champsMesure(env, origine, d) {
     const r = await env.ASSETS.fetch(new Request(origine + "/" + d.surMesure.replace("index.html", "champs.json")));
     const l = r.ok ? await r.json() : [];
     return (Array.isArray(l) ? l : []).filter((f) => f && /^[a-z0-9-]{1,40}$/.test(f.cle) && typeof f.nom === "string").slice(0, 40)
-      .map((f) => ({ cle: f.cle, nom: f.nom.slice(0, 60), defaut: String(f.defaut ?? "").slice(0, 2000), max: Math.min(2000, +f.max || 200), long: !!f.long }));
+      .map((f) => ({ cle: f.cle, nom: f.nom.slice(0, 60), defaut: String(f.defaut ?? "").slice(0, 2000), max: Math.min(2000, +f.max || 200), long: !!f.long,
+        // Pour le portail du commerçant : la tuile où ranger le champ, les colonnes d'une liste « a | b | c », et les champs qui sont une image.
+        section: ["horaire", "prix", "annonce", "coordonnees", "photos"].includes(f.section) ? f.section : "textes", image: f.type === "image",
+        colonnes: Array.isArray(f.colonnes) ? f.colonnes.slice(0, 5).map((c) => String(c).slice(0, 30)) : null }));
   } catch { return []; }
 }
 const BANDEAU_DEMO = (nom, q) => `<style>.sa-demo{background:#0B1B33;color:#E8F2F8;font:400 14px/1.35 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;display:flex;gap:6px 18px;align-items:center;justify-content:center;flex-wrap:wrap;padding:9px 16px;text-align:center}.sa-demo strong{font-weight:700}.sa-demo a{color:#fff;font-weight:700;text-underline-offset:3px}.sa-demo a.sa-oui{background:#FFDD4A;color:#0B1B33;text-decoration:none;padding:6px 12px;border-radius:4px;white-space:nowrap}.sa-demo a:focus-visible{outline:2px solid #FFDD4A;outline-offset:2px}.sa-demo .sa-court{display:none}@media(max-width:640px){.sa-demo{font-size:13px;padding:8px 10px;gap:6px 12px}.sa-demo .sa-long{display:none}.sa-demo .sa-court{display:inline}.sa-demo a.sa-oui{padding:5px 10px}}</style>
@@ -666,7 +677,7 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   if (!row) return new Response("Ce site n'est pas en ligne.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (host !== nu) return Response.redirect("https://" + nu + url.pathname + url.search, 301);
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return portailDuSite(request, env, ctx, url, row, "/admin", ORIGINE);
-  if (["/client.css", "/client.js", "/favicon.svg"].includes(url.pathname)) return env.ASSETS.fetch(request);   // les fichiers du portail
+  if (["/client.css", "/client.js", "/suivi.css", "/suivi.js", "/favicon.svg"].includes(url.pathname)) return env.ASSETS.fetch(request);   // les fichiers du portail
   if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${nu}/</loc><lastmod>${new Date(row.modifie).toISOString().slice(0, 10)}</lastmod></url></urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });
   if (url.pathname === "/api/site-demande") return siteDemande(request, env, row);
@@ -801,7 +812,8 @@ main{min-width:0}.layout>*{min-width:0}.sf .fgrid>*{min-width:0}.sf input:not([t
 }
 </style>`;
 
-function formulaire(row, d, { msg = "" } = {}) {
+// defauts : nom et notes proposés pour un nouvel aperçu préparé à partir d'une demande reçue.
+function formulaire(row, d, { msg = "", defauts = {} } = {}) {
   const v = (k) => esc(d[k] || "");
   const id = row ? row.id : null;
   const action = id ? `/admin/sites/${id}` : "/admin/sites/nouveau";
@@ -821,7 +833,7 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <p class="muted" style="font-size:13px;margin:8px 0 0">Vos propres ouvertures ne sont pas comptées. Vous recevez un courriel quand le commerce l'ouvre.</p></section>` : ""}
 <form method="post" action="${action}" class="sf">${row ? `<input type="hidden" name="m" value="${row.modifie}">` : ""}
 <section class="card"><h2>Le commerce</h2>
-<div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || "")}"></label>
+<div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || defauts.nom || "")}"></label>
 <label>Métier<input name="metier" id="metier" maxlength="60" value="${v("metier")}" placeholder="Garage, salon de coiffure, café…"></label>
 <label>Style<select name="theme" id="theme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}"${k === theme ? " selected" : ""}>${t.nom} : ${esc(t.pour)}</option>`).join("")}</select></label></div>
 <label style="margin-top:12px">Phrase d'accroche<input name="accroche" maxlength="170" value="${v("accroche")}" placeholder="Ex. Mécanique générale et pneus, avec ou sans rendez-vous."></label>
@@ -869,7 +881,7 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label>Statut du site<select name="statut">${STATUTS.map(([k, l]) => `<option value="${k}"${(row?.statut || "apercu") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 <label>Domaine (seulement quand le site est en ligne)<input name="domaine" maxlength="100" value="${esc(row?.domaine || "")}" placeholder="garagedupont.ca"></label>
 <label class="chk" style="align-self:end"><input type="checkbox" name="mention"${d.mention === false ? "" : " checked"}> Mention « Site par Studio Atlas » en bas de page</label></div>
-<label style="margin-top:12px">Notes privées (jamais affichées)<textarea name="notes" rows="3" maxlength="2000" placeholder="Qui vous avez rencontré, ce qu'il a dit, le forfait qui l'intéresse…">${esc(row?.notes || "")}</textarea></label></section>
+<label style="margin-top:12px">Notes privées (jamais affichées)<textarea name="notes" rows="3" maxlength="2000" placeholder="Qui vous avez rencontré, ce qu'il a dit, le forfait qui l'intéresse…">${esc(row?.notes || defauts.notes || "")}</textarea></label></section>
 <div class="savebar"><button type="submit">${row ? "Enregistrer" : "Créer l'aperçu"}</button>${row ? `<a href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a>` : ""}</div>
 </form>
 ${row ? `<section class="card" id="photos"><h2>Photos</h2>
@@ -930,8 +942,9 @@ ${tpl("Premier message (Messenger ou courriel)", premier, 12)}${tpl("Texto (seul
 <p class="muted" style="font-size:13px;margin:0">Loi anti-pourriel (LCAP) : écrivez seulement à une adresse ou une page publiée par le commerce lui-même, à propos de son commerce, avec votre nom d'entreprise et un moyen de refuser. Dès qu'on vous répond « Non merci », arrêtez et archivez l'aperçu.</p></section>`;
 }
 
-async function listePage(env) {
-  const rows = (await env.DB.prepare("SELECT id, slug, nom, theme, statut, domaine, data, vues, derniere_vue, modifie FROM sites ORDER BY CASE statut WHEN 'enligne' THEN 0 WHEN 'apercu' THEN 1 ELSE 2 END, COALESCE(derniere_vue, 0) DESC, modifie DESC").all()).results || [];
+// statut : « apercu » pour la page Prospects ; rien pour la vue technique de tous les sites.
+async function listePage(env, statut = "") {
+  const rows = (await env.DB.prepare("SELECT id, slug, nom, theme, statut, domaine, data, vues, derniere_vue, modifie FROM sites WHERE ?1 = '' OR statut = ?1 ORDER BY CASE statut WHEN 'enligne' THEN 0 WHEN 'apercu' THEN 1 ELSE 2 END, COALESCE(derniere_vue, 0) DESC, modifie DESC").bind(statut).all()).results || [];
   const now = Date.now();
   const aujourdhui = new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const etapes = Object.fromEntries(ETAPES);
@@ -959,7 +972,7 @@ async function listePage(env) {
 <td style="white-space:nowrap">${parSite?.get(r.id) ? duree(parSite.get(r.id)) : '<span class="muted">—</span>'}</td>
 <td style="white-space:nowrap"><a class="btn sm" href="/admin/sites/${r.id}">Ouvrir</a> <a class="btn sm" style="background:#E9F2F7;color:#0B1B33" href="${r.statut === "enligne" && r.domaine ? "https://" + esc(r.domaine) : "/apercu/" + esc(r.slug)}" target="_blank" rel="noopener">Voir</a></td></tr>`;
   };
-  return `${ADMIN_CSS}<div class="hd"><h1>Sites</h1><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}, ${enligne} en ligne</span><a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
+  return `${ADMIN_CSS}<div class="hd"><h1>${statut ? "Aperçus préparés" : "Tous les sites"}</h1><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}${statut ? "" : `, ${enligne} en ligne`}</span>${statut ? '<a href="/admin/sites">Tous les sites</a>' : ""}<a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
 ${chauds.length ? `<section class="card" style="border-color:#F3B59B"><h2>À appeler aujourd'hui</h2><p style="margin:0">${chauds.map((r) => `<a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a> a ouvert son aperçu ${ilYa(r.derniere_vue)}`).join("<br>")}.</p></section>` : ""}
 ${ventesHtml}
 <section class="card">${rows.length ? `<table class="sites-t"><tr><th>Commerce</th><th>Étape</th><th>Ouvert par le commerce</th><th>Temps de vente</th><th></th></tr>${rows.map(ligne).join("")}</table>` : `<p class="empty">Aucun site pour l'instant. Créez un premier aperçu : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
@@ -982,7 +995,7 @@ export async function apercusRecents(env) {
 
 // Retourne une Response, ou null si la route n'est pas une route de sites.
 export async function sitesAdmin(request, env, p, ui) {
-  if (!(p === "/admin/sites" || p.startsWith("/admin/sites/"))) return null;
+  if (!(p === "/admin/sites" || p.startsWith("/admin/sites/") || p === "/admin/prospects")) return null;
   const { page, redirect, counts } = ui;
   const now = Date.now();
   const DB = env.DB;
@@ -1121,7 +1134,8 @@ export async function sitesAdmin(request, env, p, ui) {
         const k = String(fd.get("k") || "");
         if (d.photos.includes(k)) {
           d.photos = d.photos.filter((x) => x !== k);
-          if (m[2] === "photos/premier") d.photos.unshift(k); else await supprimerPhoto(env, k);
+          // Une photo retirée reste dans le stockage : revenir à un état d'avant doit pouvoir la remontrer. Elle part avec le site, s'il est supprimé.
+          if (m[2] === "photos/premier") d.photos.unshift(k);
           await savePhotos(d.photos);
         }
         return redirect(`/admin/sites/${id}#photos`);
@@ -1139,8 +1153,13 @@ export async function sitesAdmin(request, env, p, ui) {
     return redirect("/admin/sites");
   }
   const c = await counts(env);
-  if (p === "/admin/sites") return page("Sites", "sites", await listePage(env), c);
-  if (p === "/admin/sites/nouveau") return page("Créer un aperçu", "sites", formulaire(null, { ville: "Rimouski", mention: true, horaire: {} }), c);
+  // Prospects : les demandes d'aperçu reçues, puis les aperçus préparés. « Tous les sites » reste la vue technique, hors du menu.
+  if (p === "/admin/prospects") return page("Prospects", "prospects", (ui.demandesApercu ? await ui.demandesApercu(env) : "") + await listePage(env, "apercu"), c);
+  if (p === "/admin/sites") return page("Tous les sites", "", await listePage(env), c);
+  if (p === "/admin/sites/nouveau") {
+    const dm = ui.depuisMessage ? await ui.depuisMessage(env, +new URL(request.url).searchParams.get("message") || 0) : null;
+    return page("Créer un aperçu", "prospects", formulaire(null, { ville: "Rimouski", mention: true, horaire: {}, ...(dm ? dm.d : {}) }, { defauts: dm || {} }), c);
+  }
   if ((m = p.match(/^\/admin\/sites\/(\d+)$/))) {
     const row = await DB.prepare("SELECT * FROM sites WHERE id = ?").bind(+m[1]).first();
     if (!row) return redirect("/admin/sites");
@@ -1165,14 +1184,16 @@ export async function sitesAdmin(request, env, p, ui) {
 <label>Quoi (facultatif)<input name="note" maxlength="200" placeholder="Visite en personne, aperçu montré"></label><div><button type="submit">Ajouter</button></div></form>
 ${temps.length ? `<table style="margin-top:12px"><tr><th>Quand</th><th>Durée</th><th>Quoi</th><th></th></tr>${temps.map((x) => `<tr><td style="white-space:nowrap">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}</td><td style="white-space:nowrap">${duree(x.minutes)}</td><td>${esc(x.note || "")}</td><td><form class="inline" method="post" action="/admin/sites/${row.id}/temps/${x.id}/retirer"><button class="light" type="submit">Retirer</button></form></td></tr>`).join("")}</table>` : ""}</section>`;
     const demHtml = dem.length ? `<section class="card"><h2>Demandes reçues par le site (${dem.length})</h2>${dem.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return `<div class="msg"><div><span class="who">${esc(x.nom)}</span> <span class="tag">${esc(typeLab[x.type] || x.type)}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}${x.telephone ? " · " + esc(x.telephone) : ""}${x.courriel ? " · " + esc(x.courriel) : ""}</div><p>${[k.service && "Service : " + k.service, k.moment && "Moment : " + k.moment, k.adresse && "Adresse : " + k.adresse, k.message].filter(Boolean).map(esc).join("<br>")}</p></div>`; }).join("")}</section>` : "";
-    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => tempsHtml + avisHtml + demHtml + portailHtml), c);
+    const commerceHtml = ui.blocCommerce ? await ui.blocCommerce(env, row) : "";
+    return page(row.nom, row.statut === "enligne" ? "clients" : "prospects", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => commerceHtml + tempsHtml + avisHtml + demHtml + portailHtml), c);
   }
   return redirect("/admin/sites");
 }
 
 // ---------- Composer mon site (outil public) ----------
 // Prix : les mêmes que sur la page Prix. La page composer.js fait le même calcul, pour l'affichage en direct.
-const PLANS_PRIX = { "Essentiel": [30, 99], "Rendez-vous": [45, 149] };
+// shortcut: reste de l'ancien outil public « Composer » (les compositions déjà reçues) ; prix lus dans la source commune, à retirer avec lui.
+const PLANS_PRIX = { "Essentiel": [FORFAITS[0].mois, FORFAITS[0].creation], "Rendez-vous": [FORFAITS[1].mois, FORFAITS[1].creation] };
 export function prixComposition(c) {
   c = c || {};
   const lignes = [];
