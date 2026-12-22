@@ -664,5 +664,21 @@ await essai("mot de passe : des essais en rafale ne dépassent pas dix, et coupe
   assert.ok(!(await appel(`/admin/sites/${A.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(/Emma Aide[\s\S]{0,400}, mot de passe/));
 });
 
+// ---------- 14. console : temps de vente ----------
+await essai("ventes : le temps noté s'additionne par commerce, se retire, et le sommaire le rapporte aux clients signés", async () => {
+  const id = await creerSite("Vente Essai V", "Boutique", "Savon | | 8 $"), fiche = () => appel(`/admin/sites/${id}`, { cookie: admin, ip: "10.0.9.1" });
+  assert.equal((await appel(`/admin/sites/${id}/temps`, { method: "POST", form: { minutes: 60 }, ip: "10.0.9.1" })).status === 303 && (await fiche()).texte.includes("Temps de vente : "), false, "sans connexion à la console, rien n'est noté");
+  for (const [minutes, note] of [[90, "Visite en personne"], [30, "<b>Appel</b>"], [0, "rien"], [99999, "trop"], ["abc", "pas un nombre"]]) assert.equal((await admPost(`/admin/sites/${id}/temps`, { minutes, note })).status, 303);
+  let t = (await fiche()).texte;
+  assert.ok(t.includes("Temps de vente : 2 h") && t.includes("Visite en personne") && t.includes("&lt;b&gt;Appel&lt;/b&gt;") && !t.includes("pas un nombre"), "deux séances valables : 1 h 30 et 30 min");
+  const liste = (await appel("/admin/sites", { cookie: admin, ip: "10.0.9.1" })).texte;
+  assert.ok(liste.includes("Heures par client signé") && liste.includes("Temps de vente noté"));
+  const ligne = t.match(new RegExp(`/admin/sites/${id}/temps/(\\d+)/retirer`))[1];
+  assert.equal((await admPost(`/admin/sites/${A.id}/temps/${ligne}/retirer`)).status, 303); assert.ok((await fiche()).texte.includes("Temps de vente : 2 h"), "une séance ne se retire pas par la fiche d'un autre commerce");
+  await admPost(`/admin/sites/${id}/temps/${ligne}/retirer`); t = (await fiche()).texte;
+  assert.ok(t.includes("Temps de vente : 1 h 30") || t.includes("Temps de vente : 30 min"));
+  await admPost(`/admin/sites/${id}/supprimer`);
+});
+
 console.log(`\n${reussis} essais réussis, ${rates.length} ratés${rates.length ? " : " + rates.join(" | ") : ""}`);
 process.exit(rates.length ? 1 : 0);
