@@ -3,8 +3,10 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 22 décembre 2026, phase 2 complète (missions M09 à M17) en préproduction ; phase 1 (M01 à M08) toujours en préproduction.
-Les missions M18 à M41 ne sont pas commencées : la phase 3 (M18 à M22) n'est pas autorisée.
+Dernière mise à jour : 22 décembre 2026, phase 3 (missions M18 à M22 et corrections commerciales) livrée en préproduction.
+Les phases 1 et 2 (M01 à M17) restent en préproduction : **aucune des trois phases n'est validée par le propriétaire**, et la
+direction artistique de la phase 2 a été refusée, puis refaite en phase 3. Rien n'est en production depuis le 21 décembre.
+La phase 4 n'est pas autorisée ; les missions M23 à M41 ne sont définies dans aucun document reçu.
 
 ## Les mots employés
 
@@ -16,7 +18,22 @@ Les missions M18 à M41 ne sont pas commencées : la phase 3 (M18 à M22) n'est 
 | Reporté | Pas commencé ; la phase prévue est indiquée |
 | Bloqué | Attend une décision, une dépense ou un tiers |
 
-Rien dans la plateforme n'est simulé : la seule page de démonstration le dit elle-même à l'écran.
+Rien dans la plateforme n'est simulé. Depuis la phase 3, il n'y a plus de page de démonstration ni de commerce inventé en public.
+
+## Registre des 41 missions
+
+Le plan d'origine compte 41 missions. Trois directives de phase ont été reçues ; elles définissent les missions M01 à M22.
+**Aucune mission n'est validée par le propriétaire, et aucune n'est en production.**
+
+| Missions | Phase | Sujet | État au 22 décembre 2026 |
+| --- | --- | --- | --- |
+| M01 à M08 | 1 | Atlas Employee, Atlas Console, Atlas Monitor | Préproduction, à valider. M06 partielle : une seule page sur mesure d'essai |
+| M09, M10 | 2 | Accueil, forfaits et comparateur | Refaites en phase 3 (direction artistique refusée, nouveaux forfaits) ; préproduction, à valider |
+| M11 à M14 | 2 | Salon Marée, Bistro du Havre, Garage Boréal, galerie | **Remplacées dans leur objectif commercial** par la directive de la phase 3 : retirées du public. Leur mécanisme (pages sur mesure, listes modifiables) est conservé |
+| M15, M16 | 2 | Engagements, partenariats et relation client | Préproduction, à valider ; refaites dans la nouvelle identité |
+| M17 | 2 | Performance et finition mobile | Préproduction ; revérifiée sur le nouveau site. Partielle : aucun vrai téléphone, ni Safari, ni Firefox |
+| M18 à M22 | 3 | Atlas Client : portail, modifications autonomes, centre de demandes, garantie, intégration d'un client | Préproduction, à valider |
+| M23 à M41 | 4 à 7 | Non définies dans les documents reçus (Atlas Billing, l'écran Atlas Live et les contrats y sont annoncés) | **Non commencées, non autorisées** |
 
 ## Phase 1 (Atlas Employee, Console et Monitor) : où en sont les huit missions
 
@@ -36,6 +53,8 @@ Rien dans la plateforme n'est simulé : la seule page de démonstration le dit e
 Essais automatiques : `essais/lancer.sh` lance tout contre le moteur local (le même moteur que Cloudflare, sur le poste) :
 sécurité, 55 essais du portail, 10 du bureau, 23 de l'équipe. À l'écran, dans un vrai Chrome : `essais/bureau-ecran.py`
 (54 vérifications, M01) et `essais/equipe-ecran.py` (57 vérifications, le scénario intégré en 16 étapes avec deux employés).
+Les deux ont été repassés après la phase 3, chacun sur une base neuve : 54 sur 54 et 57 sur 57. Le premier a trouvé une vraie
+régression de la phase 3 (le lien « Demandes » faisait déborder la barre du bureau sur un cellulaire), corrigée depuis.
 
 **Ce que ces preuves ne couvrent pas.** Le scénario à plusieurs employés a tourné sur le moteur local, pas sur l'adresse
 de préproduction : celle-ci est derrière Cloudflare Access, et la double vérification d'un employé vit sur son propre
@@ -235,20 +254,25 @@ cette phase. En production, `/employee` n'est pas derrière Cloudflare Access ta
 
 ## Phase 2 (Atlas Web) : où en sont les neuf missions
 
-**Les neuf missions sont en préproduction seulement. Rien n'est en production, aucune dépense, aucun message réel envoyé.**
-Le site public a été reconstruit en entier (générateur, feuille de style, scripts, pages, sites d'exemple), pas repeint.
+**La phase 2 a été livrée techniquement, mais le propriétaire n'a pas validé sa direction artistique.** La directive de la phase 3
+(22 décembre 2026) a retiré les commerces fictifs du site public et remplacé l'objectif commercial des missions M11 à M14.
+Le tableau garde l'histoire : ce qui a été fait en phase 2, et ce qu'il en reste. Rien n'est en production.
 
-| Mission | État | Preuve principale |
+| Mission | Ce qui a été livré en phase 2 | État après la phase 3 |
 | --- | --- | --- |
-| M09 Page d'accueil | Préproduction | `essais/vitrine-ecran.py`, étapes 1 à 3 : le premier écran d'un cellulaire dit quoi, pour qui, combien, pourquoi et comment obtenir l'aperçu ; un texto change un vrai site d'exemple |
-| M10 Forfaits et comparateur | Préproduction | `essais/vitrine.test.mjs` (prix d'une seule liste, trois calculs recomptés) ; à l'écran, étapes 4 et 5 : 737 $, 1 172 $, 420 $, 853 $ payé à l'année |
-| M11 Salon Marée | Préproduction | à l'écran, étape 6 : d'un style à la confirmation d'une demande d'essai, rien d'envoyé |
-| M12 Bistro du Havre | Préproduction | à l'écran, étape 7 : chercher « moules », voir 22 $, l'horaire du jour, réservation d'essai pour quatre |
-| M13 Garage Boréal | Préproduction | à l'écran, étape 8 : du problème à la demande avec le véhicule ; planche « trois sites, logos masqués » |
-| M14 Galerie | Préproduction | `/exemples/` : inventé, vrai et à venir distingués ; essai des liens (plus de 300 liens internes, aucune adresse brisée) |
-| M15 Confiance et engagements | Préproduction | `/engagements` : entretien, garantie 48 heures et ses conditions, propriété, limites, départ ; rien de plus que les conditions approuvées |
-| M16 Partenariats et relation client | Préproduction | `/apres-la-mise-en-ligne`, `/partenaires` ; deux parcours distincts à l'écran ; la demande de partenariat arrive dans la console avec son sujet |
-| M17 Performance et finition mobile | Préproduction | 390, 768 et 1440 points : aucun défilement horizontal, contrastes, zones tactiles, clavier ; mesures avant et après ci-dessous |
+| M09 Page d'accueil | démonstration par texto sur un site d'exemple | **Refaite** : l'offre, le prix de départ et la demande d'aperçu au premier écran ; plus de démonstration sur un commerce fictif |
+| M10 Forfaits et comparateur | cinq forfaits, comparateur, calculateur | **Refaite** : trois forfaits et le sur mesure, depuis `worker/forfaits.json` ; les calculs publiés sont recomptés par le générateur |
+| M11 Salon Marée | site d'exemple et parcours d'essai | **Remplacée dans son objectif commercial** : retiré du site public ; l'adresse redirige vers `/notre-service` |
+| M12 Bistro du Havre | site d'exemple et parcours d'essai | **Remplacée dans son objectif commercial** : retiré du site public ; l'adresse redirige |
+| M13 Garage Boréal | site d'exemple et parcours d'essai | **Remplacée dans son objectif commercial** : retiré du site public ; l'adresse redirige |
+| M14 Galerie | galerie des exemples | **Remplacée dans son objectif commercial** : remplacée par la demande d'aperçu personnalisé et par de vraies captures du portail |
+| M15 Confiance et engagements | page Engagements | Gardée, refaite dans la nouvelle identité ; la garantie nomme aussi le portail |
+| M16 Partenariats et relation client | `/apres-la-mise-en-ligne`, `/partenaires` | `/partenaires` gardée, hors de la navigation principale ; `/apres-la-mise-en-ligne` retirée (redirige), son contenu utile est dans `/notre-service` |
+| M17 Performance et finition mobile | mesures, contrastes, zones tactiles | Revérifiée sur le nouveau site : 211 vérifications dans Chrome à 390, 768 et 1440 points |
+
+Le mécanisme des pages sur mesure et de leurs listes modifiables (`{{lignes:…}}`), né pour les sites d'exemple, est conservé : il sert
+maintenant aux commerçants, depuis leur portail (M19). Les sections ci-dessous décrivent la phase 2 telle qu'elle a été livrée ;
+elles ne sont plus à jour pour le site public.
 
 ### Ce qui a été reconstruit
 
@@ -309,14 +333,72 @@ raison voulue : la galerie montre de vraies captures des trois sites, et le salo
 - La démonstration du portail (`/demo`) garde le moteur ordinaire ; ses commerces ont été renommés (Café du Quai, Mécanique du Phare,
   Coiffure Embruns) pour ne pas porter le même nom que les nouveaux sites d'exemple.
 
-## Phase 3 (Atlas Client et corrections commerciales) : plan de travail
+## Phase 3 (Atlas Client et corrections commerciales) : où en sont les missions
 
-Directive du 22 décembre 2026 : retirer les commerces fictifs du site public, refaire sa direction artistique, remplacer les forfaits,
-puis M18 à M22 (portail reconstruit, modifications autonomes, centre de demandes, compteurs et garantie, intégration des clients),
-réorganiser la console et traiter les correctifs du rapport M01 à M17. Préproduction seulement, 0,00 $, aucune production.
+Directive du 22 décembre 2026. **Tout est en préproduction seulement, en attente de validation. Rien n'est en production,
+0,00 $ dépensé, aucun courriel ni texto réel envoyé.**
 
-Répartition : le site public se fait sur la branche `phase3-site` (worktree `/home/claude/atlas-site`), le reste sur `phase3`.
-Les deux partent du socle `1aec564` et se rejoignent avant la mise en préproduction (branche `preprod`).
+| Travail | État | Preuve principale |
+| --- | --- | --- |
+| A. Commerces fictifs retirés du public | Préproduction | `essais/phase3.test.mjs` et `essais/vitrine.test.mjs` : aucune page ni plan du site ne les nomme, les anciennes adresses redirigent ; le générateur refuse d'en écrire un ; vérifié sur la préproduction déployée |
+| B. Direction artistique et demande d'aperçu | Préproduction, **à juger par le propriétaire** | identité « Rouge phare » (noir, blanc, rouge signal, Archivo) ; `essais/vitrine-ecran.py` : 211 vérifications ; la demande arrive dans « Prospects » avec ses détails (essai local et préproduction) |
+| C. Nouveaux forfaits | Préproduction, **prix à valider** | une seule source (`worker/forfaits.json`) pour le site, le portail, la console et le bureau ; essai « forfaits » |
+| M18 Portail reconstruit | Préproduction | accueil : le vrai site, son état, forfait, modifications restantes, actions attendues ; code à 8 chiffres, clés d'accès, mot de passe, isolation et historique conservés (55 essais du portail toujours verts) |
+| M19 Modifications autonomes | Préproduction | horaire et horaires spéciaux, prix, annonce, photos, coordonnées ; aperçu, confirmation, résultat public, annulation ; pages sur mesure (textes, listes, image) ; accès des employés gérés par le commerçant |
+| M20 Centre de demandes | Préproduction | dossier, conversation, photos (réduites, privées, vérifiées par le serveur), accusés de lecture liés à un événement réel ; console et bureau (portée par employé) |
+| M21 Compteurs et garantie | Préproduction | échéance du serveur, quatre niveaux, tri par urgence, compteurs ; attente encadrée ; saisie manuelle avec heure de réception ; quotas ; hors forfait avec accord ; registre des remboursements |
+| M22 Intégration d'un client | Préproduction | « Mise en route » reprenable dans le portail, approbation de l'aperçu, éléments manquants dans la fiche, « Inscrire comme client » ; aucun contrat, paiement, domaine ni DNS |
+| Console réorganisée | Préproduction | Voix retirée (fichier et routes) ; Prospects, Clients, Demandes, Remboursements, Journal ; sélecteur de trois applications qui existent |
+| Atlas Live | **Source de données seulement** | `/admin/api/atlas-live` ; l'écran et son accès en lecture seule sont prévus aux phases 5 et 6 |
+| Correctifs techniques | Préproduction, **secrets à poser par le propriétaire** | voir « Correctifs du rapport M01 à M17 » plus bas |
+
+### Vérifications de la phase 3
+
+- `essais/lancer.sh`, base neuve, tout vert : sécurité, **55** essais du portail, **10** du bureau, **23** de l'équipe, **10** du site public,
+  **22** de la phase 3 (`essais/phase3.test.mjs` : isolation entre deux commerces, demande expirée, remboursement, quotas, attentes,
+  hors forfait, pièces jointes, saisie manuelle, site ordinaire et page sur mesure, équipe du commerçant, mise en route, bureau).
+- `essais/vitrine-ecran.py` : **211** vérifications dans Chrome sur le site public.
+- `essais/phase3-film.py` : **59** vérifications dans Chrome, la démonstration complète de la directive avec quatre personnes
+  (prospect, propriétaire, commerçante, employée), filmée (24 scènes, 4 minutes) et photographiée (47 captures).
+- `essais/bureau-ecran.py` (54) et `essais/equipe-ecran.py` (57) : repassés, voir la phase 1.
+- **Préproduction déployée** (schéma `0006` appliqué, version du 22 décembre 2026, 21 h 27 UTC), dans le Chrome du propriétaire :
+  pages publiques, redirections, fichiers statiques et leurs en-têtes, fichiers internes fermés ; une demande d'aperçu gardée sans
+  courriel et retrouvée dans « Prospects » ; avec un accès d'essai au portail : une modification préparée, invisible en public,
+  puis confirmée et visible ; une demande avec photo, son dossier, la pièce jointe privée, l'accusé de lecture, l'attente refusée
+  sans question, la reprise à 48 heures, la fermeture refusée sans texte ; les trois demandes d'avant la phase 3 reprises comme dossiers.
+- **Ce qui n'a pas été fait** : aucun essai sur un vrai téléphone, ni dans Safari ou Firefox (Chrome simule un cellulaire) ; le bureau
+  des employés et l'envoi d'une photo par le sélecteur de fichiers n'ont pas été essayés sur la préproduction déployée (seulement sur le
+  moteur local, qui est le même moteur) ; **aucune revue indépendante** : ce sont les vérifications de celui qui a écrit le code.
+
+### Correctifs du rapport M01 à M17
+
+| Constat | Ce qui a été fait | Ce qui reste |
+| --- | --- | --- |
+| Un seul secret pour tout | `CLE_SESSIONS`, `CLE_CODES`, `CLE_TOTP` dans le code, avec repli sur l'ancien | **les trois secrets sont à poser par le propriétaire** (EXPLOITATION.md) ; rien n'a été touché en production |
+| Envoi réel possible en préproduction | la liaison d'envoi est retirée de la préproduction, et un garde-fou dans le code (`worker/courriel.js`) | rien |
+| Pièces jointes | préfixe privé du KV, servies après vérification de la session et du dossier, images reconnues à leurs octets | pas d'analyse antivirus (aucun service gratuit branché) |
+| Signal de présence | un signal par minute au lieu de quatre | rien |
+| Requêtes inutiles | polices, styles, scripts, captures et icône servis sans passer par le Worker (`run_worker_first`, `_headers`) | les pages et les photos passent encore par le Worker |
+| Anciennes images perdues | une photo retirée d'un site reste dans le KV | pas de ménage automatique des photos orphelines |
+| Promesse de sauvegarde | textes publics vérifiés : 7 jours, comme le forfait gratuit ; ce registre disait 30 jours, corrigé | rien |
+| Sauvegarde indépendante | `outils/sauvegarde.sh` (base et photos hors de Cloudflare), essayé sur une base locale | **jamais lancé sur la production** : à faire par le propriétaire |
+| Registre périmé | lignes « Environnements » et « Sauvegardes » corrigées | la base de production n'a pas été relue pendant la phase 3 |
+| Dépôt public | risques écrits dans ARCHITECTURE.md | décision du propriétaire |
+
+### Limites connues de la phase 3
+
+- **Aucune vraie photographie.** Le site public n'en montre aucune : seulement de vraies captures du portail. Aucune photo
+  autorisée n'était disponible, et aucune image n'a été générée ni achetée.
+- **Les aperçus privés des prospects utilisent encore la banque d'images générées par ordinateur** (c'est écrit sur l'aperçu).
+- **Aucune notification externe** : le commerçant voit les réponses dans son portail seulement. Le studio, lui, reçoit un courriel
+  à chaque demande, en production seulement (adresse vérifiée du studio).
+- **La garantie, telle que codée, est plus stricte que les conditions publiées**, en faveur du commerçant : seule une première
+  attente posée dans les 24 heures fait repartir les 48 heures. À confirmer, ou à écrire dans les conditions.
+- **Les demandes reçues par texto dépendent d'une saisie honnête** de l'heure de réception. Chaque saisie est signée et datée.
+- **Un commerce en ligne sans domaine** garde son portail sous l'adresse de son aperçu.
+- **La console garde son habillage de la phase 1** (bleu nuit, serif) ; le site public et le portail ont la nouvelle identité.
+- **Atlas Billing n'existe pas.** La fiche client, le forfait souhaité, le courriel de facturation, les minutes par dossier, les
+  prix acceptés et le registre des remboursements sont prêts à lui servir de données.
 
 Choix de conception (à tenir d'un bout à l'autre) :
 
@@ -325,7 +407,7 @@ Choix de conception (à tenir d'un bout à l'autre) :
 - **Dossiers** : la table `changements` reste (rien n'est supprimé) et devient le dossier d'une demande. `statut` garde ses trois valeurs
   (`recue`, `faite`, `refusee`) ; `etat` précise un dossier ouvert (`recue`, `traitement`, `attente`). Conversation dans `dossier_messages`
   (accusé de lecture = colonne `lu`, posée quand l'autre côté ouvre le dossier), pièces jointes dans `dossier_pieces` (octets dans le
-  stockage des photos sous `prive/…`, jamais servis par `/img`), historique dans `dossiers_journal`.
+  stockage des photos sous `envois/<site>/…`, préfixe que `/img` refuse), historique dans `dossiers_journal`.
 - **Garantie de 48 heures** : `complet` = moment où tout le nécessaire est reçu, `echeance` = `complet` + 48 h, toujours côté serveur.
   Mise en attente : seulement avec une question écrite au commerçant, jamais après l'échéance. La première attente, si elle est posée
   dans les 24 premières heures, fait repartir 48 h à la réponse (conditions approuvées) ; toute autre attente ne fait que suspendre
@@ -338,7 +420,7 @@ Choix de conception (à tenir d'un bout à l'autre) :
 - **Portail** : mêmes fondations d'accès (code à 8 chiffres, clés d'accès, mot de passe, `siteDe`). Une modification du commerçant
   passe par un aperçu (table `attentes_client`) puis une confirmation. Les sites sur mesure se modifient par les champs de leur
   `champs.json` (propriétés ajoutées : `section`, `colonnes`, `type: "image"`).
-- **Console** : Accueil, Prospects, Clients, Demandes, Équipe, Journal ; sélecteur d'applications ; Voix retiré.
+- **Console** : Accueil, Prospects, Clients, Demandes, Remboursements, Équipe, Journal ; sélecteur d'applications ; Voix retiré.
 
 ## Phase 1 : le portail des commerçants
 
@@ -443,10 +525,10 @@ retirée en production (demande de fusion 88).
 
 | | Identifiant | État |
 | --- | --- | --- |
-| Worker de production | `studioatlasrimouski` | en ligne |
-| Base de production | D1 `atlas-admin` | schéma `0001` ; `0002_portail.sql` **pas appliqué** ; `0005_equipe.sql` **pas appliqué** (ligne non revérifiée le 22 décembre : la base de production n'a pas été interrogée pendant les missions M01 à M08) |
-| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) depuis le 22 décembre 2026 |
-| Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0005_equipe.sql` (appliqué le 22 décembre 2026), 19 commerces inventés |
+| Worker de production | `studioatlasrimouski` | en ligne ; dernier déploiement le 22 décembre 2026 à 01 h 13 UTC (commit `b38aaf5`), inchangé par les phases 1 à 3 |
+| Base de production | D1 `atlas-admin` | schémas `0001` à `0004` appliqués (lus par l'API le 22 décembre 2026, avant la phase 3) ; `0005_equipe.sql` et `0006_phase3.sql` **pas appliqués** ; 11 aperçus, aucun client ; pas relue pendant la phase 3 |
+| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) ; **aucune liaison d'envoi de courriel** depuis la phase 3 |
+| Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql` (appliqué le 22 décembre 2026) ; 20 commerces inventés, nommés « (essai) » ; les trois anciennes démonstrations publiques archivées |
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
 | Verrou de préproduction | Cloudflare Access « Studio Atlas - Préproduction » | tout l'hôte, deux courriels du propriétaire |
 
@@ -464,10 +546,11 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 | Quoi | État |
 | --- | --- |
-| Historique de la base (D1 Time Travel, 30 jours) | actif par défaut |
+| Historique de la base (D1 Time Travel) | actif par défaut ; **7 jours** sur le forfait gratuit (30 sur le forfait payant, que le compte n'a pas, à ce qu'on a pu lire) |
 | Essai de restauration | fait le 21 décembre 2026 sur la base de préproduction : 1 commerce et 2 demandes effacés, puis retrouvés par Time Travel en 3 secondes. Pas refait sur la base de production : ce serait une vraie restauration |
 | Code | GitHub ; chaque version déployée est une fusion datée |
-| Photos | KV, sans historique : une photo supprimée est perdue |
+| Photos | KV, sans historique. Depuis la phase 3, une photo retirée d'un site reste dans le KV |
+| Copie hors de Cloudflare | `outils/sauvegarde.sh` : base en SQL et photos, sur le poste du propriétaire. Essayé sur une base locale ; **jamais lancé sur la production** |
 
 ## Décisions prises, et pourquoi
 
@@ -487,51 +570,54 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 ## Ce qui attend une décision du propriétaire
 
-0. **Valider la phase 1 (M01 à M08) en préproduction**, après l'avoir essayée, y compris sur un iPhone dans Safari. Pour la
-   production, le moment venu : un secret tiré au hasard pour chiffrer les clés de double vérification, une protection
-   Cloudflare Access sur `/employee`, et le cinquième déclencheur planifié gratuit du compte pour la ronde.
-1. Valider le portail sur la préproduction, puis autoriser la mise en production.
-2. Poser le secret `ADMIN_PASSWORD` sur le Worker de préproduction (personne d'autre ne doit le connaître) : Cloudflare, Workers & Pages, `studioatlasrimouski-preprod`, Settings, Variables and Secrets, Add, type Secret, puis Deploy.
-3. Immatriculation au Registraire des entreprises.
-4. Annexe au contrat sur les renseignements personnels, à faire relire par un juriste.
-5. Prospection par courriel ou par texto : rien n'est envoyé tant que le consentement n'est pas validé.
-6. Courriels automatiques aux commerçants (nouvelle demande reçue) : service possiblement payant.
-7. Dépôt GitHub public ou privé, et compte GitHub verrouillé pour un problème de facturation (à régler par le propriétaire).
-8. Offre : trois forfaits d'abord, prix de rachat du site.
-9. **Phase 2, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
-   - Valider le nouveau site en préproduction, puis autoriser ou non sa mise en production.
-   - **Rabais annuel et options** : le calculateur applique « 10 mois pour 12 » au forfait seulement ; les options restent au mois et
-     leurs frais d'installation restent dus. C'est écrit sous le calculateur. À confirmer ou à corriger.
-   - **Version anglaise payée à l'année** : calculée comme une option (50 % de plus, au mois). À confirmer.
-   - **Sauvegardes « 30 jours »** : la page Sécurité (texte déjà approuvé) promet une restauration sur 30 jours. C'est vrai avec le
-     forfait payant de Cloudflare Workers, et 7 jours avec le forfait gratuit. Le forfait du compte n'a pas pu être lu : à vérifier.
-     La nouvelle page Engagements ne donne pas de nombre de jours.
-   - **Comparaison « 95 $ chez une autre agence »** : retirée de la page Forfaits (chiffre d'un tiers, impossible à vérifier d'ici).
-   - **« Nom de domaine compris »** : cinq pages par métier le laissaient entendre ; corrigé en « branchement de votre nom de domaine »,
-     comme le dit la page Forfaits (le domaine se paie à part, ou 4 $ par mois).
-   - **Exemple du forfait Essentiel**, et exemples Entreprise et Boutique : à refaire ou non.
-   - **Vraies photos** : un photographe local pour les sites d'exemple, ou garder les images actuelles.
-   - **Partenariats** : aucune commission ni programme n'est promis sur la page. À définir si vous en voulez un.
-   - **Soutien** : la page Engagements dit « par texto et par courriel, pas de ligne téléphonique ». À confirmer.
-   - **« Un courriel à chaque demande »** : la page Forfaits (texte déjà approuvé) le promet au commerçant, mais cette fonction
-     n'est pas construite (phase « Avertir », en attente du choix du service d'envoi). Construire la fonction, ou corriger la phrase.
-     Les nouveaux textes de la phase 2 disent seulement que la demande arrive dans le portail.
+**Phase 3, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
+
+1. **La direction artistique du site public** (« Rouge phare ») et du portail : la juger en préproduction, sur un vrai cellulaire.
+2. **Les nouveaux forfaits et leurs prix** : Essentiel 30 $ et 99 $, Professionnel 49 $ et 149 $, Signature 79 $ et 199 $, Sur mesure
+   sur soumission ; inclusions et nombre de modifications par mois (2, 3, 4).
+3. **Le tarif hors forfait** : 15 $ par tranche de 30 minutes. C'est une proposition, affichée au commerçant dans son portail.
+4. **Les objectifs internes** : 10 minutes par modification (Essentiel, Professionnel), 15 (Signature). Jamais publics.
+5. **« Création offerte si vous gardez l'aperçu qu'on a préparé »** : reprise des règles existantes, pour l'Essentiel seulement.
+   Comme tout client passe maintenant par un aperçu, presque tous les clients Essentiel l'auront : 99 $ de moins par client.
+6. **Paiement annuel** : 10 mois payés pour 12, création offerte. Effet sur la première année : 159 $ de moins (Essentiel),
+   247 $ (Professionnel), 357 $ (Signature).
+7. **La règle de l'attente**, plus stricte que les conditions publiées (voir « Limites connues de la phase 3 ») : la garder
+   telle quelle, ou l'écrire dans les conditions.
+8. **« On répond en un jour ouvrable »**, écrit sur le site public (demande d'aperçu, soutien) : c'est un engagement à tenir.
+9. **Les anciens aperçus au forfait « Professionnel » de l'ancienne grille** afficheraient 49 $ au lieu de 60 $ le jour d'une mise
+   en production. Aucun contrat existant n'a été modifié.
+10. **Les trois secrets** `CLE_SESSIONS`, `CLE_CODES`, `CLE_TOTP` : à poser dans Cloudflare (préproduction, puis production).
+11. **Une première sauvegarde indépendante de la production** avec `outils/sauvegarde.sh`.
+12. **Le dépôt GitHub public**, qui contient une page préparée pour un vrai prospect (`sur-mesure/maison-clara`) et les objectifs
+    internes : le rendre privé, ou retirer ce qui ne doit pas être lu. Compte GitHub verrouillé : à régler.
+13. **Notifications au commerçant** (courriel ou texto à chaque réponse) : il faut choisir un service d'envoi, possiblement payant.
+14. **De vraies photographies autorisées** pour le site public, et le sort de la banque d'images générées des aperçus privés.
+15. **Mise en production** des phases 1 à 3 : appliquer les schémas `0005` et `0006` à la base de production, puis fusionner.
+    Rien de cela n'est autorisé pour l'instant.
+
+**Toujours en attente depuis les phases précédentes** : valider les phases 1 et 2 en préproduction, y compris sur un iPhone
+dans Safari ; une protection Cloudflare Access sur `/employee` et le cinquième déclencheur planifié pour la production ;
+l'immatriculation au Registraire des entreprises ; l'annexe au contrat sur les renseignements personnels, à faire relire par un
+juriste ; le consentement avant toute prospection par courriel ou par texto ; un test d'intrusion par une firme.
 
 ## Dépenses
 
-Phase 1 du portail : **0 $**. Missions M01 à M08 : **0,00 $**. Missions M09 à M17 : **0,00 $** (polices sous licence libre
-SIL OFL, aucune image achetée ni générée, aucun service activé). Aucun service payant activé, aucun essai gratuit, aucun moyen
-de paiement saisi. La double vérification est calculée par le Worker ; la ronde d'Atlas Monitor utilise un déclencheur
-planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, dont trois par les Workers de 1608).
+Phase 1 du portail : **0 $**. Missions M01 à M08 : **0,00 $**. Missions M09 à M17 : **0,00 $**. Phase 3 (M18 à M22 et corrections) :
+**0,00 $** (police Archivo sous licence libre SIL OFL, aucune image achetée ni générée, aucun service activé, aucun crédit de
+synthèse vocale utilisé). Aucun service payant activé, aucun essai gratuit, aucun moyen de paiement saisi, aucun domaine acheté,
+aucune transaction. Quatre des cinq déclencheurs planifiés gratuits du compte sont pris, dont trois par les Workers de 1608.
 
-## Phases suivantes, dans l'ordre proposé
+## Chantiers suivants (ancien ordre, d'avant Project Atlas Reconstruction)
+
+Les numéros ci-dessous sont ceux du premier plan interne, pas ceux des phases de la reconstruction : celles-ci sont définies par les
+directives du propriétaire, et la phase 4 n'a pas été reçue. Le tableau reste utile pour voir ce qui manque.
 
 | Phase | Contenu | Ce qui la bloque |
 | --- | --- | --- |
 | 2. Vendre | **Fait** : étapes, relances, notes et messages prêts (déjà là), temps de vente par commerce et sommaire « heures par client signé » (essai 55, schéma `0003_ventes.sql`). **Reste** : aucun envoi automatique | consentement pour les messages écrits |
 | 3. Signer et facturer | contrat signé en ligne, factures Interac, rappels, clients à l'année | relecture du contrat ; immatriculation |
-| 4. Accueillir un client | parcours d'entrée : domaine, contenu, photos envoyées depuis le portail | |
-| 5. Avertir | courriel au commerçant à chaque demande reçue ; résumé mensuel | décision sur le service d'envoi |
+| 4. Accueillir un client | **Fait en préproduction** (M22) : mise en route reprenable, logo, préférences, domaine souhaité, forfait, approbation de l'aperçu, fiche client. Rien d'automatique : ni contrat, ni paiement, ni domaine | validation de la phase 3 |
+| 5. Avertir | **Dans le portail seulement** (pastilles, « À faire », accusés de lecture). Restent : courriel ou texto au commerçant, résumé mensuel | décision sur le service d'envoi |
 | 6. Surveiller | **Commencé** (M03) : liens internes brisés. Restent : liens externes, images, formulaires, page d'état, alertes de sécurité | |
 | 7. Équipe du studio | **Fait en préproduction** (M02) : comptes par employé, cinq droits, double vérification. La console reste à un seul mot de passe, celui du propriétaire | validation de la phase |
 | 8. Confiance | durées de conservation, suppression de compte, registre des incidents, test d'intrusion par une firme | budget pour la firme |
@@ -541,7 +627,7 @@ planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, do
 | Critère | Mesure | État |
 | --- | --- | --- |
 | Le portail est validé par le propriétaire sur un vrai cellulaire | parcours complet sans aide | à faire |
-| Les essais passent | `essais/lancer.sh` sans échec | oui (portail 55, bureau 10, équipe 23, site public 7) |
+| Les essais passent | `essais/lancer.sh` sans échec | oui (portail 55, bureau 10, équipe 23, site public 10, phase 3 : 22) |
 | Une restauration de la base a été essayée | essai daté dans ce registre | oui, en préproduction |
 | L'entreprise est immatriculée | numéro d'entreprise du Québec | à faire |
 | Le contrat couvre les renseignements personnels | annexe relue par un juriste | à faire |
@@ -550,12 +636,17 @@ planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, do
 
 ## Pour reprendre le travail
 
-- Code du portail : `worker/portail.js`, `worker/acces.js`, `worker/console-portail.js`, `worker/demo.js`.
-- Code du bureau de l'équipe : `worker/bureau.js` (adresses), `worker/equipe.js` (comptes, droits, double vérification),
-  `worker/moniteur.js` (Atlas Monitor, dossiers), `worker/edition.js` (brouillons, versions), `employee.js`, `employee.css`.
-- Site public (phase 2) : `outils/site.py` (toutes les pages et tous les prix), `atlas.css`, `atlas.js`, `outils/textes/` (textes approuvés),
-  `sur-mesure/<slug>/` (les trois sites d'exemple), `worker/demo.js` (`handleVitrine`), `outils/captures.py` (photos des sites pour la galerie).
-- Phase 3 (M18 à M22) : non autorisée, non commencée.
-- Schéma : `donnees/`. Essais : `essais/`. Site public : `python3 outils/site.py`.
+- **Branches** : `main` = production (inchangée) ; `preprod` = préproduction déployée (phases 1 à 3) ; `phase3` = la même chose.
+- **Forfaits et règles** : `worker/forfaits.json` (une seule source), `worker/forfaits.js`.
+- **Portail** : `worker/portail.js` (accès, sections, historique), `worker/client-pages.js` (accueil, confirmation, photos, pages sur
+  mesure, demandes, équipe, mise en route), `worker/acces.js`, `client.css`, `client.js`.
+- **Demandes** : `worker/dossiers.js` (toute la logique), `worker/studio-dossiers.js` (fiche et liste, console et bureau),
+  `worker/console-demandes.js` (console : demandes, remboursements, journal, relation commerciale, Atlas Live), `suivi.css`, `suivi.js`.
+- **Bureau de l'équipe** : `worker/bureau.js`, `worker/equipe.js`, `worker/moniteur.js`, `worker/edition.js`, `employee.js`, `employee.css`.
+- **Site public** : `outils/site.py` (toutes les pages), `outils/textes/`, `atlas.css`, `atlas.js`, `captures/`.
+- **Courriel et secrets** : `worker/courriel.js`. **Statiques sans Worker** : `wrangler.jsonc` (`run_worker_first`) et `_headers`.
+- **Schéma** : `donnees/` (0001 à 0006). **Essais** : `essais/lancer.sh` ; à l'écran : `essais/vitrine-ecran.py`, `essais/bureau-ecran.py`,
+  `essais/equipe-ecran.py` (chacun sur une base neuve), `essais/phase3-film.py` (démonstration filmée) et `essais/portail-captures.py`
+  (captures du site public). Ces deux derniers demandent le moteur local en HTTPS : la marche à suivre est en tête de `essais/phase3_lib.py`.
 - Architecture et menaces : [ARCHITECTURE.md](ARCHITECTURE.md). Marches à suivre : [EXPLOITATION.md](EXPLOITATION.md).
-- Rapport de phase et simulateur financier : deux documents privés du propriétaire dans Claude, « Projet Atlas : rapport de la phase 1 » et « Simulateur financier – Studio Atlas ».
+- Comptes rendus : documents privés du propriétaire dans Claude (rapport de transfert M01 à M17, rapport de la phase 3).
