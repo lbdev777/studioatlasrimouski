@@ -2,21 +2,30 @@
 # avec deux employés, la double vérification, Atlas Monitor, l'éditeur, les versions et la relève.
 #   1. essais/lancer.sh avec GARDER=1, puis node essais/commerces-essai.mjs passé à la base locale (voir bureau-ecran.py)
 #   2. SORTIE=/un/dossier python3 essais/equipe-ecran.py        → vérifications + captures dans SORTIE/p1/
-#      ajouter « film » pour enregistrer aussi l'écran (SORTIE/p1/film/)
+#      ajouter « film » pour photographier aussi l'écran pendant les scènes (SORTIE/p1/film/), à monter avec essais/equipe-film.py
 import asyncio, sys, os, re, time
 from playwright.async_api import async_playwright
-import os; os.chdir(os.environ.get("SORTIE", "/tmp")); os.makedirs("p1", exist_ok=True)
+import os; os.chdir(os.environ.get("SORTIE", "/tmp")); os.makedirs("p1/film", exist_ok=True)
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from equipe_lib import *
 FILM = "film" in sys.argv; LENT = 900 if FILM else 0
 ok = 0; rates = []
-# Pour le film : qui est à l'écran, de quand à quand, et la légende de la scène. Le montage se fait après (equipe_film.py).
-scenes = []; T0 = {}
+# Pour le film : qui est à l'écran, de quand à quand, et la légende de la scène. Pendant une scène, l'écran de cette personne
+# est photographié une dizaine de fois par seconde, avec l'heure de chaque image ; le montage se fait après (equipe_film.py).
+scenes = []; pages = {}; images = []; T0 = {}
 async def scene(acteur, legende=""):
     if FILM and scenes and scenes[-1][2] is None: await asyncio.sleep(2.4)   # la dernière image de la scène reste à l'écran, le temps de la lire
     t = time.time()
     if scenes and scenes[-1][2] is None: scenes[-1][2] = t
     if acteur: scenes.append([acteur, t, None, legende])
+async def filmer():
+    while True:
+        s = scenes[-1] if scenes else None; pg = pages.get(s[0]) if s and s[2] is None else None
+        if pg:
+            n = len(images); t = time.time()
+            try: await pg.screenshot(path=f"p1/film/i{n:05d}.jpg", type="jpeg", quality=90, timeout=1500); images.append([n, t, len(scenes) - 1])
+            except Exception: pass
+        await asyncio.sleep(0.07)
 def vrai(cond, quoi):
     global ok
     if cond: ok += 1; print("ok :", quoi)
@@ -42,7 +51,7 @@ async def creer_employe(adm, nom, identifiant, droits, sites, service=False):
     await adm.click('form[action^="/admin/equipe/"] button:has-text("Enregistrer")'); await adm.wait_for_load_state()
     return code
 async def activer(ctx, nom, identifiant, code, mdp):
-    pg = await ctx.new_page(); await pg.goto(BASE + "/employee")
+    pg = await ctx.new_page(); pages[nom.lower()] = pg; await pg.goto(BASE + "/employee")
     vrai(pg.url.endswith("/employee/connexion"), f"{nom} : sans session, le bureau renvoie à la connexion")
     await pg.click("text=activer mon compte"); await pg.fill("input[name=identifiant]", identifiant); await pg.fill("input[name=activation]", code); await pg.fill("input[name=mdp]", mdp); await pause(pg, 200)
     if nom == "Nadia": await photo(pg, "04-activation")
@@ -57,8 +66,9 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
         taille = {"width": 1440, "height": 900}
-        film = {"record_video_dir": "p1/film", "record_video_size": taille} if FILM else {}
-        cp = await br.new_context(viewport=taille, locale="fr-CA", **film); T0["adm"] = time.time(); adm = await proprio(cp)
+        film = {}
+        cp = await br.new_context(viewport=taille, locale="fr-CA", **film); adm = await proprio(cp); pages["adm"] = adm
+        camera = asyncio.create_task(filmer()) if FILM else None
         erreurs = []
         def ecouter(pg, qui):
             pg.on("console", lambda m: erreurs.append(f"{qui} console: {m.text[:200]}") if m.type == "error" and "401" not in m.text and "403" not in m.text and "409" not in m.text and "404" not in m.text else None)
@@ -80,9 +90,9 @@ async def main():
 
         # ---- 3 et 4 : chaque employé active son compte, se connecte avec son second facteur et arrive au bureau ----
         cn = await br.new_context(viewport=taille, locale="fr-CA", **film); cm = await br.new_context(viewport=taille, locale="fr-CA", **film); cl = await br.new_context(viewport=taille, locale="fr-CA")
-        T0["nadia"] = time.time(); await scene("nadia", "2. Nadia active son compte : son mot de passe, puis sa double vérification")
+        await scene("nadia", "2. Nadia active son compte : son mot de passe, puis sa double vérification")
         nadia, cle_n = await activer(cn, "Nadia", "nadia." + N, code_n, "Estran-fleuve-bleu"); ecouter(nadia, "nadia"); await pret(nadia, 2); await pause(nadia, 600)
-        await scene(None); T0["marc"] = time.time()
+        await scene(None)
         marc, cle_m = await activer(cm, "Marc", "marc." + N, code_m, "Bic-rocher-gris"); ecouter(marc, "marc")
         lise, cle_l = await activer(cl, "Lise", "lise." + N, code_l, "Metis-jardin-vert"); ecouter(lise, "lise")
         await pret(nadia, 2); await pret(marc, 2); await pret(lise, 2)
@@ -290,11 +300,11 @@ async def main():
         await adm.goto(BASE + "/admin/equipe"); await adm.screenshot(path="p1/29-console-equipe.png", full_page=True)
 
         vrai(not erreurs, "aucune erreur JavaScript pendant tout le scénario" + ("" if not erreurs else " : " + " | ".join(erreurs[:4])))
-        chemins = {"adm": await adm.video.path(), "nadia": await nadia.video.path(), "marc": await marc.video.path()} if FILM else {}
+        if camera: camera.cancel()
         for c in (cp, cn, cm, cl): await c.close()
         if FILM:
             import json
-            json.dump([{"video": str(chemins[a]), "debut": round(d - T0[a], 2), "fin": round(f - T0[a], 2), "legende": l} for a, d, f, l in scenes], open("p1/film/scenes.json", "w"), ensure_ascii=False, indent=1)
+            json.dump({"scenes": [{"debut": d, "fin": f, "legende": l} for a, d, f, l in scenes], "images": images}, open("p1/film/scenes.json", "w"), ensure_ascii=False)
         await br.close()
     print(f"\n{ok} vérifications réussies, {len(rates)} ratées" + (" : " + " | ".join(rates) if rates else ""))
     sys.exit(1 if rates else 0)

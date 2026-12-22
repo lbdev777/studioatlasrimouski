@@ -77,7 +77,8 @@ Le cadre garde la largeur d'un vrai écran (1280 points), puis il est réduit à
 proches de l'écran existent (quatre chargements à la fois, les cadres éloignés sont retirés au-delà de 36). Pendant le
 chargement, la fenêtre montre une esquisse aux couleurs du site.
 
-**Isolement.** Chaque aperçu tourne dans un bac à sable (`sandbox="allow-scripts"`, sans `allow-same-origin`) : la page
+**Isolement.** Chaque aperçu tourne dans un bac à sable (`sandbox="allow-scripts"`, sans `allow-same-origin`, et la même
+consigne dans l'en-tête de la réponse, pour un aperçu ouvert dans un onglet) : la page
 affichée n'a accès ni au témoin de session, ni au bureau, ni à la console, même si le contenu d'un site portait un jour
 du code malveillant. Elle ne peut que dire au bureau « je suis affichée », « on a cliqué ce lien », « Échap ». Un lien
 qui sort du site n'est pas suivi : le bureau dit où il mène.
@@ -91,9 +92,11 @@ qui sort du site n'est pas suivi : le bureau dit où il mène.
   comparée à chaque requête à l'état du compte : suspendu, ou sessions fermées (numéro de génération), elle ne vaut plus rien.
 
 Les cadres reçoivent en plus un jeton d'aperçu dans leur adresse, parce que certains navigateurs n'envoient pas les
-témoins à un cadre isolé. Il est signé, dure 2 heures, est renouvelé à chaque passage et **porte l'identité de la
+témoins à un cadre isolé. Il est signé, dure 30 minutes, est renouvelé à chaque passage et **porte l'identité de la
 personne** : pour un employé, il n'ouvre que les aperçus de ses sites assignés, et meurt avec sa suspension ou la
-fermeture de ses sessions. Il n'ouvre ni la liste, ni les données, ni aucun envoi.
+fermeture de ses sessions. Il n'ouvre ni la liste, ni les données, ni aucun envoi. Sa clé de signature est tirée au
+hasard par le Worker et gardée dans la base (`secrets_equipe`) : elle ne dérive pas du mot de passe de la console, pour
+qu'un jeton entre les mains d'un employé ne serve pas à essayer des mots de passe hors ligne.
 
 **Droits.** Cinq droits, cochés par le propriétaire dans la console : consulter (toujours), préparer un brouillon,
 traiter les dossiers, publier, restaurer. Un droit ne vaut que sur un site assigné (`affectations`). `peut()` est appelé
@@ -102,7 +105,8 @@ boutons que le compte ne peut pas utiliser, mais ne décide de rien. Aucun droit
 
 **Double vérification.** TOTP de la RFC 6238 (HMAC-SHA-1, 30 secondes, 6 chiffres), calculé par le Worker avec WebCrypto :
 aucun service externe. La clé est chiffrée dans la base (AES-GCM, clé dérivée par HKDF du mot de passe de la console).
-Un code vaut pour son pas de temps et ses deux voisins, et ne sert qu'une fois (`totp_pas`). L'activation se fait avec
+Un code vaut pour son pas de temps et ses deux voisins, et ne sert qu'une fois (`totp_pas`). Un essai raté sur un vrai
+compte est noté au journal. L'activation se fait avec
 un code à 8 chiffres remis par le propriétaire (72 heures, gardé haché). Cinq essais par identifiant et trente par
 connexion en 15 minutes, réservés avant la vérification.
 
@@ -127,9 +131,10 @@ déclenche jamais une écriture : au pire, il ouvre le champ d'une section dans 
 section n'existe pas dans la page. C'est le seul contrôle pour l'instant.
 
 - **Quand.** Une ronde planifiée toutes les 5 minutes (déclencheur `scheduled`, en préproduction seulement pour
-  l'instant) : les sites jamais contrôlés ou modifiés depuis leur contrôle d'abord, puis ceux contrôlés il y a plus
-  d'un jour. Six sites par passage (10 ms de processeur sur le forfait gratuit). En plus : aussitôt après chaque
-  publication et chaque restauration, et sur demande (« Contrôler maintenant »).
+  l'instant) : les sites jamais contrôlés ou modifiés depuis leur contrôle d'abord, puis ceux dont le contrôle a échoué
+  (une tentative à l'heure), puis ceux contrôlés il y a plus d'un jour. Six sites par passage (10 ms de processeur sur
+  le forfait gratuit). En plus : aussitôt après chaque publication et chaque restauration, et sur demande (« Contrôler
+  maintenant », un vrai contrôle par minute et par site au plus). Un site archivé n'est pas contrôlé.
 - **Ce que le bureau affiche.** `controles` garde l'heure du contrôle et l'état du site qui a été contrôlé. Si le site a
   changé depuis, il n'est plus « vérifié » : la fenêtre dit « Modifié, à revérifier ». Jamais contrôlé : « Jamais vérifié ».
 - **Alertes.** Une alerte, c'est un élément de la page (« le bouton Réserver »). Elle naît, se rouvre et se ferme
@@ -243,7 +248,8 @@ Schéma complet : `donnees/0001_base.sql` (production actuelle) et `donnees/0002
 | `journal` | qui a fait quoi, quand | pas de détail sur les clients des commerçants |
 | `visites`, `evenements`, `presence` | statistiques du site du studio | adresse IP hachée, ville |
 | `employes`, `affectations` | comptes de l'équipe, droits, horaire, sites assignés (`0005_equipe.sql`) | nom ; mot de passe haché, clé TOTP chiffrée |
-| `sessions_equipe`, `essais_equipe` | empreintes des sessions de l'équipe, essais de connexion récents | adresse IP dans la clé d'un essai, 15 minutes |
+| `sessions_equipe`, `essais_equipe` | empreintes des sessions de l'équipe, essais de connexion récents | empreinte de l'adresse IP dans la clé d'un essai, une heure au plus |
+| `secrets_equipe` | clé de signature des jetons d'aperçu, tirée au hasard | non |
 | `brouillons` | le brouillon en cours d'un site | coordonnées d'affaires |
 | `controles`, `alertes` | dernier contrôle de chaque site, incidents d'Atlas Monitor | non |
 | `dossiers_journal` | historique des alertes et des demandes | nom de l'employé, texte des notes |
@@ -319,7 +325,9 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
 | Employé parti, ou téléphone perdu | suspendre, fermer les sessions ou réinitialiser : effet à la requête suivante, jeton d'aperçu compris | essais « suspendre », « jeton d'aperçu » |
 | Deux employés écrivent en même temps | révision du brouillon, état de départ du brouillon | essai « deux personnes sur le même brouillon » |
 | Un site piégé agit sur le bureau depuis son aperçu | cadre isolé ; ses messages n'écrivent rien | lecture du code |
-| Fausse alerte, ou alerte fermée à tort | une alerte ne naît et ne se ferme que par le contrôle | essai M03 |
+| Fausse alerte, ou alerte fermée à tort | une alerte ne naît et ne se ferme que par le contrôle ; un site archivé n'est pas contrôlé | essais M03 et « revue de sécurité » |
+| Un employé devine le mot de passe de la console à partir de ce qu'il reçoit | rien de ce qu'un employé reçoit ne dérive de ce mot de passe | essai « le jeton d'un employé ne dit rien du mot de passe » |
+| Un employé inonde la base (contrôles, versions) | un contrôle par minute et par site ; 60 versions par site | essai « revue de sécurité » |
 
 ### Ce qui n'est pas couvert
 
@@ -334,8 +342,12 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
   console ni le portail n'ont encore de bouton pour y revenir.
 - **Le lien d'invitation vaut ce que vaut le téléphone.** Qui lit les textos du commerçant dans les
   72 heures peut entrer à sa place. Le commerçant le voit ensuite dans « Mes appareils ».
-- **La console repose sur un seul mot de passe** derrière Cloudflare Access. Il n'y a pas encore de
-  comptes par employé du studio, ni de rôles.
+- **La console repose sur un seul mot de passe** derrière Cloudflare Access : celui du propriétaire. Les employés ont
+  leurs propres comptes, mais seulement pour le bureau (`/employee`), en préproduction. La session du propriétaire est
+  un témoin signé valable 30 jours, que la déconnexion n'annule pas côté serveur.
+- **Le chiffrement des secrets de double vérification dérive du mot de passe de la console.** Il faudra un secret propre,
+  tiré au hasard, avant la production (deuxième revue du 22 décembre 2026).
+- **L'équipe et Atlas Monitor n'ont eu qu'une revue par un second agent**, en lecture seule, pas un test d'intrusion.
 - **Aucune alerte automatique** : une série de refus ou une connexion inhabituelle ne prévient personne.
 - **Pas de chiffrement applicatif** des demandes : elles reposent sur le chiffrement au repos de Cloudflare.
 - **La restauration n'a été essayée qu'en préproduction.** Les photos (KV) n'ont pas d'historique : une photo supprimée est perdue.

@@ -24,7 +24,7 @@ Rien dans la plateforme n'est simulé : la seule page de démonstration le dit e
 | Mission | État | Preuve principale |
 | --- | --- | --- |
 | M01 Bureau visuel | Préproduction | `essais/bureau-ecran.py` : 54 vérifications dans Chrome |
-| M02 Comptes et affectations | Préproduction | `essais/equipe.test.mjs` (9 essais M02) ; scénario à l'écran, étapes 1 à 4 |
+| M02 Comptes et affectations | Préproduction | `essais/equipe.test.mjs` (10 essais M02) ; scénario à l'écran, étapes 1 à 4 |
 | M03 Première alerte automatique | Préproduction | essais M03 ; scénario, étapes 5 à 7 |
 | M04 Correction jusqu'à la fermeture | Préproduction | essais M04 (mauvaise correction, bonne correction, restauration) ; scénario, étapes 8 à 13 |
 | M05 Édition visuelle | Préproduction | essais M05 ; scénario : prix, image, trois formats |
@@ -33,7 +33,7 @@ Rien dans la plateforme n'est simulé : la seule page de démonstration le dit e
 | M08 Relève entre employés | Préproduction | essai M08 ; scénario, étapes 14 à 16 |
 
 Essais automatiques : `essais/lancer.sh` lance tout contre le moteur local (le même moteur que Cloudflare, sur le poste) :
-sécurité, 55 essais du portail, 10 du bureau, 21 de l'équipe. À l'écran, dans un vrai Chrome : `essais/bureau-ecran.py`
+sécurité, 55 essais du portail, 10 du bureau, 23 de l'équipe. À l'écran, dans un vrai Chrome : `essais/bureau-ecran.py`
 (54 vérifications, M01) et `essais/equipe-ecran.py` (57 vérifications, le scénario intégré en 16 étapes avec deux employés).
 
 **Ce que ces preuves ne couvrent pas.** Le scénario à plusieurs employés a tourné sur le moteur local, pas sur l'adresse
@@ -180,6 +180,44 @@ préproduction seulement.
 En production plus tard : `/employee` aura besoin de sa propre application Cloudflare Access, le schéma `0005_equipe.sql`
 devra être appliqué à la base de production et la ronde activée. Rien de cela n'est fait, et rien ne le sera sans l'accord
 du propriétaire.
+
+### Revue de sécurité indépendante du 22 décembre 2026 : l'équipe, Atlas Monitor, l'édition
+
+Faite par un second agent qui n'avait pas vu le code s'écrire, en lecture seule, sur douze propriétés (console
+inaccessible aux employés, droits côté serveur, révocation, double vérification, requêtes forgées, code injecté, cadre
+isolé, intégrité des brouillons, alertes, SQL, etc.). **Ce n'est pas un audit par une firme**, et rien n'a été attaqué
+sur un Worker en ligne ni dans un navigateur : c'est une lecture du code, complétée par nos essais.
+
+Résultat : aucun accès d'un employé à la console ni à un site non assigné, aucune injection trouvée. Un constat élevé,
+deux moyens, huit faibles. Tous sont corrigés sauf deux, acceptés et écrits ci-dessous.
+
+| Constat | Gravité | Correction | Essai |
+| --- | --- | --- | --- |
+| Le jeton d'aperçu remis à chaque employé était signé avec le mot de passe de la console : il permettait d'essayer des mots de passe hors ligne | Élevée | la clé de signature est tirée au hasard par le Worker et gardée en base (`secrets_equipe`) ; elle ne dérive plus du mot de passe. Jeton ramené de 2 heures à 30 minutes | « le jeton d'un employé ne dit rien du mot de passe » |
+| Une échéance hors du calendrier faisait planter la page « Équipe » et le panneau Dossiers | Moyenne | échéance bornée à deux ans | « revue de sécurité », M1 |
+| « Contrôler maintenant » sans limite, ouvert à la lecture seule : écritures et historique gonflés à volonté | Moyenne | un vrai contrôle par minute et par site ; un contrôle à la demande n'ajoute rien à l'historique s'il ne change rien ; historique lu par tranche de 400 lignes | « revue de sécurité », M2 |
+| Un contrôle sur un site archivé fermait toutes ses alertes | Faible | un site hors ligne n'est pas contrôlé, ses alertes ne bougent pas | « revue de sécurité », L1 |
+| Prendre ou confier un dossier pouvait rouvrir une alerte tout juste fermée | Faible | l'écriture exige que le dossier soit encore ouvert | lecture du code |
+| Corriger un lien ne demandait que le droit de brouillon | Faible | il faut aussi « Traiter les dossiers », et un dossier ouvert | « revue de sécurité », L4 |
+| Versions jamais élaguées du côté de l'équipe | Faible | 60 par site, comme le portail | lecture du code |
+| Chaque employé recevait la liste de l'équipe (noms, en service) | Faible | la liste ne va plus qu'au propriétaire | essai M02 |
+| Réinitialiser un compte suspendu levait la suspension | Faible | la suspension reste | essai M02 |
+| L'historique suivait le nom affiché, ni unique ni stable | Faible | il suit le numéro du compte | lecture du code |
+| Un aperçu ouvert dans un onglet tournait sur l'origine du studio | Durcissement | la réponse porte elle-même `sandbox allow-scripts` | essais à l'écran (les aperçus s'affichent toujours) |
+| Console « Équipe » : envois protégés par SameSite seulement | Durcissement | origine vérifiée sur chaque envoi | essai M02 |
+| Essais de connexion ratés absents du journal | Durcissement | notés pour un vrai compte | essai M02 |
+| Une valeur de champ égale à un repère du gabarit (`{{FIN}}`) le détournait | Durcissement | les champs sont posés après les repères | essai M06 |
+
+**Acceptés, pas corrigés.**
+- N'importe qui peut fermer la porte d'un employé 15 minutes à la fois, avec cinq essais ratés sur son identifiant. C'est
+  le prix de la protection contre la devinette du code à 6 chiffres ; même choix que pour le portail.
+- La clé qui chiffre les secrets de double vérification dérive encore du mot de passe de la console. Elle ne sort jamais
+  du Worker, mais qui volerait la base pourrait essayer des mots de passe hors ligne. **Avant la production : un secret
+  propre, long et tiré au hasard (ou un mot de passe de console de 20 caractères au moins, tiré au hasard).**
+
+**Hors de cette phase, à savoir.** La session du propriétaire dans la console est un témoin signé, valable 30 jours, que la
+déconnexion n'annule pas côté serveur ; ce témoin vaut aussi « propriétaire » sur `/employee`. C'était déjà ainsi avant
+cette phase. En production, `/employee` n'est pas derrière Cloudflare Access tant qu'on ne l'ajoute pas.
 
 ## Phase 1 : le portail des commerçants
 

@@ -4,7 +4,7 @@
 import { identite, peut, jeton, jetonPour, pagesEquipe, enService } from "./equipe.js";
 import { PUBLIC_HEADERS } from "./sites.js";
 import { THEMES, palettePerso } from "./design.js";
-import { rendu, dossiersDe, agir, controler } from "./moniteur.js";
+import { rendu, dossiersDe, agir, controlerSurDemande } from "./moniteur.js";
 import * as E from "./edition.js";
 
 const ETATS = { enligne: "actif", apercu: "prospect", archive: "suspendu" };
@@ -43,10 +43,11 @@ export async function listerSites(env, qui) {
     demandes: dem.get(r.id)?.n || 0, echeance: dem.get(r.id)?.t || 0, brouillon: bro.get(r.id) || "",
   }));
 }
+// La liste de l'équipe (noms, horaires, affectations) ne sert qu'au propriétaire : un employé ne la reçoit pas.
 async function equipe(env, qui) {
+  if (!qui.proprio) return [];
   const { results } = await env.DB.prepare("SELECT e.id, e.nom, e.service, (SELECT group_concat(site_id) FROM affectations a WHERE a.employe_id = e.id) AS sites FROM employes e WHERE e.actif = 1 ORDER BY e.nom COLLATE NOCASE").all();
-  // Le propriétaire reçoit les affectations (pour filtrer par employé) ; un employé ne reçoit que les noms de ses collègues.
-  return results.map((e) => ({ id: e.id, nom: e.nom, enService: enService(e.service), ...(qui.proprio ? { sites: String(e.sites || "").split(",").filter(Boolean).map(Number) } : {}) }));
+  return results.map((e) => ({ id: e.id, nom: e.nom, enService: enService(e.service), sites: String(e.sites || "").split(",").filter(Boolean).map(Number) }));
 }
 
 // Petit pont glissé dans chaque aperçu. La page tourne isolée (bac à sable, sans accès à la session) et ne peut que parler au
@@ -104,7 +105,8 @@ async function apercu(request, env, url, row) {
   let html = await rendu(env, url.origin, source);
   const i = html.lastIndexOf("</body>");
   html = i < 0 ? html + PONT : html.slice(0, i) + PONT + html.slice(i);
-  let csp = PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'";
+  // « sandbox » dans la réponse elle-même : même ouvert dans un onglet, un aperçu ne tourne jamais sur l'origine du studio.
+  let csp = PUBLIC_HEADERS["content-security-policy"] + "; frame-ancestors 'self'; sandbox allow-scripts";
   if (env.HOTE_PREPROD && request.headers.has("cf-access-jwt-assertion")) { html = await policesDedans(env, url, html); csp = csp.replace("font-src 'self'", "font-src 'self' data:"); }
   return new Response(html, { headers: { ...PUBLIC_HEADERS, ...PRIVE, "content-security-policy": csp } });
 }
@@ -214,7 +216,9 @@ export async function handleBureau(request, env, url) {
     if (!d || !(await peut(env, qui, d.site_id, "voir"))) return json({ erreur: "Dossier introuvable." }, 404);
     if (corps.action === "corriger" && m[6] === "alerte") {
       // Corriger la destination du lien fautif : le changement va dans le brouillon, rien n'est en ligne avant la publication.
+      if (!qui.droits.has("modifier")) return pas("Traiter les dossiers");
       if (!qui.droits.has("brouillon")) return pas("Préparer un brouillon");
+      if (d.statut === "resolue") return json({ erreur: "Ce dossier est fermé." }, 400);
       const row = await env.DB.prepare("SELECT * FROM sites WHERE id = ?").bind(d.site_id).first(), b = await E.brouillonDe(env, row.id), enLigne = E.champs(row.data).libres, libres = { ...enLigne, ...E.champs(b ? b.data : row.data).libres };
       // L'alerte décrit la page en ligne : c'est là qu'on retrouve le lien fautif, même si le brouillon l'a déjà changé.
       const touchees = Object.keys(enLigne).filter((k) => enLigne[k].lien === d.cible);
@@ -235,7 +239,7 @@ export async function handleBureau(request, env, url) {
   if (action === "dossiers") return json(await dossiersDe(env, id));
   if (action === "edition") return json(await E.etat(env, url.origin, row));
   if (action === "versions") { const r = m[5] ? await E.comparer(env, row, +m[5]) : await E.versions(env, row); return r ? json(r) : json({ erreur: "Version introuvable." }, 404); }
-  if (action === "controler") return json({ ok: true, ...(await controler(env, url.origin, row, `demandé par ${qui.nom}`)) });
+  if (action === "controler") return json({ ok: true, ...(await controlerSurDemande(env, url.origin, row, qui)) });
   if (action === "brouillon") return qui.droits.has("brouillon") ? rep(await E.ecrire(env, url.origin, row, qui, +corps.rev || 0, corps.c)) : pas("Préparer un brouillon");
   if (action === "annuler") return qui.droits.has("brouillon") ? rep(await E.annuler(env, row, qui)) : pas("Préparer un brouillon");
   if (action === "publier") return qui.droits.has("publier") ? rep(await E.publier(env, url.origin, row, qui, +corps.rev || 0)) : pas("Publier");

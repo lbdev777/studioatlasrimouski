@@ -5,6 +5,7 @@ import http from "node:http";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { codeTotp } from "../worker/equipe.js";
+import { hmac } from "../worker/admin.js";
 
 const MDP = readFileSync(new URL("../.dev.vars", import.meta.url), "utf8").match(/^ADMIN_PASSWORD=(.+)$/m)[1];
 const IP = `10.9.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`, N = Math.floor(Math.random() * 9000) + 1000;
@@ -84,7 +85,7 @@ await essai("M02 · deux employés voient des sites différents ; le propriétai
   assert.ok([A, B, C].every((id) => p.sites.some((s) => s.id === id)) && p.moi.proprio);
   assert.deepEqual(n.moi.droits.sort(), ["brouillon", "modifier", "publier", "restaurer", "voir"]); assert.deepEqual(m.moi.droits, ["voir"]);
   assert.deepEqual(p.equipe.find((e) => e.id === nadia.id).sites.sort(), [A, B].sort(), "le propriétaire reçoit les affectations");
-  assert.ok(n.equipe.every((e) => !("sites" in e)), "un employé ne reçoit pas les affectations de ses collègues");
+  assert.deepEqual(n.equipe, [], "un employé ne reçoit ni la liste de l'équipe ni ses affectations");
   assert.equal(p.equipe.find((e) => e.id === paul.id).enService, true); assert.equal(p.equipe.find((e) => e.id === nadia.id).enService, false, "en service selon l'horaire inscrit, pas selon une surveillance");
 });
 await essai("M02 · un site non assigné est refusé par toutes les adresses directes", async () => {
@@ -134,6 +135,15 @@ await essai("M02 · le jeton d'aperçu est lié à la personne : son site seulem
   assert.equal((await appel(`/employee/apercu/${A}?j=${j}`)).status, 401, "son ancien jeton ne vaut plus rien");
   assert.equal((await appel("/employee", { cookie: rose.cookie })).headers.location, "/employee/connexion");
 });
+await essai("M02 · le jeton d'un employé ne dit rien du mot de passe de la console, et ce mot de passe ne signe aucun jeton", async () => {
+  const j = (await appel("/employee/etat", { cookie: nadia.cookie })).headers["x-atlas-jeton"], [exp, qui, sig] = j.split(".");
+  // Revue de sécurité (H1) : avant, la signature était un HMAC du mot de passe. Un employé pouvait alors essayer des mots de passe hors ligne.
+  for (const sel of [":apercu", ":session", ""]) assert.notEqual(sig, await hmac(MDP + sel, exp + "." + qui));
+  assert.ok(+exp - Date.now() <= 30 * 60e3 + 2000, "le jeton vaut 30 minutes au plus");
+  const faux = `${exp}.p.${await hmac(MDP + ":apercu", exp + ".p")}`;
+  assert.equal((await appel(`/employee/apercu/${C}?j=${faux}`)).status, 401, "un jeton « propriétaire » signé avec le mot de passe est refusé");
+  assert.equal((await appel(`/employee/apercu/${A}?j=${j}`)).status, 200);
+});
 await essai("M02 · suspendre coupe l'accès ; réinitialiser efface mot de passe et double vérification", async () => {
   const luc = await employe("Luc", [], [C]), j = (await appel("/employee/etat", { cookie: luc.cookie })).headers["x-atlas-jeton"];
   assert.equal((await appel(`/employee/apercu/${C}?j=${j}`)).status, 200);
@@ -147,6 +157,12 @@ await essai("M02 · suspendre coupe l'accès ; réinitialiser efface mot de pass
   assert.equal((await appel("/employee/connexion", { form: { identifiant: rose.identifiant, mdp: rose.mdp, code: await codeTotp(rose.secret, rose.pas + 1) } })).status, 401, "ses anciens accès ne valent plus rien");
   const h = (await adm("/admin/equipe")).texte;
   assert.ok(h.includes("Compte suspendu") && h.includes("Accès réinitialisés") && h.includes("Connexion avec double vérification"), "l'historique garde chaque action");
+  assert.ok(h.includes("Connexion refusée : code à 6 chiffres incorrect"), "un essai raté sur un vrai compte est au journal");
+  // Réinitialiser un compte suspendu ne lève pas la suspension.
+  await adm(`/admin/equipe/${luc.id}/suspendre`, {}); await adm(`/admin/equipe/${luc.id}/reinitialiser`, {});
+  assert.match((await adm(`/admin/equipe/${luc.id}`)).texte, /· Suspendu</, "réinitialisé, le compte reste suspendu");
+  // Un envoi vers la console qui ne vient pas de nos pages est refusé, même avec la session du propriétaire.
+  assert.equal((await appel(`/admin/equipe/${luc.id}/reactiver`, { cookie: admin, form: {}, entetes: { origin: "https://ailleurs.example" } })).status, 403);
 });
 
 let alerte;
@@ -282,6 +298,13 @@ await essai("M06 · page sur mesure : un champ modifié depuis le bureau change 
   assert.ok(!pub.includes("inconnu"), "un champ que la page ne déclare pas est ignoré");
   assert.equal((await agit(nadia.cookie, `/employee/sites/${s.id}/brouillon`, { rev: 0, c: { accroche: "x" } })).status, 200, "les champs du gabarit ordinaire n'ont aucun effet sur une page sur mesure, mais ne cassent rien");
   await agit(nadia.cookie, `/employee/sites/${s.id}/annuler`);
+  // Une valeur qui imite un repère du gabarit reste du texte : elle ne fait pas apparaître une seconde fois le pied de l'aperçu.
+  const b2 = await agit(nadia.cookie, `/employee/sites/${s.id}/brouillon`, { rev: 0, c: { mesure: { annonce: "{{FIN}}{{SCRIPT}}<b>x</b>" } } });
+  assert.equal((await agit(nadia.cookie, `/employee/sites/${s.id}/publier`, { rev: b2.json().rev })).json().ok, true);
+  const piege = (await appel(`/apercu/${s.slug}`)).texte;
+  assert.ok(piege.includes("{{FIN}}{{SCRIPT}}&lt;b&gt;x&lt;/b&gt;") && piege.split('class="sa-fin"').length === 2, "le repère reste du texte, le pied n'apparaît qu'une fois");
+  const v0 = (await appel(`/employee/sites/${s.id}/versions`, { cookie: nadia.cookie })).json()[0];
+  assert.equal((await agit(nadia.cookie, `/employee/sites/${s.id}/restaurer`, { version: v0.id })).json().ok, true);
 });
 await essai("M08 · relève : note, priorité, échéance, réaffectation par le propriétaire ; le deuxième employé reprend et termine", async () => {
   let d = (await dossiers(nadia.cookie, A)).alertes.find((a) => a.statut !== "resolue"); assert.equal(d.responsable, "Nadia");
@@ -305,6 +328,29 @@ await essai("M08 · relève : note, priorité, échéance, réaffectation par le
   assert.deepEqual(d.journal.slice(-2).map((j) => `${j.qui}:${j.action}`), ["Paul:correction", "Atlas Monitor:resolue"]);
   const h = (await adm("/admin/equipe")).texte; assert.ok(h.includes("Dossier confié à Paul") && h.includes("Publication : Sections libres et liens"), "le propriétaire relit tout dans l'historique");
   assert.equal((await appel(`/employee/sites/${A}/versions`, { cookie: proprio })).json()[0].auteur, "Paul");
+});
+await essai("revue de sécurité · échéance bornée, contrôle à la demande limité, site archivé, correction réservée à qui traite les dossiers", async () => {
+  // Un lien brisé sur le site C, publié par le propriétaire : Atlas Monitor ouvre une alerte.
+  const b = await agit(proprio, `/employee/sites/${C}/brouillon`, { rev: 0, c: { libres: { libre1: { titre: "Commander", texte: "Pour emporter.", bouton: "Commander", lien: "#commande" } } } });
+  assert.equal((await agit(proprio, `/employee/sites/${C}/publier`, { rev: b.json().rev })).json().problemes, 1);
+  let a = (await dossiers(proprio, C)).alertes.find((x) => x.statut !== "resolue");
+  // L4 : préparer un brouillon ne suffit pas pour corriger un dossier. Rose (brouillon seulement, site C) est refusée.
+  const refus = await agit(rose.cookie, `/employee/dossiers/alerte/${a.id}`, { action: "corriger", lien: "#joindre" });
+  assert.equal(refus.status, 403); assert.match(refus.json().refus, /Traiter les dossiers/); assert.equal((await edition(proprio, C)).brouillon, null);
+  // M1 : une échéance hors du calendrier est ignorée ; la page « Équipe » de la console s'affiche toujours.
+  for (const echeance of [9e15, 1e300, -5, "demain"]) await agit(proprio, `/employee/dossiers/alerte/${a.id}`, { action: "noter", note: "n", echeance });
+  assert.equal((await dossiers(proprio, C)).alertes.find((x) => x.id === a.id).echeance, a.echeance, "échéance inchangée");
+  assert.equal((await adm("/admin/equipe")).status, 200);
+  // M2 : dix « Contrôler maintenant » de suite, par un compte en lecture seule, ne font qu'un contrôle et n'ajoutent rien à l'historique.
+  const avant = (await dossiers(proprio, C)).alertes.find((x) => x.id === a.id).journal.length, heures = new Set();
+  for (let i = 0; i < 10; i++) { const r = await agit(marc.cookie, `/employee/sites/${C}/controler`); assert.equal(r.status, 200); heures.add(r.json().ts); assert.equal(r.json().problemes, 1); }
+  assert.equal(heures.size, 1, "un seul vrai contrôle par minute"); assert.equal((await dossiers(proprio, C)).alertes.find((x) => x.id === a.id).journal.length, avant);
+  // L1 : le site est archivé. Un contrôle ne ferme pas son alerte, faute de page à contrôler.
+  const fiche = (await adm(`/admin/sites/${C}`)).texte, m = fiche.match(/name="m" value="(\d+)"/)[1];
+  assert.equal((await adm(`/admin/sites/${C}`, { m, nom: `Essai Équipe C ${N}`, metier: "Restaurant", ville: "Rimouski", telephone: "418 555-0100", services: "Soupe du jour | | 8 $", mention: "on", form_contact: "on", statut: "archive", theme: "bistro" })).status, 303);
+  const r = (await agit(proprio, `/employee/sites/${C}/controler`)).json(); assert.equal(r.horsLigne, true);
+  await cron();
+  a = (await dossiers(proprio, C)).alertes.find((x) => x.id === a.id); assert.notEqual(a.statut, "resolue", "l'alerte d'un site archivé reste ouverte");
 });
 await essai("non-régression : le propriétaire garde le bureau de M01, et la console ne perd rien", async () => {
   const p = await appel("/employee", { cookie: proprio }); assert.equal(p.status, 200); assert.ok(p.texte.includes('id="donnees"') && p.texte.includes("Gérer l’équipe"));

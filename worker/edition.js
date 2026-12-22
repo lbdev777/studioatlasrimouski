@@ -27,7 +27,7 @@ export function champs(texte) {
 }
 // Applique des changements à des données, champ par champ. Tout ce qui n'est pas dans la liste est refusé.
 function appliquer(d, c, manifeste, photosPermises) {
-  for (const k of Object.keys(c)) if (!(k in NOMS)) return "Ce champ ne se modifie pas ici.";
+  for (const k of Object.keys(c)) if (!Object.hasOwn(NOMS, k)) return "Ce champ ne se modifie pas ici.";
   for (const k in TEXTES) if (k in c) d[k] = s(c[k], TEXTES[k]);
   if ("apropos" in c) d.apropos = sTexte(c.apropos, 1500);
   if ("services" in c) {
@@ -113,6 +113,8 @@ async function remplacer(env, row, qui, section, resume, texte) {
   ]);
   if (r[1].meta.changes !== 1) return false;
   await A.noter(env, qui.acteur, "equipe." + section, { site: row.id, detail: resume });
+  // On garde les 60 derniers états d'un site, comme le portail.
+  if (Math.random() < 0.1) await env.DB.prepare("DELETE FROM versions WHERE site_id = ?1 AND id NOT IN (SELECT id FROM versions WHERE site_id = ?1 ORDER BY ts DESC, id DESC LIMIT 60)").bind(row.id).run();
   return true;
 }
 const apresCoup = async (env, origine, id, contexte) => controler(env, origine, await env.DB.prepare("SELECT * FROM sites WHERE id = ?").bind(id).first(), contexte);
@@ -127,7 +129,7 @@ export async function publier(env, origine, row, qui, rev) {
   await env.DB.prepare("DELETE FROM brouillons WHERE site_id = ?").bind(row.id).run();
   return { ok: true, ...(await apresCoup(env, origine, row.id, `après la publication de ${qui.nom}`)) };
 }
-const nomActeur = (a) => a === "studio" ? "Propriétaire" : a === "client" ? "Commerçant" : String(a).replace(/^employe:/, "");
+const nomActeur = (a) => a === "studio" ? "Propriétaire" : a === "client" ? "Commerçant" : String(a).replace(/^employe:(\d+:)?/, "");
 // Chaque ligne est un changement : qui, quand, quoi, et l'état du site juste avant.
 export async function versions(env, row) {
   return ((await env.DB.prepare("SELECT v.id, v.ts, v.acteur, v.section, v.resume, c.nom FROM versions v LEFT JOIN comptes c ON c.id = v.compte_id WHERE v.site_id = ? ORDER BY v.ts DESC, v.id DESC LIMIT 40").bind(row.id).all()).results || [])

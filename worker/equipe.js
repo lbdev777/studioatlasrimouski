@@ -56,7 +56,9 @@ export async function identite(request, env) {
   const e = await env.DB.prepare("SELECT e.* FROM sessions_equipe s JOIN employes e ON e.id = s.employe_id WHERE s.id_h = ? AND s.expire > ? AND s.generation = e.generation AND e.actif = 1").bind(await A.empreinte(j), Date.now()).first();
   return e ? personne(e) : null;
 }
-const personne = (e) => ({ proprio: false, id: e.id, nom: e.nom, acteur: "employe:" + e.nom, droits: new Set(String(e.droits).split(",").filter((d) => TOUS.includes(d))), generation: e.generation, service: e.service });
+// L'historique suit le numéro du compte : deux personnes du même nom, ou un nom corrigé, ne se confondent pas.
+const acteurDe = (e) => `employe:${e.id}:${e.nom}`;
+const personne = (e) => ({ proprio: false, id: e.id, nom: e.nom, acteur: acteurDe(e), droits: new Set(String(e.droits).split(",").filter((d) => TOUS.includes(d))), generation: e.generation, service: e.service });
 // Un droit sur un site : il faut le droit ET que le site soit assigné à cette personne.
 export async function peut(env, qui, siteId, droit) {
   if (!qui || !qui.droits.has(droit)) return false;
@@ -64,13 +66,22 @@ export async function peut(env, qui, siteId, droit) {
 }
 // Jeton d'aperçu : il voyage dans l'adresse des cadres (certains navigateurs n'envoient pas le témoin à un cadre isolé).
 // Il porte l'identité de la personne : suspendue, révoquée ou retirée du site, son jeton ne vaut plus rien.
+// Sa clé de signature est tirée au hasard par le Worker et gardée dans la base : elle ne dérive PAS du mot de passe de la
+// console. Un employé, qui reçoit ce jeton, n'a donc rien entre les mains pour essayer des mots de passe hors ligne.
+const VIE_JETON = 30 * 60e3;   // renouvelé à chaque passage du bureau (toutes les 15 secondes)
+let cleJetons = null;
+async function cleApercu(env) {
+  if (cleJetons) return cleJetons;
+  await env.DB.prepare("INSERT OR IGNORE INTO secrets_equipe (nom, valeur) VALUES ('apercu', ?)").bind(A.alea(32)).run();
+  return (cleJetons = (await env.DB.prepare("SELECT valeur FROM secrets_equipe WHERE nom = 'apercu'").first()).valeur);
+}
 export async function jeton(env, qui) {
-  const e = String(Date.now() + 2 * 36e5), w = qui.proprio ? "p" : `${qui.id}g${qui.generation}`;
-  return `${e}.${w}.${await hmac(env.ADMIN_PASSWORD + ":apercu", e + "." + w)}`;
+  const e = String(Date.now() + VIE_JETON), w = qui.proprio ? "p" : `${qui.id}g${qui.generation}`;
+  return `${e}.${w}.${await hmac(await cleApercu(env), e + "." + w)}`;
 }
 export async function jetonPour(env, j, siteId) {
   const [e, w, sig] = String(j || "").split(".");
-  if (!env.ADMIN_PASSWORD || !sig || !/^\d{13}$/.test(e) || +e < Date.now() || +e > Date.now() + 2 * 36e5 || !safeEqual(sig, await hmac(env.ADMIN_PASSWORD + ":apercu", e + "." + w))) return null;
+  if (!env.DB || !sig || !/^\d{13}$/.test(e) || +e < Date.now() || +e > Date.now() + VIE_JETON || !safeEqual(sig, await hmac(await cleApercu(env), e + "." + w))) return null;
   if (w === "p") return { proprio: true, id: 0, nom: "Propriétaire", acteur: "studio", droits: new Set(TOUS) };
   const m = w.match(/^(\d+)g(\d+)$/);
   const r = m && await env.DB.prepare("SELECT e.* FROM employes e JOIN affectations a ON a.employe_id = e.id AND a.site_id = ? WHERE e.id = ? AND e.generation = ? AND e.actif = 1").bind(siteId, +m[1], +m[2]).first();
@@ -144,9 +155,13 @@ export async function pagesEquipe(request, env, url, p) {
     const bonMdp = await A.verifierMdp(String(fd.get("mdp") || ""), e && e.actif && !e.code_h ? e.mdp : null);
     const pas = bonMdp ? await totpBon(env, e, code) : 0;
     // Un code ne sert qu'une fois : le pas de temps n'avance que s'il était plus ancien.
-    if (!pas || (await env.DB.prepare("UPDATE employes SET totp_pas = ? WHERE id = ? AND totp_pas < ?").bind(pas, e.id, pas).run()).meta.changes !== 1) return pageConnexion("Identifiant, mot de passe ou code incorrect.", 401);
+    if (!pas || (await env.DB.prepare("UPDATE employes SET totp_pas = ? WHERE id = ? AND totp_pas < ?").bind(pas, e.id, pas).run()).meta.changes !== 1) {
+      // Le propriétaire voit les essais ratés sur un vrai compte (cinq au plus par quart d'heure : la porte se ferme ensuite).
+      if (e) await A.noter(env, acteurDe(e), "equipe.refus", { detail: bonMdp ? "Connexion refusée : code à 6 chiffres incorrect" : "Connexion refusée" });
+      return pageConnexion("Identifiant, mot de passe ou code incorrect.", 401);
+    }
     await rendre(env, r1, r2);
-    await A.noter(env, "employe:" + e.nom, "equipe.connexion", { detail: "Connexion avec double vérification" });
+    await A.noter(env, acteurDe(e), "equipe.connexion", { detail: "Connexion avec double vérification" });
     return ouvrir(env, e);
   }
   // Activation : le code à 8 chiffres remis par le propriétaire, valable 72 heures, jusqu'à la fin de l'activation.
@@ -164,7 +179,7 @@ export async function pagesEquipe(request, env, url, p) {
   if (!pas) { let cle = ""; try { cle = b32(await desceller(env, e.totp)); } catch {} return cle ? pageCle(e, activation, cle, "Ce code n’est pas le bon. Attendez le prochain et réessayez.") : pageActiver("Recommencez l’activation.", 400); }
   await env.DB.prepare("UPDATE employes SET code_h = NULL, code_exp = NULL, totp_pas = ? WHERE id = ?").bind(pas, e.id).run();
   await rendre(env, r1, r2);
-  await A.noter(env, "employe:" + e.nom, "equipe.activation", { detail: "Compte activé, double vérification en place" });
+  await A.noter(env, acteurDe(e), "equipe.activation", { detail: "Compte activé, double vérification en place" });
   return ouvrir(env, e);
 }
 
@@ -184,6 +199,7 @@ export async function equipeAdmin(request, env, p, ui, url) {
   if (!(p === "/admin/equipe" || p.startsWith("/admin/equipe/"))) return null;
   const DB = env.DB, post = request.method === "POST";
   let m;
+  if (post && request.headers.get("origin") !== url.origin) return new Response("Origine refusée.", { status: 403 });
   const un = (id) => DB.prepare("SELECT * FROM employes WHERE id = ?").bind(id).first();
   if (post && p === "/admin/equipe/nouveau") {
     const fd = await request.formData(), nom = String(fd.get("nom") || "").trim().slice(0, 60), identifiant = idPropre(fd.get("identifiant"));
@@ -194,8 +210,10 @@ export async function equipeAdmin(request, env, p, ui, url) {
   }
   // Réaffecter un dossier (alerte ou demande d'un commerçant) à un employé, ou à personne.
   if (post && (m = p.match(/^\/admin\/equipe\/dossiers\/(alerte|demande)\/(\d+)$/))) {
-    const fd = await request.formData(), e = await un(+fd.get("employe") || 0), table = m[1] === "alerte" ? "alertes" : "changements";
-    const r = await DB.prepare(`UPDATE ${table} SET responsable_id = ? WHERE id = ? RETURNING site_id`).bind(e ? e.id : null, +m[2]).first();
+    const fd = await request.formData(), choisi = await un(+fd.get("employe") || 0), e = choisi && choisi.actif ? choisi : null;
+    const r = m[1] === "alerte"
+      ? await DB.prepare("UPDATE alertes SET responsable_id = ?1, statut = CASE WHEN ?1 IS NULL THEN 'ouverte' ELSE 'prise' END WHERE id = ?2 AND statut != 'resolue' RETURNING site_id").bind(e ? e.id : null, +m[2]).first()
+      : await DB.prepare("UPDATE changements SET responsable_id = ? WHERE id = ? AND statut = 'recue' RETURNING site_id").bind(e ? e.id : null, +m[2]).first();
     if (r) {
       await DB.prepare("INSERT INTO dossiers_journal (genre, ref, ts, qui, action, detail) VALUES (?,?,?,?,?,?)").bind(m[1], +m[2], Date.now(), "Propriétaire", "confie", e ? `Dossier confié à ${e.nom}` : "Dossier remis à l’équipe, sans responsable").run();
       await A.noter(env, "studio", "equipe.dossier", { site: r.site_id, detail: e ? `Dossier confié à ${e.nom}` : "Dossier sans responsable" });
@@ -208,7 +226,7 @@ export async function equipeAdmin(request, env, p, ui, url) {
     if (post && m[2]) {
       const texte = { suspendre: "Compte suspendu, sessions fermées", reactiver: "Compte réactivé", sessions: "Sessions fermées", reinitialiser: "Accès réinitialisés : nouveau code d’activation" }[m[2]];
       if (m[2] === "reactiver") await DB.prepare("UPDATE employes SET actif = 1 WHERE id = ?").bind(e.id).run();
-      else await DB.batch([...fermer(env, e.id), ...(m[2] === "suspendre" ? [DB.prepare("UPDATE employes SET actif = 0 WHERE id = ?").bind(e.id)] : m[2] === "reinitialiser" ? [DB.prepare("UPDATE employes SET mdp = NULL, totp = NULL, totp_pas = 0, actif = 1 WHERE id = ?").bind(e.id)] : [])]);
+      else await DB.batch([...fermer(env, e.id), ...(m[2] === "suspendre" ? [DB.prepare("UPDATE employes SET actif = 0 WHERE id = ?").bind(e.id)] : m[2] === "reinitialiser" ? [DB.prepare("UPDATE employes SET mdp = NULL, totp = NULL, totp_pas = 0 WHERE id = ?").bind(e.id)] : [])]);
       await A.noter(env, "studio", "equipe.compte", { detail: `${e.nom} : ${texte}` });
       if (m[2] === "reinitialiser") return ui.page("Code d’activation", "equipe", pageCode(e, await nouveauCode(env, e.id), url), ui.counts);
       return ui.redirect(`/admin/equipe/${e.id}?ok=1`);
@@ -225,7 +243,7 @@ export async function equipeAdmin(request, env, p, ui, url) {
       return ui.redirect(`/admin/equipe/${e.id}?ok=1`);
     }
     const a = new Set(String(e.droits).split(",")); let h = {}; try { h = JSON.parse(e.service) || {}; } catch {}
-    const journal = (await DB.prepare("SELECT ts, action, detail, site_id FROM journal WHERE acteur = ? ORDER BY ts DESC LIMIT 60").bind("employe:" + e.nom).all()).results;
+    const journal = (await DB.prepare("SELECT ts, action, detail, site_id FROM journal WHERE acteur LIKE ? ORDER BY ts DESC LIMIT 60").bind(`employe:${e.id}:%`).all()).results;
     const bouton = (act, texte, cls = "") => `<form method="post" action="/admin/equipe/${e.id}/${act}" style="display:inline"><button class="btn sm ${cls}" type="submit">${texte}</button></form>`;
     return ui.page(e.nom, "equipe", `<p><a href="/admin/equipe">← Toute l’équipe</a></p><div class="hd"><h1>${esc(e.nom)}</h1><span class="sub">${esc(e.identifiant)} · ${etatDe(e)}</span></div>
 <form method="post" action="/admin/equipe/${e.id}"><section class="card"><h2>Droits</h2><label>Nom<input name="nom" value="${esc(e.nom)}" maxlength="60"></label>
@@ -250,5 +268,5 @@ ${url.searchParams.get("erreur") ? '<p class="card" style="border-color:#C63D24"
 <section class="card"><h2>Comptes</h2>${tous.length ? `<table><tr><th>Nom</th><th>État</th><th>Droits</th><th>Sites</th><th>Dernière connexion</th></tr>${tous.map((e) => `<tr><td><a href="/admin/equipe/${e.id}"><strong>${esc(e.nom)}</strong></a><br><span class="muted">${esc(e.identifiant)}</span></td><td>${etatDe(e)}</td><td>${esc(String(e.droits).split(",").map((d) => (DROITS.find((x) => x[0] === d) || [0, d])[1]).join(", "))}</td><td>${e.n}</td><td>${e.vu ? quand(e.vu) : "Jamais"}</td></tr>`).join("")}</table>` : '<p class="muted">Aucun employé pour l’instant.</p>'}
 <form method="post" action="/admin/equipe/nouveau" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px"><label>Nom<input name="nom" required maxlength="60"></label><label>Identifiant<input name="identifiant" required maxlength="60" autocapitalize="none" placeholder="prenom.nom"></label><button class="btn" type="submit">Créer le compte</button></form></section>
 <section class="card" id="dossiers"><h2>Dossiers ouverts</h2>${dossiers.length ? `<table><tr><th>Commerce</th><th>Dossier</th><th>Priorité</th><th>Échéance</th><th>Responsable</th></tr>${dossiers.map((d) => `<tr><td>${esc(d.site)}</td><td>${d.genre === "alerte" ? "Alerte" : "Demande"} : ${esc(String(d.quoi).slice(0, 140))}</td><td>${esc(d.priorite)}</td><td style="white-space:nowrap">${d.echeance ? quand(d.echeance) : ""}</td><td>${choix(d)}</td></tr>`).join("")}</table>` : '<p class="muted">Aucun dossier ouvert.</p>'}</section>
-<section class="card"><h2>Historique de l’équipe</h2>${journal.length ? `<table>${journal.map((j) => `<tr><td style="white-space:nowrap">${quand(j.ts)}</td><td>${esc(j.acteur === "studio" ? "Propriétaire" : j.acteur.replace(/^employe:/, ""))}</td><td>${esc(j.detail || j.action)}</td></tr>`).join("")}</table>` : '<p class="muted">Rien pour l’instant.</p>'}</section>`, ui.counts);
+<section class="card"><h2>Historique de l’équipe</h2>${journal.length ? `<table>${journal.map((j) => `<tr><td style="white-space:nowrap">${quand(j.ts)}</td><td>${esc(j.acteur === "studio" ? "Propriétaire" : j.acteur.replace(/^employe:(\d+:)?/, ""))}</td><td>${esc(j.detail || j.action)}</td></tr>`).join("")}</table>` : '<p class="muted">Rien pour l’instant.</p>'}</section>`, ui.counts);
 }

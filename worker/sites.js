@@ -332,7 +332,7 @@ ${corps}
 ${finApercu}</main>
 <footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}${enligne ? `${credit ? " · " : ""}<a href="/admin" rel="nofollow">Gestion</a>` : ""}</p></div></footer>
 ${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
-<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
+<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures).replace(/</g, "\\u003c")};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
 function mn(t){var a=t.split(':');return +a[0]*60+(+a[1]);}function f(t){var a=t.split(':'),h=+a[0],m=+a[1];return h+' h'+(m?' '+(m<10?'0':'')+m:'');}
 try{var p={};new Intl.DateTimeFormat('en-CA',{timeZone:'${TZ}',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
 var di={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],m=(+p.hour%24)*60+(+p.minute),k=J[di];
@@ -579,12 +579,11 @@ export async function pageSurMesure(env, url, row, mode, suivi = true) {
   if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
   const r = await env.ASSETS.fetch(new Request(url.origin + "/" + d.surMesure));
   if (!r.ok) return null;
-  let html = await r.text();
+  const html = await r.text();
   // Champs modifiables : « {{champ:cle}} » dans la page, décrits dans champs.json à côté d'elle. La valeur du site, sinon celle par défaut.
-  if (html.includes("{{champ:")) {
-    const liste = (await champsMesure(env, url.origin, d)) || [], valeurs = d.mesure && typeof d.mesure === "object" ? d.mesure : {};
-    html = html.replace(/\{\{champ:([a-z0-9-]{1,40})\}\}/g, (_, k) => { const f = liste.find((x) => x.cle === k); return f ? esc(k in valeurs ? valeurs[k] : f.defaut).replace(/\n/g, "<br>") : ""; });
-  }
+  // Ils sont posés en dernier, après les repères du gabarit : une valeur qui contiendrait « {{FIN}} » reste du texte.
+  const liste = html.includes("{{champ:") ? (await champsMesure(env, url.origin, d)) || [] : [], valeurs = d.mesure && typeof d.mesure === "object" ? d.mesure : {};
+  const champsPoses = (h) => h.replace(/\{\{champ:([a-z0-9-]{1,40})\}\}/g, (_, k) => { const f = liste.find((x) => x.cle === k); return f ? esc(Object.hasOwn(valeurs, k) ? valeurs[k] : f.defaut).replace(/\n/g, "<br>") : ""; });
   const apercu = mode === "apercu", slug = encodeURIComponent(row.slug || ""), nom = esc(row.nom);
   const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
   const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";
@@ -593,8 +592,8 @@ export async function pageSurMesure(env, url, row, mode, suivi = true) {
 <p><a class="sa-btn" href="${lien}">Je veux ce site</a> <a class="sa-btn sa-ghost" href="${ORIGINE}/forfaits.html">Voir les prix</a></p>
 <p class="sa-petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
   const script = apercu && suivi ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
-  return html.replace("{{BANDEAU}}", bandeau).replace("{{FIN}}", fin).replace("{{SCRIPT}}", script)
-    .replace("{{ROBOTS}}", apercu ? '<meta name="robots" content="noindex, nofollow">' : "");
+  return champsPoses(html.replace("{{BANDEAU}}", bandeau).replace("{{FIN}}", fin).replace("{{SCRIPT}}", script)
+    .replace("{{ROBOTS}}", apercu ? '<meta name="robots" content="noindex, nofollow">' : ""));
 }
 
 const PAGE_INTROUVABLE = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Aperçu introuvable</title>

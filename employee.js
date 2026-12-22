@@ -521,7 +521,7 @@ ${moi.proprio ? `<div class="cote bas"><label>Responsable<select data-c="employe
     const ouvert = a.statut !== "resolue", aMoi = a.statut === "prise" && (moi.proprio ? !a.responsable_id : a.responsable_id === moi.id);
     return `<article class="dossier${ouvert ? " alerte-ouverte" : ""}" data-genre="alerte" data-id="${a.id}"><h3>Lien brisé : « ${esc(a.element)} »</h3><p>${esc(a.diagnostic)}</p>
 ${faits([["Page", a.page], ["Détecté", quand(a.detecte)], ["État", !ouvert ? "Fermé par Atlas Monitor, " + quand(a.resolu) : a.statut === "prise" ? "Pris en charge par " + (a.responsable || "le propriétaire") : "Ouvert, personne ne s’en occupe"], ouvert && ["Priorité", PRIO[a.priorite] || a.priorite], ouvert && a.echeance && ["Échéance", quand(a.echeance) + " (" + delai(a.echeance) + ")"]])}
-${ouvert ? `<div class="p-actions"><button type="button" class="sobre" data-p="montrer">Montrer dans la page</button>${peux("modifier") && !aMoi ? '<button type="button" class="sobre" data-p="prendre">Prendre en charge</button>' : ""}</div>${peux("brouillon") ? correction(a) : ""}${releve(a)}` : a.note ? `<p class="note"><strong>Note de relève.</strong> ${esc(a.note)}</p>` : ""}
+${ouvert ? `<div class="p-actions"><button type="button" class="sobre" data-p="montrer">Montrer dans la page</button>${peux("modifier") && !aMoi ? '<button type="button" class="sobre" data-p="prendre">Prendre en charge</button>' : ""}</div>${peux("modifier") && peux("brouillon") ? correction(a) : ""}${releve(a)}` : a.note ? `<p class="note"><strong>Note de relève.</strong> ${esc(a.note)}</p>` : ""}
 ${journal(a.journal)}</article>`;
   }
   function carteDemande(d) {
@@ -572,7 +572,7 @@ ${!seule && photos.length < 12 ? '<div class="p-actions"><button type="button" c
     if (k === "apropos") return texte("apropos", "Texte de la section À propos", 1500, 9, c.apropos);
     if (k === "galerie") return listePhotos(c.photos, false);
     if (k === "coordonnees") return texte("telephone", "Téléphone", 30, 0, c.telephone, ' inputmode="tel"') + texte("adresse", "Adresse", 120, 0, c.adresse) + `<div class="cote">${texte("ville", "Ville", 60, 0, c.ville)}${texte("codepostal", "Code postal", 10, 0, c.codepostal)}</div>
-<fieldset class="horaire"><legend>Horaire</legend>${JOURS.map(([j, n]) => `<div class="jour" data-j="${j}"><span>${n}</span><input type="time" data-k="horaire" data-f="o" value="${c.horaire[j] ? c.horaire[j][0] : ""}" aria-label="${n}, ouverture"><input type="time" data-k="horaire" data-f="f" value="${c.horaire[j] ? c.horaire[j][1] : ""}" aria-label="${n}, fermeture"></div>`).join("")}<p class="p-note">Un jour sans heures est affiché fermé.</p></fieldset>` + texte("horaireNote", "Note sous l’horaire", 160, 0, c.horaireNote);
+<fieldset class="horaire"><legend>Horaire</legend>${JOURS.map(([j, n]) => `<div class="jour" data-j="${j}"><span>${n}</span><input type="time" data-k="horaire" data-f="o" value="${esc(c.horaire[j] ? c.horaire[j][0] : "")}" aria-label="${n}, ouverture"><input type="time" data-k="horaire" data-f="f" value="${esc(c.horaire[j] ? c.horaire[j][1] : "")}" aria-label="${n}, fermeture"></div>`).join("")}<p class="p-note">Un jour sans heures est affiché fermé.</p></fieldset>` + texte("horaireNote", "Note sous l’horaire", 160, 0, c.horaireNote);
     if (BASCULE[k]) return `<label class="coche"><input type="checkbox" data-k="${BASCULE[k]}"${c[BASCULE[k]] ? " checked" : ""}> Afficher ce formulaire sur le site</label><p class="p-note">Retirer un formulaire retire sa section : un bouton qui y mène deviendrait un lien brisé. Le brouillon le signale avant la publication.</p>`;
     const L = c.libres[k];
     if (L) {
@@ -687,7 +687,7 @@ ${V && V.id === v.id ? `<div class="detail"><h4>Avant et après ce changement</h
     if (quoi === "corriger" && !lien) { pan.msg = { genre: "ko", texte: "Choisissez d’abord où ce bouton doit mener." }; return majBrouillon(); }
     if ((quoi === "annuler" && !sur(b, "Effacer ce brouillon pour de bon")) || (quoi === "restaurer" && !sur(b, "Confirmer la restauration")) || (quoi === "refusee" && !sur(b, "Confirmer le refus"))) return;
     b.disabled = true;
-    if (quoi === "recharger") { pan.local = {}; pan.vol = {}; pan.sale = false; pan.msg = null; }
+    if (quoi === "recharger") { pan.local = {}; pan.vol = {}; pan.sale = false; pan.msg = null; pan.sauve = ""; }
     else if (quoi === "publier") {
       await sauver();
       const [st, r] = await api(`/employee/sites/${id}/publier`, { rev: revs.get(id) || 0 });

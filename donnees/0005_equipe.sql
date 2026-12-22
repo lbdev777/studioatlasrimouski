@@ -4,6 +4,8 @@ CREATE TABLE employes (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, 
 CREATE TABLE affectations (employe_id INTEGER NOT NULL REFERENCES employes(id) ON DELETE CASCADE, site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE, PRIMARY KEY (employe_id, site_id));
 CREATE TABLE sessions_equipe (id_h TEXT PRIMARY KEY, employe_id INTEGER NOT NULL REFERENCES employes(id) ON DELETE CASCADE, generation INTEGER NOT NULL, cree INTEGER NOT NULL, vu INTEGER NOT NULL, expire INTEGER NOT NULL);
 CREATE TABLE essais_equipe (cle TEXT NOT NULL, ts INTEGER NOT NULL);
+-- Clés tirées au hasard par le Worker (signature des jetons d'aperçu). Aucune ne dérive du mot de passe de la console.
+CREATE TABLE secrets_equipe (nom TEXT PRIMARY KEY, valeur TEXT NOT NULL);
 CREATE INDEX essais_equipe_cle ON essais_equipe(cle, ts);
 -- Brouillon d'un site : un seul à la fois, partagé. « rev » empêche deux personnes de s'écraser sans le savoir ;
 -- « base » est l'état publié d'où le brouillon est parti.
