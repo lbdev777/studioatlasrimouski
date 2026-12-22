@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demander l&#x27;aperçu gratuit de votre site web | Studio Atlas Rimouski</title>
+<meta name="description" content="Demandez l&#x27;aperçu gratuit du site web de votre commerce : on le prépare à la main avec votre nom, votre horaire et vos services, et vous ne payez rien avant de l&#x27;avoir vu.">
+<link rel="canonical" href="https://studioatlasrimouski.ca/demande-apercu">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Studio Atlas Rimouski">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:title" content="Demander l&#x27;aperçu gratuit de votre site web | Studio Atlas Rimouski">
+<meta property="og:description" content="Demandez l&#x27;aperçu gratuit du site web de votre commerce : on le prépare à la main avec votre nom, votre horaire et vos services, et vous ne payez rien avant de l&#x27;avoir vu.">
+<meta property="og:url" content="https://studioatlasrimouski.ca/demande-apercu">
+<meta property="og:image" content="https://studioatlasrimouski.ca/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#D22B1F">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/atlas.css">
+<noscript><style>@media (max-width:1019px){.menu-b{display:none!important}.tete .w{flex-wrap:wrap}.menu{display:flex!important;position:static;flex-direction:row;flex-wrap:wrap;border:0;padding:0 0 10px;width:100%;box-shadow:none}}.etapes-nav,.etape-compte,#calcul-zone{display:none!important}.etape{display:block!important}</style></noscript>
+<script src="/atlas.js" defer></script>
+<script src="/stats.js" defer></script>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete"><div class="w">
+ <a class="logo" href="/" aria-label="Studio Atlas Rimouski, accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#D22B1F"/><path fill="#fff" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg><span>Studio Atlas <small>Rimouski</small></span></a>
+ <nav aria-label="Navigation principale"><ul class="menu" id="menu"><li class="menu-acc"><a href="/">Accueil</a></li><li><a href="/notre-service">Notre service</a></li><li><a href="/forfaits">Forfaits</a></li><li><a href="/engagements">Engagements</a></li><li><a href="/a-propos">À propos</a></li><li><a href="/contact">Contact</a></li><li class="menu-client"><a href="/client">Accès client</a></li></ul></nav>
+ <a class="btn btn-rouge tete-btn" href="/demande-apercu">Aperçu gratuit</a>
+ <button class="menu-b" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</div></header>
+<main id="contenu">
+<section class="entete-page"><div class="w demande">
+ <div class="demande-titre">
+  <h1>Demandez l'aperçu de votre site.</h1>
+  <p class="chapo">Dites-nous qui vous êtes. On prépare à la main une première version de votre site, à partir de vos vraies informations, et vous la recevez sur un lien privé.</p>
+ </div>
+ <div class="demande-suite">
+  <h2 class="h3">Ce qui se passe ensuite</h2>
+  <ol class="suite-n suite-serre">
+   <li><h3>On vous répond en un jour ouvrable.</h3><p>Au numéro ou au courriel que vous nous donnez.</p></li>
+   <li><h3>On confirme le délai avec vous.</h3><p>Il dépend de ce qu'il nous faut : on vous le dit à ce moment-là, pas avant.</p></li>
+   <li><h3>Vous recevez votre aperçu.</h3><p>Il est privé et n'apparaît pas dans Google.</p></li>
+   <li><h3>Vous décidez.</h3><p>C'est gratuit. S'il ne vous plaît pas, on l'efface.</p></li>
+  </ol>
+ </div>
+ <form class="formulaire etapes" action="/api/contact" method="post" data-envoi="apercu" data-etapes novalidate>
+  <p class="retour" role="status" hidden></p>
+  <div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+  <input type="hidden" name="sujet" value="apercu"><input type="hidden" name="duree" value="">
+  <p class="etape-compte" aria-live="polite"></p>
+  <fieldset class="etape"><legend>Votre commerce</legend>
+   <label>Le nom de votre commerce<input type="text" name="commerce" autocomplete="organization" required maxlength="160"></label>
+   <label>Votre secteur<select name="secteur" required><option value="">Choisir</option><option>Restaurant, café ou traiteur</option><option>Salon de coiffure ou d&#x27;esthétique</option><option>Garage ou mécanique</option><option>Boutique ou artisan</option><option>Construction ou rénovation</option><option>Santé et bien-être</option><option>Services professionnels</option><option>Autre</option></select></label>
+  </fieldset>
+  <fieldset class="etape"><legend>Où vous trouver aujourd'hui</legend>
+   <p class="aide">Facultatif. Ça nous aide à préparer un aperçu qui vous ressemble.</p>
+   <label>Votre site web actuel, si vous en avez un<input type="text" name="site_actuel" inputmode="url" autocomplete="url" maxlength="300" placeholder="exemple.ca"></label>
+   <label>Vos réseaux sociaux<input type="text" name="reseaux" maxlength="300" placeholder="Le nom ou le lien de votre page Facebook, Instagram…"></label>
+  </fieldset>
+  <fieldset class="etape"><legend>Votre site</legend>
+   <label>Ce que vous aimeriez que vos clients y trouvent<textarea name="besoins" maxlength="3000" rows="4" placeholder="Vos services et vos prix, votre horaire, un formulaire pour vous écrire…"></textarea></label>
+   <label>Le forfait qui vous intéresse<select name="forfait"><option value="">Je ne sais pas encore</option><option value="essentiel">Essentiel (30 $ par mois)</option><option value="professionnel">Professionnel (49 $ par mois)</option><option value="signature">Signature (79 $ par mois)</option><option value="sur-mesure">Sur mesure (sur soumission)</option></select></label>
+   <label>Autre chose à savoir ?<textarea name="infos" maxlength="2000" rows="3" placeholder="Votre horaire, l'endroit où vos prix sont déjà affichés, ce que vous n'aimez pas des sites que vous avez vus…"></textarea></label>
+  </fieldset>
+  <fieldset class="etape"><legend>Comment vous joindre</legend>
+   <label>Votre nom<input type="text" name="nom" autocomplete="name" required maxlength="120"></label>
+   <div class="rang"><label>Téléphone<input type="tel" name="telephone" autocomplete="tel" maxlength="40"></label><label>Courriel<input type="email" name="courriel" autocomplete="email" maxlength="200"></label></div>
+   <p class="aide" id="aide-joindre">Un des deux suffit : on vous répond par le moyen que vous donnez.</p>
+   <button class="btn btn-rouge" type="submit">Envoyer ma demande</button>
+   <p class="petit">Vos renseignements servent seulement à préparer votre aperçu et à vous répondre. <a href="/confidentialite">Politique de confidentialité</a></p>
+  </fieldset>
+  <p class="etapes-nav"><button class="btn btn-contour" type="button" data-pas="-1">Retour</button><button class="btn" type="button" data-pas="1">Continuer</button></p>
+ </form>
+</div></section>
+</main>
+<footer class="pied"><div class="w">
+ <div class="pied-g">
+  <div class="pied-nous"><a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#D22B1F"/><path fill="#fff" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg><span>Studio Atlas <small>Rimouski</small></span></a><p>Le site web de votre commerce, créé et entretenu pour vous. Rimouski et le Bas-Saint-Laurent.</p><p><a href="mailto:studioatlasrimouski@gmail.com">studioatlasrimouski@gmail.com</a></p></div>
+  <div><h2>Le service</h2><ul><li><a href="/notre-service">Notre service</a></li><li><a href="/forfaits">Forfaits et prix</a></li><li><a href="/forfaits#calculer">Calculer mon prix</a></li><li><a href="/demande-apercu">Demander mon aperçu</a></li><li><a href="/client">Accès client</a></li></ul></div>
+  <div><h2>La confiance</h2><ul><li><a href="/engagements">Nos engagements</a></li><li><a href="/cybersecurite">Sécurité</a></li><li><a href="/conditions">Conditions</a></li><li><a href="/confidentialite">Confidentialité</a></li></ul></div>
+  <div><h2>Le studio</h2><ul><li><a href="/a-propos">À propos</a></li><li><a href="/partenaires">Partenaires</a></li><li><a href="/contact">Nous écrire</a></li></ul></div>
+  <div><h2>Par métier</h2><ul><li><a href="/site-web-restaurant-rimouski">Restaurants et cafés</a></li><li><a href="/site-web-salon-coiffure-rimouski">Salons de coiffure</a></li><li><a href="/site-web-garage-rimouski">Garages</a></li><li><a href="/site-web-entrepreneur-construction-rimouski">Construction et rénovation</a></li><li><a href="/site-web-boutique-rimouski">Boutiques et artisans</a></li></ul></div>
+ </div>
+ <p class="pied-bas"><span>© 2026 Studio Atlas Rimouski</span><span>Prix en dollars canadiens, avant taxes.</span></p>
+</div></footer>
+</body>
+</html>

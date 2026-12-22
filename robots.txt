@@ -5,6 +5,5 @@ Disallow: /api/
 Disallow: /client
 Disallow: /employee
 Disallow: /apercu/
-Disallow: /demo/
 
 Sitemap: https://studioatlasrimouski.ca/sitemap.xml
