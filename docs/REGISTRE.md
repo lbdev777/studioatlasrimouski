@@ -3,7 +3,7 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 21 décembre 2026, mission M01 (bureau des employés) en préproduction.
+Dernière mise à jour : 22 décembre 2026, phase 1 complète (missions M01 à M08) en préproduction.
 
 ## Les mots employés
 
@@ -17,10 +17,33 @@ Dernière mise à jour : 21 décembre 2026, mission M01 (bureau des employés) e
 
 Rien dans la plateforme n'est simulé : la seule page de démonstration le dit elle-même à l'écran.
 
-## Mission M01 : le bureau des employés (`/employee`)
+## Phase 1 (Atlas Employee, Console et Monitor) : où en sont les huit missions
 
-Deuxième directive du propriétaire (« Phase 01 : Atlas Employee, Console et Monitor »), huit missions M01 à M08,
-une à la fois. **M01 est en préproduction seulement, en attente de sa validation. Rien n'est en production.**
+**Les huit missions sont en préproduction seulement, en attente de la validation de la phase. Rien n'est en production.**
+
+| Mission | État | Preuve principale |
+| --- | --- | --- |
+| M01 Bureau visuel | Préproduction | `essais/bureau-ecran.py` : 54 vérifications dans Chrome |
+| M02 Comptes et affectations | Préproduction | `essais/equipe.test.mjs` (9 essais M02) ; scénario à l'écran, étapes 1 à 4 |
+| M03 Première alerte automatique | Préproduction | essais M03 ; scénario, étapes 5 à 7 |
+| M04 Correction jusqu'à la fermeture | Préproduction | essais M04 (mauvaise correction, bonne correction, restauration) ; scénario, étapes 8 à 13 |
+| M05 Édition visuelle | Préproduction | essais M05 ; scénario : prix, image, trois formats |
+| M06 Pages sur mesure | Préproduction, **une page d'essai** | essai M06 ; scénario : champ relié à un élément réel |
+| M07 Publication et retour arrière | Préproduction | essais M07 ; scénario : conflit, comparaison, restauration, refus |
+| M08 Relève entre employés | Préproduction | essai M08 ; scénario, étapes 14 à 16 |
+
+Essais automatiques : `essais/lancer.sh` lance tout contre le moteur local (le même moteur que Cloudflare, sur le poste) :
+sécurité, 55 essais du portail, 10 du bureau, 21 de l'équipe. À l'écran, dans un vrai Chrome : `essais/bureau-ecran.py`
+(54 vérifications, M01) et `essais/equipe-ecran.py` (57 vérifications, le scénario intégré en 16 étapes avec deux employés).
+
+**Ce que ces preuves ne couvrent pas.** Le scénario à plusieurs employés a tourné sur le moteur local, pas sur l'adresse
+de préproduction : celle-ci est derrière Cloudflare Access, et la double vérification d'un employé vit sur son propre
+téléphone. En préproduction, le déploiement, la base, la ronde automatique et le parcours du propriétaire ont été
+vérifiés ; les comptes d'employés y sont à créer par le propriétaire. Rien n'a été essayé sur un vrai iPhone ni dans Safari.
+
+## Mission M01 : le bureau de l'équipe (`/employee`)
+
+Deuxième directive du propriétaire (« Phase 01 : Atlas Employee, Console et Monitor »), huit missions M01 à M08.
 
 | Demandé | État | Preuve |
 | --- | --- | --- |
@@ -29,11 +52,11 @@ une à la fois. **M01 est en préproduction seulement, en attente de sa validati
 | Nom, domaine, état, dernière actualisation, accès consulter et modifier | Fait | écran |
 | Logo ou favicon | Partiel | aucun site n'a de logo public ni de favicon propre aujourd'hui : pastille à l'initiale, aux couleurs du site |
 | Interventions en attente | Fait | demandes de changement du portail (table `changements`), avec le temps qui reste sur 48 heures |
-| Alertes techniques | Partiel | une seule alerte réelle : l'aperçu qui ne s'affiche pas. La surveillance des liens est la mission M03 |
+| Alertes techniques | Fait (avec M03) | l'aperçu qui ne s'affiche pas, et les liens internes brisés détectés par Atlas Monitor |
 | Clic pour agrandir, retour facile | Fait | écran : Entrée, Échap, bouton Bureau, bouton Précédent du navigateur, adresse `#site-…` |
 | Recherche instantanée | Fait | écran : sans accents ni majuscules ; 20 à 30 ms par frappe avec 500 sites |
 | Filtres par état et par type de commerce | Fait | écran |
-| Filtre par employé | **Pas fait** | il n'existe encore ni employé ni site assigné : c'est la mission M02. Aucun bouton factice n'a été mis |
+| Filtre par employé | Fait (avec M02) | le propriétaire choisit un employé : seuls ses sites assignés restent ; scénario, étape 4 |
 | Taille réglable, grille adaptative | Fait | écran ; la taille est gardée par appareil |
 | Clients actifs, prospects, suspendus bien séparés | Fait | trois groupes, trois marques ; aucun client actif : le groupe le dit |
 | Clavier et souris | Fait | écran : `/`, flèches, Entrée, Échap, R ; un seul point de tabulation dans la grille |
@@ -42,15 +65,121 @@ une à la fois. **M01 est en préproduction seulement, en attente de sa validati
 | Ordinateur et cellulaire | Fait pour Chrome | écran à 1440 et à 390 points sur le poste ; préproduction ouverte dans le Chrome du propriétaire (Windows). **Pas encore essayé sur un vrai iPhone ni dans Safari** |
 | Aucune dépense | Fait | 0,00 $ |
 
-Essais : `essais/bureau.test.mjs` (10 essais, contre le moteur local) et `essais/bureau-ecran.py` (52 vérifications dans
-un vrai Chrome). Les 55 essais du portail passent toujours.
+Essais : `essais/bureau.test.mjs` (10 essais, contre le moteur local) et `essais/bureau-ecran.py` (54 vérifications dans
+un vrai Chrome, relancées après M02 à M08 : rien n'a régressé). Les 55 essais du portail passent toujours.
 
-Données d'essai : 18 commerces **inventés** dans la base de préproduction (`essais/commerces-essai.mjs`), marqués « Essai »
+Données d'essai : 19 commerces **inventés** dans la base de préproduction (`essais/commerces-essai.mjs`), marqués « Essai »
 sur chaque fenêtre, avec un bandeau en haut du bureau. Aucun prospect réel n'a été touché ni présenté comme client.
 
-Ce qui reste hors de M01, volontairement : comptes d'employés, double vérification et permissions (M02) ; surveillance
-(M03) ; interventions (M04) ; éditeur visuel (M05) ; sur mesure (M06) ; historique (M07) ; quarts (M08).
-En production plus tard, `/employee` aura besoin de sa propre application Cloudflare Access, comme `/admin`.
+Changé depuis la livraison de M01 : le crayon qui menait à la console a disparu des fenêtres (un employé n'y entre pas) ;
+« Modifier » ouvre maintenant l'éditeur dans la fenêtre. Au cellulaire, « Actualiser » et « Ouvrir dans un onglet »
+sont retirés de la barre du bas pour faire place à Dossiers, Modifier et Versions : l'aperçu s'actualise seul.
+
+## Missions M02 à M08 : l'équipe au travail
+
+Directive corrective du 21 décembre 2026 : terminer la phase 1 d'un trait, en préproduction, à 0,00 $.
+Un seul environnement : le bureau de M01. Une fenêtre agrandie ouvre trois panneaux à côté du site, qui garde
+la grande part de l'écran : **Dossiers**, **Modifier**, **Versions**.
+
+### M02 : comptes et affectations
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Créer un compte, assigner des sites, changer les droits | Fait | console, page « Équipe » ; essai « le propriétaire crée des comptes » |
+| Suspendre, fermer les sessions, réinitialiser les accès | Fait | essais « suspendre coupe l'accès » et « jeton d'aperçu » : effet immédiat |
+| Historique des actions | Fait | console : « Ses actions » par personne, « Historique de l'équipe » pour tous |
+| Identifiants propres à chaque employé, double vérification | Fait | mot de passe (PBKDF2, mêmes règles que le portail) et code TOTP (RFC 6238) ; vecteur de la norme vérifié |
+| TOTP gratuit, sans abonnement | Fait | calculé par le Worker (WebCrypto) ; toute application d'authentification convient ; 0,00 $ |
+| Cinq droits distincts | Fait | consulter, préparer un brouillon, traiter les dossiers, publier, restaurer |
+| Droits vérifiés côté serveur | Fait | chaque requête repasse par `identite()` et `peut()` ; essais « lecture seule », « site non assigné » |
+| Jamais d'accès à Atlas Console, jamais de droits augmentés | Fait | essai « un employé n'entre jamais dans la console » (trois témoins essayés) |
+| Affectations dans le bureau, filtre par employé | Fait | scénario, étapes 3 et 4 |
+| Jeton d'aperçu lié à la personne, mort après révocation | Fait | essai « le jeton d'aperçu est lié à la personne » |
+| Comptes des commerçants préservés | Fait | aucune table du portail n'est modifiée ; ses 55 essais passent |
+
+Limites connues : pas de code QR à l'activation (la clé s'affiche en texte, avec un lien « ajouter à mon application »
+qui fonctionne sur le cellulaire même) ; pas de codes de secours : un téléphone perdu se règle par « Réinitialiser ses
+accès » dans la console ; la clé qui chiffre les secrets TOTP dérive du mot de passe de la console, donc le changer
+oblige à réactiver les employés.
+
+### M03 : première alerte automatique
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Détection automatique des liens internes brisés | Fait | `worker/moniteur.js` ; ronde toutes les 5 minutes (préproduction), plus un contrôle après chaque publication et restauration |
+| Commerce, page, élément, diagnostic, heure, état de l'intervention | Fait | scénario, étape 6 |
+| Cliquer l'alerte mène à l'élément, mis en évidence | Fait | scénario, étape 7 : le bouton « Réserver » est encadré en rouge dans la page |
+| Un site jamais vérifié n'est pas présenté comme sain | Fait | « Jamais vérifié », « Modifié, à revérifier », ou « Vérifié à … » ; essai M03 |
+| Aucune alerte créée à la main | Fait | une alerte naît et se ferme seulement dans `controler()` ; essai : créer, résoudre, fermer sont refusés |
+
+Limites connues : un seul contrôle (les liens `#section` de la page d'accueil). Les liens vers d'autres sites, les images
+manquantes et les formulaires ne sont pas contrôlés. Six sites par passage, pour tenir dans les 10 ms de processeur du
+forfait gratuit : 72 contrôles à l'heure. En production, la ronde demandera le cinquième et dernier déclencheur planifié
+gratuit du compte.
+
+### M04 : correction jusqu'à la fermeture
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Prendre en charge, voir le diagnostic, aller à la page | Fait | panneau Dossiers |
+| Modifier la destination du lien, prévisualiser | Fait | la correction va dans le brouillon ; l'aperçu du brouillon dit si le lien est encore brisé |
+| Appliquer en préproduction, contrôle relancé | Fait | publier relance `controler()` aussitôt |
+| Fermeture seulement si le contrôle confirme | Fait | essais : mauvaise correction → reste ouvert ; bonne → fermé par Atlas Monitor ; restauration → rouvert |
+| Historique complet | Fait | par dossier : qui, quoi, quand, résultat de chaque contrôle |
+
+Limite connue : la correction d'un geste vaut pour les boutons des sections libres. Un lien brisé ailleurs dans un gabarit
+est signalé, avec la mention « demande une intervention technique ».
+
+### M05 : édition visuelle
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Le site reste visible, on y choisit les sections | Fait | on clique une section dans le site, ses champs s'ouvrent ; la section reste encadrée |
+| Textes, images, prix, coordonnées, horaire, liens, services | Fait | annonce, haut de page, prix et services, à propos, photos, horaire et coordonnées, sections libres, formulaires |
+| Publié et brouillon bien distincts | Fait | bascule « En ligne / Brouillon » ; liste des changements ; essai M05 |
+| Brouillon gardé d'un format à l'autre | Fait | le brouillon vit sur le serveur ; scénario : tablette, cellulaire, ordinateur |
+| Annuler ou revenir | Fait | « Annuler le brouillon » ; Versions pour revenir après publication |
+
+Limites connues : les photos se choisissent dans la banque et parmi celles du site ; l'envoi d'une nouvelle photo se fait
+encore par la console ou le portail. Couleurs, mise en page, offre spéciale, questions fréquentes, avis et offre d'emploi
+restent dans la console : le panneau le dit. Pas de glisser-déposer ni d'écriture directement dans la page.
+
+### M06 : pages sur mesure
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Champs reliés aux éléments réels d'une page sur mesure | Fait | `champs.json` à côté de la page, `{{champ:cle}}` dans la page, `data-champ` sur l'élément |
+| Dire ce qui demande une intervention technique | Fait | le panneau le dit ; une page sans champ déclaré le dit aussi |
+| Aucun faux message de réussite | Fait | essai M06 : la page publique, rechargée, porte le changement |
+
+Limite connue : **la seule page sur mesure qui existe est une page d'essai inventée** (« Ébénisterie de l'Estran »). Relier
+une vraie page sur mesure demande d'y poser les repères à la main, une fois.
+
+### M07 : publication et retour arrière
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Brouillons, versions, auteur, date et heure, historique | Fait | panneau Versions ; table `versions` (celle du portail, partagée) |
+| Comparaison avant / après | Fait | champ par champ ; pour les listes, seulement les lignes changées |
+| Restaurer une version | Fait | deux gestes ; l'état d'avant est gardé ; le contrôle se relance |
+| Protection contre les modifications simultanées | Fait | révision du brouillon (`rev`) et état de départ (`base`) ; essai « deux personnes sur le même brouillon » |
+| Respect des droits | Fait | essais : publication et restauration refusées sans le droit |
+
+Limite connue : un seul brouillon par site, partagé par l'équipe. Les « publications » touchent des sites d'essai de la
+préproduction seulement.
+
+### M08 : relève entre employés
+
+| Demandé | État | Preuve |
+| --- | --- | --- |
+| Responsable, priorité, statut, échéance, note de relève, historique | Fait | sur les alertes et sur les demandes des commerçants |
+| Employés en service, d'après des données réelles | Fait | l'horaire que le propriétaire inscrit pour chacun ; rien n'est surveillé |
+| Réaffecter depuis Atlas Console | Fait | console, « Dossiers ouverts » ; aussi depuis le bureau pour le propriétaire |
+| Le second employé reprend et termine | Fait | essai M08 ; scénario, étapes 14 à 16 |
+
+En production plus tard : `/employee` aura besoin de sa propre application Cloudflare Access, le schéma `0005_equipe.sql`
+devra être appliqué à la base de production et la ronde activée. Rien de cela n'est fait, et rien ne le sera sans l'accord
+du propriétaire.
 
 ## Phase 1 : le portail des commerçants
 
@@ -210,7 +339,9 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 ## Dépenses
 
-Phase 1 : **0 $**. Mission M01 : **0,00 $**. Aucun service payant activé, aucun essai gratuit, aucun moyen de paiement saisi.
+Phase 1 du portail : **0 $**. Missions M01 à M08 : **0,00 $**. Aucun service payant activé, aucun essai gratuit, aucun moyen
+de paiement saisi. La double vérification est calculée par le Worker ; la ronde d'Atlas Monitor utilise un déclencheur
+planifié du forfait gratuit (quatre des cinq du compte sont maintenant pris, dont trois par les Workers de 1608).
 
 ## Phases suivantes, dans l'ordre proposé
 
@@ -220,8 +351,8 @@ Phase 1 : **0 $**. Mission M01 : **0,00 $**. Aucun service payant activé, aucun
 | 3. Signer et facturer | contrat signé en ligne, factures Interac, rappels, clients à l'année | relecture du contrat ; immatriculation |
 | 4. Accueillir un client | parcours d'entrée : domaine, contenu, photos envoyées depuis le portail | |
 | 5. Avertir | courriel au commerçant à chaque demande reçue ; résumé mensuel | décision sur le service d'envoi |
-| 6. Surveiller | état des sites, alertes, page d'état, alertes de sécurité | |
-| 7. Équipe du studio | comptes par employé, rôles, double vérification | utile dès la première embauche |
+| 6. Surveiller | **Commencé** (M03) : liens internes brisés. Restent : liens externes, images, formulaires, page d'état, alertes de sécurité | |
+| 7. Équipe du studio | **Fait en préproduction** (M02) : comptes par employé, cinq droits, double vérification. La console reste à un seul mot de passe, celui du propriétaire | validation de la phase |
 | 8. Confiance | durées de conservation, suppression de compte, registre des incidents, test d'intrusion par une firme | budget pour la firme |
 
 ## Critères pour dire « prêt à prendre des clients »

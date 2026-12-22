@@ -51,9 +51,13 @@ export async function controler(env, origine, row, contexte = "") {
   await DB.batch(ops);
   return { problemes: vus.size, ts: now };
 }
-// La ronde automatique (toutes les cinq minutes) : les sites jamais contrôlés, changés depuis leur contrôle, ou contrôlés il y a plus d'un jour.
+// La ronde automatique (toutes les cinq minutes) : les sites jamais contrôlés ou changés depuis leur contrôle (le plus récemment
+// modifié d'abord), puis ceux contrôlés il y a plus d'un jour (le plus ancien d'abord).
+// Six sites par passage : sur le forfait gratuit, un passage n'a que 10 ms de processeur. À ce rythme, 72 contrôles à l'heure.
+const PAR_RONDE = 6;
 export async function ronde(env, origine) {
-  const { results } = await env.DB.prepare("SELECT s.* FROM sites s LEFT JOIN controles c ON c.site_id = s.id WHERE s.statut != 'archive' AND (c.ts IS NULL OR c.vu != s.modifie OR c.ts < ?) ORDER BY c.ts IS NOT NULL, c.ts LIMIT 40").bind(Date.now() - 864e5).all();
+  const { results } = await env.DB.prepare(`SELECT s.* FROM sites s LEFT JOIN controles c ON c.site_id = s.id WHERE s.statut != 'archive' AND (c.ts IS NULL OR c.vu != s.modifie OR c.ts < ?)
+    ORDER BY (c.ts IS NOT NULL AND c.vu = s.modifie), CASE WHEN c.ts IS NULL OR c.vu != s.modifie THEN -s.modifie ELSE c.ts END LIMIT ${PAR_RONDE}`).bind(Date.now() - 864e5).all();
   for (const row of results) { try { await controler(env, origine, row); } catch (e) { console.error("Contrôle impossible", row.id, String(e && e.message || e).slice(0, 200)); } }
   return results.length;
 }

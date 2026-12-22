@@ -15,8 +15,10 @@ ni dépendance npm dans le code qui tourne en ligne.
 | Atlas Console (studio) | `/admin` | `worker/admin.js`, `worker/sites.js`, `worker/console-portail.js` | En production, sauf la page « Portail » (préproduction) |
 | Atlas Client (portail des commerçants) | adresse du site + `/admin` (et `/client`) | `worker/portail.js`, `worker/acces.js`, `client.js`, `client.css` | Préproduction, à valider |
 | Démonstration publique | `/demo.html`, `/demo/portail`, `/demo/site` | `worker/demo.js` | Préproduction, à valider |
+| Atlas Employee (bureau de l'équipe) | `/employee` | `worker/bureau.js`, `worker/equipe.js`, `worker/edition.js`, `employee.js`, `employee.css` | Préproduction, à valider |
+| Atlas Monitor (surveillance) | ronde planifiée, pas d'adresse | `worker/moniteur.js` | Préproduction, à valider ; un seul contrôle (liens internes) |
 
-Les autres modules de la directive (facturation, contrats, surveillance, rapports) n'existent pas encore.
+Les autres modules de la directive (facturation, contrats, rapports) n'existent pas encore.
 
 ```
 navigateur ──> Cloudflare (TLS 1.2+, pare-feu, Access devant /admin)
@@ -53,7 +55,7 @@ et n'y ouvre que ce que son compte a le droit de voir (rien, sur le site d'un au
 
 ## Atlas Employee : le bureau (`/employee`)
 
-Une page (`worker/bureau.js`, `employee.css`, `employee.js`) et deux adresses de données, en lecture seule :
+Une page (`worker/bureau.js`, `employee.css`, `employee.js`). Ses deux adresses de base, en lecture seule :
 
 - `/employee/etat` : une ligne légère par site (nom, adresse, état, type, couleurs, date de modification, demandes en
   attente). La grande colonne `data` n'est jamais lue en entier. Interrogée toutes les 15 secondes ; sans changement, la
@@ -80,10 +82,82 @@ affichée n'a accès ni au témoin de session, ni au bureau, ni à la console, m
 du code malveillant. Elle ne peut que dire au bureau « je suis affichée », « on a cliqué ce lien », « Échap ». Un lien
 qui sort du site n'est pas suivi : le bureau dit où il mène.
 
-**Accès.** La session est celle de la console, dans un second témoin limité à `/employee` (`atlas_bureau`). Les cadres
-reçoivent en plus un jeton d'aperçu dans leur adresse (signé, 12 heures, renouvelé à chaque passage), parce que certains
-navigateurs n'envoient pas les témoins à un cadre isolé. Ce jeton n'ouvre que les aperçus : ni la liste, ni le bureau, ni
-la console. Avec M02, il devra être lié au compte de l'employé et à ses sites assignés.
+**Accès.** Deux sortes de personnes entrent au bureau (`identite()` dans `worker/equipe.js`) :
+
+- le propriétaire, par la console : sa session y est copiée dans un second témoin limité à `/employee` (`atlas_bureau`).
+  Il voit tous les sites et a tous les droits ;
+- un employé, par `/employee/connexion` : identifiant, mot de passe et code à 6 chiffres. Sa session vit dans la base
+  (`sessions_equipe`, 12 heures, témoin `atlas_equipe` HttpOnly, Secure, SameSite=Strict, limité à `/employee`). Elle est
+  comparée à chaque requête à l'état du compte : suspendu, ou sessions fermées (numéro de génération), elle ne vaut plus rien.
+
+Les cadres reçoivent en plus un jeton d'aperçu dans leur adresse, parce que certains navigateurs n'envoient pas les
+témoins à un cadre isolé. Il est signé, dure 2 heures, est renouvelé à chaque passage et **porte l'identité de la
+personne** : pour un employé, il n'ouvre que les aperçus de ses sites assignés, et meurt avec sa suspension ou la
+fermeture de ses sessions. Il n'ouvre ni la liste, ni les données, ni aucun envoi.
+
+**Droits.** Cinq droits, cochés par le propriétaire dans la console : consulter (toujours), préparer un brouillon,
+traiter les dossiers, publier, restaurer. Un droit ne vaut que sur un site assigné (`affectations`). `peut()` est appelé
+par le serveur à chaque requête ; un site non assigné répond 404, comme s'il n'existait pas. Le navigateur cache les
+boutons que le compte ne peut pas utiliser, mais ne décide de rien. Aucun droit n'ouvre `/admin`.
+
+**Double vérification.** TOTP de la RFC 6238 (HMAC-SHA-1, 30 secondes, 6 chiffres), calculé par le Worker avec WebCrypto :
+aucun service externe. La clé est chiffrée dans la base (AES-GCM, clé dérivée par HKDF du mot de passe de la console).
+Un code vaut pour son pas de temps et ses deux voisins, et ne sert qu'une fois (`totp_pas`). L'activation se fait avec
+un code à 8 chiffres remis par le propriétaire (72 heures, gardé haché). Cinq essais par identifiant et trente par
+connexion en 15 minutes, réservés avant la vérification.
+
+**Le panneau de travail.** Une fenêtre agrandie ouvre, à droite du site, l'un de trois panneaux :
+
+| Panneau | Ce qu'on y fait | Adresses |
+| --- | --- | --- |
+| Dossiers | alertes d'Atlas Monitor et demandes du commerçant : prise en charge, correction du lien, note de relève, priorité, échéance, historique | `/employee/sites/<id>/dossiers`, `/employee/dossiers/(alerte\|demande)/<id>` |
+| Modifier | éditeur visuel : on clique une section dans le site, ses champs s'ouvrent ; tout va dans le brouillon | `/employee/sites/<id>/edition`, `…/brouillon`, `…/annuler`, `…/publier` |
+| Versions | chaque publication et restauration, avant / après, voir une version, restaurer | `/employee/sites/<id>/versions`, `…/versions/<v>`, `…/restaurer` |
+
+Tout envoi est en JSON, doit venir de nos propres pages (en-tête `Origin` comparé) et repasse par les droits.
+
+**Le pont entre le bureau et un aperçu.** L'aperçu est isolé ; il parle au bureau par messages : « je suis affichée »,
+« on a cliqué ce lien », « ce lien mène à une section absente », « on a choisi cette section », « Échap ». Le bureau lui
+dit s'il est en vignette ou agrandi, en édition ou non, quel élément mettre en évidence. Un message venu d'un aperçu ne
+déclenche jamais une écriture : au pire, il ouvre le champ d'une section dans le panneau.
+
+## Atlas Monitor : la surveillance
+
+`worker/moniteur.js`. Un contrôle rend le site comme le public le reçoit, puis cherche les liens `#section` dont la
+section n'existe pas dans la page. C'est le seul contrôle pour l'instant.
+
+- **Quand.** Une ronde planifiée toutes les 5 minutes (déclencheur `scheduled`, en préproduction seulement pour
+  l'instant) : les sites jamais contrôlés ou modifiés depuis leur contrôle d'abord, puis ceux contrôlés il y a plus
+  d'un jour. Six sites par passage (10 ms de processeur sur le forfait gratuit). En plus : aussitôt après chaque
+  publication et chaque restauration, et sur demande (« Contrôler maintenant »).
+- **Ce que le bureau affiche.** `controles` garde l'heure du contrôle et l'état du site qui a été contrôlé. Si le site a
+  changé depuis, il n'est plus « vérifié » : la fenêtre dit « Modifié, à revérifier ». Jamais contrôlé : « Jamais vérifié ».
+- **Alertes.** Une alerte, c'est un élément de la page (« le bouton Réserver »). Elle naît, se rouvre et se ferme
+  seulement dans `controler()`, d'après le rendu réel. Personne ne peut en créer ni en fermer une à la main. Si on
+  renvoie le bouton vers une autre section absente, c'est le même incident, toujours ouvert.
+
+## Édition, brouillons et versions
+
+`worker/edition.js`. Un brouillon par site (`brouillons`), partagé par l'équipe. Rien n'est en ligne avant la publication.
+
+- **Liste fermée.** Seuls ces champs passent : textes d'accueil, annonce, à propos, prix et services, horaire,
+  coordonnées, photos (banque et photos du site seulement), sections libres et leurs liens, trois formulaires, champs
+  déclarés d'une page sur mesure. Tout autre champ est refusé et rien n'est écrit.
+- **Pas d'écrasement silencieux.** Chaque écriture porte la révision qu'elle avait sous les yeux (`rev`). Le brouillon
+  retient l'état publié d'où il est parti (`base`) : si le site en ligne a changé entre-temps, la publication est refusée.
+- **Publication et restauration.** L'état d'avant va dans `versions` dans la même transaction que le changement, puis
+  Atlas Monitor contrôle le site. `versions` est la table du portail : les changements du commerçant, du studio et de
+  l'équipe sont dans la même liste.
+- **Pages sur mesure.** La page déclare ses champs dans `champs.json` (clé, nom, longueur) et porte `{{champ:cle}}` là
+  où la valeur s'affiche, dans un élément marqué `data-champ`. Ce qui n'est pas déclaré ne se modifie pas d'ici, et
+  le panneau le dit.
+
+## Dossiers et relève
+
+Un dossier est une alerte ou une demande d'un commerçant (`changements`). Chacun a un responsable, une priorité, une
+échéance, une note de relève et un historique (`dossiers_journal`) : qui a fait quoi, quand, et le résultat de chaque
+contrôle. Le propriétaire réaffecte un dossier depuis la console (page « Équipe ») ou depuis le bureau. « En service »
+vient de l'horaire que le propriétaire inscrit pour chaque employé : aucune présence n'est mesurée.
 
 **Particularité de la préproduction.** Tout l'hôte y est derrière Cloudflare Access. Un cadre isolé demande ses polices
 sans témoin, donc Access les refuse : en préproduction seulement (requête passée par Access), les polices sont glissées
@@ -168,6 +242,11 @@ Schéma complet : `donnees/0001_base.sql` (production actuelle) et `donnees/0002
 | `changements` | demandes de changement au studio, horloge de 48 heures | texte libre |
 | `journal` | qui a fait quoi, quand | pas de détail sur les clients des commerçants |
 | `visites`, `evenements`, `presence` | statistiques du site du studio | adresse IP hachée, ville |
+| `employes`, `affectations` | comptes de l'équipe, droits, horaire, sites assignés (`0005_equipe.sql`) | nom ; mot de passe haché, clé TOTP chiffrée |
+| `sessions_equipe`, `essais_equipe` | empreintes des sessions de l'équipe, essais de connexion récents | adresse IP dans la clé d'un essai, 15 minutes |
+| `brouillons` | le brouillon en cours d'un site | coordonnées d'affaires |
+| `controles`, `alertes` | dernier contrôle de chaque site, incidents d'Atlas Monitor | non |
+| `dossiers_journal` | historique des alertes et des demandes | nom de l'employé, texte des notes |
 
 ## Environnements
 
@@ -233,6 +312,14 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
 | Contournement de Cloudflare Access par `workers.dev` | adresse fermée en production | `securite.test.mjs` |
 | Démonstration détournée pour afficher un faux contenu | valeurs acceptées seulement depuis notre propre page, texte échappé, rien en base | `securite.test.mjs` |
 | Perte de la base | D1 Time Travel, 30 jours | essai de restauration du 21 décembre 2026, en préproduction |
+| Un employé entre dans la console ou se donne des droits | la console ne reconnaît que son propre témoin ; les droits ne s'écrivent que depuis la console | essai « un employé n'entre jamais dans la console » |
+| Un employé ouvre un site qui ne lui est pas assigné | `peut()` sur chaque route, 404 au refus ; jeton d'aperçu lié à ses sites | essais « site non assigné », « jeton d'aperçu » |
+| Mot de passe d'employé volé | second facteur TOTP, code à usage unique | essai « connexion » |
+| Devinette du code à 6 chiffres | 5 essais par identifiant en 15 minutes, réservés avant la vérification | essai « cinq erreurs bloquent » |
+| Employé parti, ou téléphone perdu | suspendre, fermer les sessions ou réinitialiser : effet à la requête suivante, jeton d'aperçu compris | essais « suspendre », « jeton d'aperçu » |
+| Deux employés écrivent en même temps | révision du brouillon, état de départ du brouillon | essai « deux personnes sur le même brouillon » |
+| Un site piégé agit sur le bureau depuis son aperçu | cadre isolé ; ses messages n'écrivent rien | lecture du code |
+| Fausse alerte, ou alerte fermée à tort | une alerte ne naît et ne se ferme que par le contrôle | essai M03 |
 
 ### Ce qui n'est pas couvert
 
