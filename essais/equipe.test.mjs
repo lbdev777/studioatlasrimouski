@@ -58,7 +58,8 @@ const etat = async (cookie) => (await appel("/employee/etat", { cookie })).json(
 const agit = (cookie, chemin, json = {}) => appel(chemin, { cookie, json });
 const dossiers = async (cookie, id) => (await appel(`/employee/sites/${id}/dossiers`, { cookie })).json();
 const edition = async (cookie, id) => (await appel(`/employee/sites/${id}/edition`, { cookie })).json();
-const cron = () => appel("/__scheduled?cron=*/5+*+*+*+*");
+// Un passage de la ronde contrôle deux sites, les plus récemment modifiés d'abord.
+const cron = async (fois = 1) => { let r; for (let i = 0; i < fois; i++) r = await appel("/__scheduled?cron=*/5+*+*+*+*"); return r; };
 
 let A, B, C, nadia, marc, rose, paul;
 await essai("M02 · le code TOTP suit la norme (vecteur de la RFC 6238)", async () => {
@@ -168,7 +169,7 @@ await essai("M02 · suspendre coupe l'accès ; réinitialiser efface mot de pass
 let alerte;
 await essai("M03 · un site jamais contrôlé le dit ; la ronde automatique le contrôle", async () => {
   assert.equal((await etat(nadia.cookie)).sites.find((s) => s.id === A).verifie, 0, "jamais vérifié : pas présenté comme en bon état");
-  assert.equal((await cron()).status, 200);
+  assert.equal((await cron(3)).status, 200);   // A, B et C viennent d'être créés : trois passages les couvrent
   const s = (await etat(nadia.cookie)).sites.find((x) => x.id === A);
   assert.ok(s.verifie > 0 && s.alertes.length === 0, "contrôlé, sans problème");
 });

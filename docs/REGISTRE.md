@@ -113,8 +113,8 @@ oblige à réactiver les employés.
 | Aucune alerte créée à la main | Fait | une alerte naît et se ferme seulement dans `controler()` ; essai : créer, résoudre, fermer sont refusés |
 
 Limites connues : un seul contrôle (les liens `#section` de la page d'accueil). Les liens vers d'autres sites, les images
-manquantes et les formulaires ne sont pas contrôlés. Six sites par passage, pour tenir dans les 10 ms de processeur du
-forfait gratuit : 72 contrôles à l'heure. En production, la ronde demandera le cinquième et dernier déclencheur planifié
+manquantes et les formulaires ne sont pas contrôlés. Deux sites par passage, pour tenir dans les 10 ms de processeur du
+forfait gratuit : 24 contrôles à l'heure, donc 576 par jour. En production, la ronde demandera le cinquième et dernier déclencheur planifié
 gratuit du compte.
 
 ### M04 : correction jusqu'à la fermeture
@@ -188,7 +188,7 @@ du propriétaire.
 | Schéma `0005_equipe.sql` sur `atlas-preprod` | 15 instructions passées ; comptes avant et après identiques (18 sites, 3 demandes, 1 compte, 2 versions) : le schéma n'a fait qu'ajouter |
 | Données d'essai | « Ébénisterie de l'Estran » (page sur mesure) ajoutée ; « Bistro du Havre » reçoit un formulaire de rendez-vous et un bouton « Réserver » qui y mène. 19 commerces, tous inventés |
 | Déploiement | commit `3d9647b`, Worker de préproduction déployé à 06 h 01 UTC |
-| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; premier passage à 06 h 10 UTC : 6 sites contrôlés, 0 problème, 0 échec |
+| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; passages de 06 h 10 et 06 h 15 UTC réussis : 6 sites chacun, 0 problème, 0 échec. Mais 15,6 et 17,0 ms de processeur, au-dessus des 10 ms du forfait gratuit : la ronde est ramenée à deux sites par passage |
 | Production | inchangée : dernier déploiement à 01 h 13 UTC (portail), aucun déclencheur planifié, branche `main` au commit `b38aaf5` |
 
 Pas vérifié : l'écran de la préproduction dans un navigateur (le Chrome du propriétaire n'était pas joignable cette nuit-là),

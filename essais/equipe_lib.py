@@ -14,5 +14,5 @@ async def pret(pg, n=1, t=25000):
     await pg.wait_for_function("(n) => document.querySelectorAll('.fenetre.pret').length >= n", arg=n, timeout=t); await pg.wait_for_timeout(900)
 async def site_id(pg, nom):
     return await pg.evaluate("(nom) => { const a = [...document.querySelectorAll('.case')].find((li) => li.querySelector('h3').textContent === nom); return a ? +a.dataset.id : 0 }", nom)
-async def cron(pg, fois=1):   # un passage contrôle six sites ; fois=4 couvre tous les commerces d'essai
+async def cron(pg, fois=1):   # un passage contrôle deux sites ; fois=10 couvre tous les commerces d'essai
     for _ in range(fois): await pg.request.get(BASE + "/__scheduled?cron=*/5+*+*+*+*")

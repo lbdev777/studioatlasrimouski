@@ -62,8 +62,9 @@ export async function controlerSurDemande(env, origine, row, qui) {
 }
 // La ronde automatique (toutes les cinq minutes) : les sites jamais contrôlés ou changés depuis leur contrôle (le plus récemment
 // modifié d'abord), puis ceux dont le contrôle a échoué (une tentative à l'heure), puis ceux contrôlés il y a plus d'un jour.
-// Six sites par passage : sur le forfait gratuit, un passage n'a que 10 ms de processeur. À ce rythme, 72 contrôles à l'heure.
-const PAR_RONDE = 6;
+// Deux sites par passage : sur le forfait gratuit, un passage n'a que 10 ms de processeur, et un contrôle en coûte environ 2,7
+// sur Cloudflare (mesuré en préproduction le 22 décembre 2026 : 15,6 et 17,0 ms pour six sites). À ce rythme, 24 contrôles à l'heure.
+const PAR_RONDE = 2;
 export async function ronde(env, origine) {
   const DB = env.DB, now = Date.now(), frais = "c.ts IS NULL OR (c.vu != s.modifie AND c.ts < s.modifie)";
   const { results } = await DB.prepare(`SELECT s.* FROM sites s LEFT JOIN controles c ON c.site_id = s.id
