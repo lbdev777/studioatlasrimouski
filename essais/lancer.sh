@@ -10,6 +10,6 @@ pkill -f "wrangler dev --env preprod" 2>/dev/null; pkill -f "workerd serve" 2>/d
 for f in donnees/0001_base.sql donnees/0002_portail.sql donnees/0003_ventes.sql donnees/0004_tel.sql; do $W d1 execute atlas-preprod --env preprod --local --persist-to "$ETAT" --file "$f" > /dev/null || { echo "schéma refusé : $f"; exit 1; }; done
 ($W dev --env preprod --port 8787 --ip 127.0.0.1 --persist-to "$ETAT" > "$ETAT/dev.log" 2>&1 &)
 for i in $(seq 1 40); do sleep 1; curl -s -o /dev/null http://localhost:8787/client && break; done
-node worker/securite.test.mjs && node essais/portail.test.mjs; code=$?
+node worker/securite.test.mjs && node essais/portail.test.mjs && node essais/bureau.test.mjs; code=$?
 [ -n "$GARDER" ] || { pkill -f "wrangler dev --env preprod"; pkill -f "workerd serve"; }
 exit $code

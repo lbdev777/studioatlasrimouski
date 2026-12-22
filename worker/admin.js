@@ -37,9 +37,13 @@ function getCookie(request, name) {
   const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return m ? m[1] : "";
 }
-async function isLogged(request, env) {
+// Le bureau (/employee) est hors du chemin /admin : il reçoit la même session dans un second témoin, limité à son chemin.
+// Quand les employés auront leurs propres comptes, c'est ce témoin-là qui portera leur session.
+export const COOKIE_BUREAU = "atlas_bureau";
+const temoin = (nom, val, chemin, duree) => `${nom}=${val}; Path=${chemin}; Max-Age=${duree}; HttpOnly; Secure; SameSite=Strict`;
+export async function isLogged(request, env, nom = COOKIE) {
   if (!env.ADMIN_PASSWORD) return false;
-  const v = getCookie(request, COOKIE);
+  const v = getCookie(request, nom);
   const [ts, sig] = v.split(".");
   if (!ts || !sig) return false;
   if (Date.now() - Number(ts) > SESSION_DAYS * 864e5) return false;
@@ -119,14 +123,14 @@ function page(title, current, body, counts = {}) {
 <title>${esc(title)} · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
 <header class="top"><a class="brand" href="/admin">${LOGO}<span>Studio Atlas · Admin</span></a>
 <div class="right"><a href="/" target="_blank" rel="noopener">Voir le site</a><a href="/admin/logout">Se déconnecter</a></div></header>
-<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
+<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/bureau", "Bureau", "bureau")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
 <main>${body}</main></div></body></html>`);
 }
 
-function loginPage(error = "", status) {
+function loginPage(error = "", status, suite = "") {
   return html(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Connexion · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body class="login">
-<form method="post" action="/admin/login">${LOGO}<h1 style="font-size:22px">Admin Studio Atlas</h1>
+<form method="post" action="/admin/login">${suite ? `<input type="hidden" name="suite" value="${esc(suite)}">` : ""}${LOGO}<h1 style="font-size:22px">${suite ? "Bureau Studio Atlas" : "Admin Studio Atlas"}</h1>
 ${error ? `<div class="err">${esc(error)}</div>` : ""}
 <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required autofocus></label>
 <button type="submit">Se connecter</button></form></body></html>`, status || (error ? 401 : 200));
@@ -411,26 +415,31 @@ export async function handleAdmin(request, env, url) {
     const fails = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_echecs WHERE ip_h = ? AND ts > ?").bind(ip_h, now - 15 * 60e3).first();
     if ((fails?.n || 0) >= 5) return loginPage("Trop d'essais ratés. Réessayez dans 15 minutes.", 429);
     const fd = await request.formData();
-    const pw = String(fd.get("password") || "").slice(0, 200);
+    const pw = String(fd.get("password") || "").slice(0, 200), suite = fd.get("suite") === "/employee" ? "/employee" : "";
     if (!env.ADMIN_PASSWORD || !safeEqual(await sha(pw), await sha(env.ADMIN_PASSWORD))) {
       await env.DB.prepare("INSERT INTO login_echecs (ip_h, ts) VALUES (?, ?)").bind(ip_h, now).run();
       if (Math.random() < 0.1) await env.DB.prepare("DELETE FROM login_echecs WHERE ts < ?").bind(now - 864e5).run();
       await new Promise((r) => setTimeout(r, 800));
       const left = 4 - (fails?.n || 0);
-      return loginPage(left > 0 ? `Mot de passe incorrect. Encore ${left} essai${left > 1 ? "s" : ""} avant un blocage de 15 minutes.` : "Trop d'essais ratés. Réessayez dans 15 minutes.", left > 0 ? 401 : 429);
+      return loginPage(left > 0 ? `Mot de passe incorrect. Encore ${left} essai${left > 1 ? "s" : ""} avant un blocage de 15 minutes.` : "Trop d'essais ratés. Réessayez dans 15 minutes.", left > 0 ? 401 : 429, suite);
     }
     await env.DB.prepare("DELETE FROM login_echecs WHERE ip_h = ?").bind(ip_h).run();
     const ts = String(Date.now());
     const val = ts + "." + (await hmac(env.ADMIN_PASSWORD + ":session", ts));
-    const h = new Headers({ location: "/admin", "cache-control": "no-store" });
-    h.append("set-cookie", `${COOKIE}=${val}; Path=/admin; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Strict`);
+    const h = new Headers({ location: suite || "/admin", "cache-control": "no-store" });
+    h.append("set-cookie", temoin(COOKIE, val, "/admin", SESSION_DAYS * 86400));
+    h.append("set-cookie", temoin(COOKIE_BUREAU, val, "/employee", SESSION_DAYS * 86400));
     h.append("set-cookie", `atlas_moi=1; Path=/; Max-Age=${365 * 86400}; Secure; SameSite=Lax`);
     return new Response(null, { status: 303, headers: h });
   }
   if (p === "/admin/logout") {
-    return redirect("/admin", { "set-cookie": `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+    const h = new Headers({ location: "/admin", "cache-control": "no-store" });
+    h.append("set-cookie", temoin(COOKIE, "", "/admin", 0)); h.append("set-cookie", temoin(COOKIE_BUREAU, "", "/employee", 0));
+    return new Response(null, { status: 303, headers: h });
   }
-  if (!(await isLogged(request, env))) return p === "/admin/api/live" ? new Response("{}", { status: 401 }) : loginPage();
+  if (!(await isLogged(request, env))) return p === "/admin/api/live" ? new Response("{}", { status: 401 }) : loginPage("", undefined, p === "/admin/bureau" ? "/employee" : "");
+  // Passage vers le bureau : une session de la console ouverte avant l'arrivée du bureau y gagne son témoin.
+  if (p === "/admin/bureau") return redirect("/employee", { "set-cookie": temoin(COOKIE_BUREAU, getCookie(request, COOKIE), "/employee", SESSION_DAYS * 86400) });
   try { await env.DB.prepare("INSERT INTO admin_ips (ip_h, dernier) VALUES (?, ?) ON CONFLICT(ip_h) DO UPDATE SET dernier = excluded.dernier").bind(await ipHash(request, env), Date.now()).run(); } catch {}
   if (p === "/admin/api/live") {
     return new Response(JSON.stringify(await liveData(env)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

@@ -113,7 +113,9 @@ export const ORDRE_DEFAUT = ["apropos", "services", "rdv", "soumission", "galeri
 // ---------- rendu d'un site ----------
 // mode : « apercu » (lien privé envoyé au commerce), « composer » (outil public Composer mon site, rien n'est enregistré)
 // ou « enligne » (site d'un client, sur son domaine).
-export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
+// suivi : false pour le bureau du studio. La page ne compte alors aucune ouverture et ses formulaires n'envoient rien :
+// un employé qui regarde un site ne doit ni fausser « ouvert par le commerce », ni créer une fausse demande.
+export function renderSite(row, { mode = "apercu", origine = ORIGINE, suivi = true } = {}) {
   const d = lireData(row);
   const theme = THEMES[row.theme] ? row.theme : "cabinet";
   const D = design(theme, d);
@@ -294,9 +296,9 @@ ${L.titre ? `<h2 id="h-${k}">${esc(L.titre)}</h2>` : ""}${L.intro ? `<p class="i
   }).replace(/</g, "\\u003c")}</script>` : "";
 
   const heures = Object.fromEntries(ouvertsJours.map(([k]) => [k, d.horaire[k]]));
-  const beacon = apercu ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${lienSlug}/v',b)))fetch('/apercu/${lienSlug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
+  const beacon = apercu && suivi ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${lienSlug}/v',b)))fetch('/apercu/${lienSlug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
   // Formulaires : vrais envois en ligne ; dans un aperçu ou dans Composer, un message explique qu'ils ne partent pas.
-  const formsJs = d.formRdv || d.formSoumission || d.formContact || d.avis ? (enligne
+  const formsJs = d.formRdv || d.formSoumission || d.formContact || d.avis ? (enligne && suivi
     ? `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note'),b=f.querySelector('button');b.disabled=true;n.textContent='Envoi…';var o={};new FormData(f).forEach(function(v,k){o[k]=v});o.duree=Date.now()-T0;fetch(f.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.reset();n.textContent=f.dataset.frm==='avis'?'Merci! Votre avis sera publié après vérification.':'Merci! Votre demande est envoyée. On vous répond rapidement.';n.className='frm-note ok';}else{n.textContent=j.error||'L\\'envoi n\\'a pas fonctionné. Appelez-nous.';}b.disabled=false;}).catch(function(){n.textContent='L\\'envoi n\\'a pas fonctionné. Appelez-nous.';b.disabled=false;});});});`
     : `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note');n.textContent=f.dataset.frm==='avis'?'Ceci est un aperçu : les avis ne s\\'envoient pas encore. Une fois le site en ligne, chaque avis est vérifié avant d\\'être publié.':'Ceci est un aperçu : le formulaire ne s\\'envoie pas encore. Une fois le site en ligne, chaque demande arrive par courriel.';n.className='frm-note ok';});});`) : "";
   // Composer : la page parente reçoit la position de chaque section (glisser-déposer, barre d'outils) et la sélection.
@@ -562,7 +564,7 @@ export async function handleApercu(request, env, ctx, url) {
 
 // Page conçue sur mesure par Studio Atlas (dossier sur-mesure/ du dépôt) : servie à la place du gabarit.
 // Elle porte trois repères que le Worker remplit : {{BANDEAU}} et {{FIN}} (aperçu seulement) et {{SCRIPT}}.
-async function pageSurMesure(env, url, row, mode) {
+export async function pageSurMesure(env, url, row, mode, suivi = true) {
   const d = lireData(row);
   if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
   const r = await env.ASSETS.fetch(new Request(url.origin + "/" + d.surMesure));
@@ -575,7 +577,7 @@ async function pageSurMesure(env, url, row, mode) {
 <p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="sa-btn" href="${lien}">Je veux ce site</a> <a class="sa-btn sa-ghost" href="${ORIGINE}/forfaits.html">Voir les prix</a></p>
 <p class="sa-petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
-  const script = apercu ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
+  const script = apercu && suivi ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
   return html.replace("{{BANDEAU}}", bandeau).replace("{{FIN}}", fin).replace("{{SCRIPT}}", script)
     .replace("{{ROBOTS}}", apercu ? '<meta name="robots" content="noindex, nofollow">' : "");
 }

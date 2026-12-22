@@ -6,6 +6,7 @@ import { serveImage } from "./photos.js";
 import { handleApercu, handleClientDomain } from "./sites.js";
 import { handlePortail } from "./portail.js";
 import { handleDemo } from "./demo.js";
+import { handleBureau } from "./bureau.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact.html", "/faq.html": "/contact.html", "/processus": "/", "/processus.html": "/", "/services": "/forfaits.html", "/services.html": "/forfaits.html" };
@@ -139,6 +140,7 @@ async function route(request, env, ctx) {
 
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
     if (url.pathname === "/client" || url.pathname.startsWith("/client/")) return handlePortail(request, env, ctx, url);
+    if (url.pathname === "/employee" || url.pathname.startsWith("/employee/")) return handleBureau(request, env, url);
     if (url.pathname.startsWith("/demo/")) { const r = handleDemo(request, url); if (r) return r; }
     if (url.pathname === "/api/v" && request.method === "POST") {
       try { return await recordVisit(request, env); } catch (e) { console.error("Visite non comptée", e); return new Response(null, { status: 204 }); }
