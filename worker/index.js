@@ -96,7 +96,7 @@ async function lirePlafonne(corps, max) {
 }
 
 export default {
-  // Atlas Monitor : la ronde automatique des sites (toutes les cinq minutes, là où un déclencheur est configuré).
+  // Atlas Monitor : la ronde automatique des sites (toutes les deux minutes, là où un déclencheur est configuré).
   async scheduled(event, env, ctx) {
     if (env.DB) ctx.waitUntil(ronde(env, "https://" + (env.HOTE_PREPROD || "studioatlasrimouski.ca")));
   },

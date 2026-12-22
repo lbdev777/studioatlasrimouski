@@ -58,8 +58,8 @@ const etat = async (cookie) => (await appel("/employee/etat", { cookie })).json(
 const agit = (cookie, chemin, json = {}) => appel(chemin, { cookie, json });
 const dossiers = async (cookie, id) => (await appel(`/employee/sites/${id}/dossiers`, { cookie })).json();
 const edition = async (cookie, id) => (await appel(`/employee/sites/${id}/edition`, { cookie })).json();
-// Un passage de la ronde contrôle deux sites, les plus récemment modifiés d'abord.
-const cron = async (fois = 1) => { let r; for (let i = 0; i < fois; i++) r = await appel("/__scheduled?cron=*/5+*+*+*+*"); return r; };
+// Un passage de la ronde contrôle un site, le plus récemment modifié d'abord.
+const cron = async (fois = 1) => { let r; for (let i = 0; i < fois; i++) r = await appel("/__scheduled?cron=*/2+*+*+*+*"); return r; };
 
 let A, B, C, nadia, marc, rose, paul;
 await essai("M02 · le code TOTP suit la norme (vecteur de la RFC 6238)", async () => {

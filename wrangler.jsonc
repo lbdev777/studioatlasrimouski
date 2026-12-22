@@ -52,7 +52,7 @@
       "preview_urls": false,
       "vars": { "HOTE_PREPROD": "studioatlasrimouski-preprod.1608qc.workers.dev" },
       // Atlas Monitor : contrôle automatique des sites d'essai (compris dans Workers, sans frais).
-      "triggers": { "crons": ["*/5 * * * *"] },
+      "triggers": { "crons": ["*/2 * * * *"] },
       "send_email": [
         { "name": "EMAIL", "destination_address": "studioatlasrimouski@gmail.com" }
       ],

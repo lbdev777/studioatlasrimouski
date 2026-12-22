@@ -130,7 +130,7 @@ async def main():
 
         # ---- 5 : Atlas Monitor détecte seul un problème ----
         await pause(adm, 700); await scene(None)
-        await cron(adm, 10); await rafraichir(nadia)
+        await cron(adm, 20); await rafraichir(nadia)
         vrai("Vérifié" in await texte(nadia, f'.case[data-id="{bistro}"] .veille') and await nadia.locator(f'.case[data-id="{bistro}"] .bande.signal').count() == 0, "M03 · après la ronde automatique, le site est vérifié et sans alerte")
         # Cause réelle : le propriétaire retire le formulaire de rendez-vous dans la console. La section « rdv » disparaît ; le bouton « Réserver » y mène toujours.
         await scene("adm", "5. Cause réelle : le formulaire de rendez-vous est retiré du site. Le bouton Réserver y mène encore")

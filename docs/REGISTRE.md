@@ -106,15 +106,15 @@ oblige à réactiver les employés.
 
 | Demandé | État | Preuve |
 | --- | --- | --- |
-| Détection automatique des liens internes brisés | Fait | `worker/moniteur.js` ; ronde toutes les 5 minutes (préproduction), plus un contrôle après chaque publication et restauration |
+| Détection automatique des liens internes brisés | Fait | `worker/moniteur.js` ; ronde toutes les 2 minutes (préproduction), plus un contrôle après chaque publication et restauration |
 | Commerce, page, élément, diagnostic, heure, état de l'intervention | Fait | scénario, étape 6 |
 | Cliquer l'alerte mène à l'élément, mis en évidence | Fait | scénario, étape 7 : le bouton « Réserver » est encadré en rouge dans la page |
 | Un site jamais vérifié n'est pas présenté comme sain | Fait | « Jamais vérifié », « Modifié, à revérifier », ou « Vérifié à … » ; essai M03 |
 | Aucune alerte créée à la main | Fait | une alerte naît et se ferme seulement dans `controler()` ; essai : créer, résoudre, fermer sont refusés |
 
 Limites connues : un seul contrôle (les liens `#section` de la page d'accueil). Les liens vers d'autres sites, les images
-manquantes et les formulaires ne sont pas contrôlés. Deux sites par passage, pour tenir dans les 10 ms de processeur du
-forfait gratuit : 24 contrôles à l'heure, donc 576 par jour. En production, la ronde demandera le cinquième et dernier déclencheur planifié
+manquantes et les formulaires ne sont pas contrôlés. Un site par passage, toutes les 2 minutes, pour tenir dans les 10 ms de
+processeur du forfait gratuit : 30 contrôles à l'heure, donc 720 par jour. En production, la ronde demandera le cinquième et dernier déclencheur planifié
 gratuit du compte.
 
 ### M04 : correction jusqu'à la fermeture
@@ -188,7 +188,7 @@ du propriétaire.
 | Schéma `0005_equipe.sql` sur `atlas-preprod` | 15 instructions passées ; comptes avant et après identiques (18 sites, 3 demandes, 1 compte, 2 versions) : le schéma n'a fait qu'ajouter |
 | Données d'essai | « Ébénisterie de l'Estran » (page sur mesure) ajoutée ; « Bistro du Havre » reçoit un formulaire de rendez-vous et un bouton « Réserver » qui y mène. 19 commerces, tous inventés |
 | Déploiement | commit `3d9647b`, Worker de préproduction déployé à 06 h 01 UTC |
-| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; passages de 06 h 10 et 06 h 15 UTC réussis : 6 sites chacun, 0 problème, 0 échec. Mais 15,6 et 17,0 ms de processeur, au-dessus des 10 ms du forfait gratuit : la ronde est ramenée à deux sites par passage |
+| Ronde automatique | déclencheur `*/5 * * * *` inscrit ; passages de 06 h 10 et 06 h 15 UTC réussis : 6 sites chacun, 0 problème, 0 échec. Mais 15,6 et 17,0 ms de processeur, au-dessus des 10 ms du forfait gratuit. Ramenée à deux sites : 9,1 ms, trop juste. Réglage final : un site par passage, toutes les 2 minutes |
 | Production | inchangée : dernier déploiement à 01 h 13 UTC (portail), aucun déclencheur planifié, branche `main` au commit `b38aaf5` |
 
 Pas vérifié : l'écran de la préproduction dans un navigateur (le Chrome du propriétaire n'était pas joignable cette nuit-là),
@@ -337,7 +337,7 @@ retirée en production (demande de fusion 88).
 | --- | --- | --- |
 | Worker de production | `studioatlasrimouski` | en ligne |
 | Base de production | D1 `atlas-admin` | schéma `0001` ; `0002_portail.sql` **pas appliqué** ; `0005_equipe.sql` **pas appliqué** (ligne non revérifiée le 22 décembre : la base de production n'a pas été interrogée pendant les missions M01 à M08) |
-| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/5 * * * *` (ronde d'Atlas Monitor) depuis le 22 décembre 2026 |
+| Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) depuis le 22 décembre 2026 |
 | Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0005_equipe.sql` (appliqué le 22 décembre 2026), 19 commerces inventés |
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
 | Verrou de préproduction | Cloudflare Access « Studio Atlas - Préproduction » | tout l'hôte, deux courriels du propriétaire |
