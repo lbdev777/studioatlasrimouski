@@ -1,0 +1,45 @@
+{
+  "note": "Source unique des forfaits de Studio Atlas : le site public (outils/site.py), le portail, la console et, plus tard, la facturation lisent ce fichier. Tarifs de travail de la phase 3, à valider par le propriétaire avant toute mise en production. Les minutes sont des objectifs internes de gestion : elles ne paraissent jamais en public.",
+  "statut": "proposition",
+  "devise": "CAD",
+  "forfaits": [
+    {
+      "cle": "essentiel", "nom": "Essentiel", "mois": 30, "creation": 99, "sections": 5, "modifs": 2, "minutes": 10,
+      "pour": "Les petites entreprises qui ont besoin d'une présence web simple et professionnelle.",
+      "inclus": ["Une page", "Jusqu'à 5 sections", "La présentation de votre entreprise", "Vos coordonnées et vos heures d'ouverture", "L'hébergement et l'entretien technique", "L'adaptation au cellulaire", "L'accès à votre portail", "2 modifications simples par mois, faites par Studio Atlas"]
+    },
+    {
+      "cle": "professionnel", "nom": "Professionnel", "mois": 49, "creation": 149, "sections": 8, "modifs": 3, "minutes": 10,
+      "pour": "Les commerces qui ont plus de contenu à montrer et qui veulent recevoir des demandes.",
+      "inclus": ["Tout l'Essentiel", "Un site plus complet, jusqu'à 8 sections", "Une galerie de photos, si elle sert votre commerce", "Vos services et vos prix", "Un formulaire : contact, demande de rendez-vous ou soumission, selon votre métier", "3 modifications simples par mois, faites par Studio Atlas"],
+      "precision": "Une demande de rendez-vous n'est pas un agenda en ligne : votre client propose un moment, vous recevez sa demande dans votre portail et vous confirmez avec lui."
+    },
+    {
+      "cle": "signature", "nom": "Signature", "mois": 79, "creation": 199, "sections": 12, "modifs": 4, "minutes": 15,
+      "pour": "Les commerces qui veulent un site à leur image, dessiné pour eux.",
+      "inclus": ["Tout le Professionnel", "Une direction artistique sur mesure", "Un site plus élaboré, jusqu'à 12 sections", "Des formulaires adaptés à votre commerce, dans la limite de ce que nous offrons aujourd'hui", "4 modifications simples par mois, faites par Studio Atlas", "Un accompagnement personnalisé"],
+      "precision": "Un site Signature tient sur une page, comme les autres. Un site de plusieurs pages se fait sur mesure."
+    },
+    {
+      "cle": "sur-mesure", "nom": "Sur mesure", "mois": null, "creation": null, "soumission": true, "sections": null, "modifs": null, "minutes": 15,
+      "pour": "Les projets plus complexes.",
+      "inclus": ["Sites de plusieurs pages", "Sites en deux langues", "Boutiques en ligne", "Liens avec d'autres outils", "Fonctions particulières"],
+      "precision": "Ces fonctions ne sont pas offertes d'emblée. On évalue d'abord la faisabilité, le coût, le délai et les conditions, puis on vous remet une soumission."
+    }
+  ],
+  "annuel": { "moisPayes": 10, "moisCouverts": 12, "creationOfferte": true },
+  "apercuGarde": { "forfaits": ["essentiel"], "creation": 0 },
+  "engagement": { "mois": 12, "preavisJours": 30 },
+  "garantie": { "heures": 48, "premiereAttenteHeures": 24 },
+  "modificationSimple": {
+    "definition": "Un changement à un élément qui existe déjà sur votre site, fait en une seule intervention.",
+    "exemples": ["Changer un numéro de téléphone", "Corriger un texte court", "Modifier un prix", "Ajuster des heures d'ouverture", "Remplacer une image existante"],
+    "exclus": ["Une nouvelle page", "Une nouvelle section", "Une refonte graphique", "Une nouvelle fonction"]
+  },
+  "horsForfait": { "prix": 15, "minutes": 30 },
+  "options": [
+    { "cle": "domaine", "nom": "Nom de domaine clé en main", "mois": 4, "rachat": 50, "detail": "On l'achète, on le renouvelle et on le branche. Votre propre domaine se branche sans frais." },
+    { "cle": "mention", "nom": "Retirer la mention « Site par Studio Atlas »", "mois": 5, "detail": "La petite ligne au bas de votre site disparaît." }
+  ],
+  "anciens": { "rendez-vous": "professionnel", "entreprise": "sur-mesure", "boutique": "sur-mesure" }
+}
