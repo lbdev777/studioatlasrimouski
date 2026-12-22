@@ -77,7 +77,7 @@ nav.side{background:#fff;border-right:1px solid #D2E5EE;padding:16px 10px;displa
 nav.side a{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600}
 nav.side a:hover{background:#F0F6F9}nav.side a[aria-current]{background:#E1EFF6;color:#123A6B}
 .badge{background:#123A6B;color:#fff;border-radius:999px;font-size:12px;padding:1px 8px;font-weight:700}
-main{padding:24px clamp(16px,3vw,40px);max-width:1180px;width:100%}
+main{padding:24px clamp(16px,3vw,40px);max-width:1180px;width:100%;min-width:0}
 .hd{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}.hd h1{font-size:24px}.hd .sub{color:#475B70}
 .live{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #D2E5EE;border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px}
 .live i{width:9px;height:9px;border-radius:50%;background:#1FAF5A;box-shadow:0 0 0 3px #1FAF5A33}

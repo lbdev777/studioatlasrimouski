@@ -13,6 +13,8 @@
 .ech-depasse,.ech-retard{border-color:var(--s-critique);background:var(--s-critique);color:#fff}
 .ech-depasse small,.ech-retard small{color:#fff}
 .ech-pause,.ech-sans{background:var(--s-fond);border-style:dashed}
+.ech-pause,.ech-sans{grid-template-columns:1fr}
+.ech-pause .ech-temps,.ech-sans .ech-temps{text-align:left;font-size:15px;font-weight:500;color:var(--s-gris)}
 .ech-regle{border-color:var(--s-vert);background:var(--s-ok-fond);color:var(--s-vert)}
 .etapes{list-style:none;margin:0;padding:0}
 .etapes li{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:8px 0 8px 30px;color:var(--s-gris)}

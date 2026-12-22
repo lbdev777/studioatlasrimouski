@@ -970,7 +970,7 @@ ${ventesHtml}
 <li>Créer l'aperçu ici (10 minutes) et ajouter quelques photos.</li>
 <li>Le montrer en personne sur votre cellulaire, ou envoyer le lien avec le message prêt à copier.</li>
 <li>Quand le commerce ouvre le lien, vous recevez un courriel : c'est le moment d'appeler.</li>
-<li>Il dit oui : vous changez le statut à « En ligne », vous branchez son domaine et vous l'ajoutez dans Clients.</li></ol></section>`;
+<li>Il dit oui : il remplit « Mise en route » dans son portail, vous l'inscrivez comme client depuis sa fiche, puis vous branchez son domaine et passez le statut à « En ligne ».</li></ol></section>`;
 }
 
 // Petit encadré pour l'accueil de l'admin : les aperçus ouverts dans les 7 derniers jours.

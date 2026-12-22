@@ -66,6 +66,8 @@ export async function traiter(env, request, origine, x, qui) {
   if (!(n >= 0) || n > 4e6) return { erreur: "Envoi trop lourd : moins de photos à la fois." };
   let fd; try { fd = await request.formData(); } catch { return { erreur: "Envoi illisible." }; }
   const c = Object.fromEntries(["action", "texte", "genre", "prix", "minutes", "employe", "priorite", "note"].map((k) => [k, typeof fd.get(k) === "string" ? fd.get(k) : ""]));
+  // Agir sur un dossier, c'est l'avoir ouvert : l'accusé de lecture ne dépend pas du chemin pris pour arriver au formulaire.
+  await D.marquerLu(env, x, "studio", qui.nom);
   if (c.action === "photo") return photoAuSite(env, origine, x, qui, +fd.get("piece") || 0);
   const lu = await D.lireImages(fd.getAll("photos"));
   return lu.erreur ? { erreur: lu.erreur } : D.agir(env, x, qui, c, lu.images);
@@ -86,7 +88,7 @@ ${erreur ? `<p class="ds-alerte" role="alert">${esc(erreur)}</p>` : ""}${message
 <section class="card"><h2 style="margin-top:0">Conversation</h2>${fil}
 ${ouvert && peut ? form(`<label>Message au commerçant<textarea name="texte" rows="3" maxlength="1500"></textarea></label>${D.CHAMP_PHOTOS}
 <div class="ds-boutons">${bouton("message", "Envoyer")}${x.etat === "attente" ? "" : bouton("attendre", "Envoyer et attendre sa réponse", "light")}</div>
-<p class="muted">« Attendre sa réponse » met le dossier en attente : il faut donc y écrire ce qu'il vous manque. ${x.genre === "hors" ? "" : x.attentes === 0 && Date.now() - x.complet <= D.PREMIERE ? "Les 48 heures repartiront à sa réponse." : "Le compte à rebours sera seulement suspendu : il reprendra où il s’est arrêté."}</p>`, ' enctype="multipart/form-data"') : ""}</section>
+<p class="muted">${x.etat === "attente" ? "Ce dossier attend la réponse du commerçant. Votre message s'ajoute à la conversation." : `« Attendre sa réponse » met le dossier en attente : il faut donc y écrire ce qu'il vous manque. ${x.genre === "hors" ? "" : x.attentes === 0 && Date.now() - x.complet <= D.PREMIERE ? "Les 48 heures repartiront à sa réponse." : "Le compte à rebours sera seulement suspendu : il reprendra où il s’est arrêté."}`}</p>`, ' enctype="multipart/form-data"') : ""}</section>
 ${ouvert && peut ? `<section class="card"><h2 style="margin-top:0">Fermer le dossier</h2>${form(`<label>Pour le commerçant : ce qui a été fait, ou pourquoi ce n'est pas possible<textarea name="texte" rows="3" maxlength="1500" required></textarea></label>
 <label>Temps passé, en minutes (objectif du forfait ${esc(f.nom)} : ${f.minutes} min)<input name="minutes" type="number" min="0" max="6000" inputmode="numeric"></label>
 <div class="ds-boutons">${bouton("faite", "C’est fait")}${bouton("refusee", "Refuser, avec cette justification", "danger")}</div>`)}</section>` : ""}
@@ -95,7 +97,7 @@ ${!ouvert && x.reponse ? `<section class="card"><h2 style="margin-top:0">${x.sta
 </div><aside class="ds-cote">${D.compteur(x)}
 <section class="card"><h2 style="margin-top:0">Dossier</h2>
 <p><b>${esc(D.GENRES[x.genre])}</b>${x.genre === "hors" && x.prix != null ? ` · ${argent(x.prix)} (${x.prix_etat === "accepte" ? "accepté" : x.prix_etat === "refuse" ? "refusé" : "en attente d’accord"})` : ""}</p>
-<p class="muted">${client ? `Forfait ${esc(f.nom)} : ${q.faites + q.cours} sur ${q.inclus} modification${q.inclus > 1 ? "s" : ""} comprise${q.inclus > 1 ? "s" : ""} en ${esc(q.mois)}.` : "Site en préparation : les demandes ne sont pas comptées, et aucun remboursement ne s’applique."}</p>
+<p class="muted">${client ? `Forfait ${esc(f.nom)} : ${q.faites + q.cours} sur ${q.inclus} modification${q.inclus > 1 ? "s" : ""} comprise${q.inclus > 1 ? "s" : ""} en ${esc(D.moisLisible(q.mois))}.` : "Site en préparation : les demandes ne sont pas comptées, et aucun remboursement ne s’applique."}</p>
 <p class="muted">Responsable : <b>${x.pris ? esc(x.responsable || x.pris_par || "Studio Atlas") : "personne"}</b>${x.vue ? ` · consultée le ${esc(D.quand(x.vue))}` : ""}</p>
 ${ouvert && peut ? `${form(`<div class="ds-boutons">${bouton("prendre", x.pris ? "Reprendre le dossier" : "Prendre en charge")}${x.etat === "attente" && x.prix_etat !== "propose" ? bouton("reprendre", "Lever l’attente", "light") : ""}</div>`)}
 ${qui.proprio && employes.length ? form(`<label>Confier à<select name="employe"><option value="0">Personne (remettre à l'équipe)</option>${employes.map((e) => `<option value="${e.id}"${e.id === x.responsable_id ? " selected" : ""}>${esc(e.nom)}</option>`).join("")}</select></label>${bouton("confier", "Confier", "light")}`) : ""}

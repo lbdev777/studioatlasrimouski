@@ -17,8 +17,10 @@ const signe = (qui) => (qui.proprio ? "Studio Atlas" : qui.nom);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const para = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, n);
 export const moisDe = (ts) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit" }).format(new Date(ts)).slice(0, 7);
+// « 2026-12 » → « décembre 2026 »
+export const moisLisible = (m) => new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(m + "-15T12:00:00Z"));
 export const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ts));
-export const duree = (ms) => { const m = Math.round(Math.abs(ms) / 60e3), h = Math.floor(m / 60); return h >= 48 ? `${Math.floor(h / 24)} j ${h % 24} h` : h ? `${h} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
+export const duree = (ms) => { const m = Math.round(Math.abs(ms) / 60e3), h = Math.floor(m / 60); return h > 48 ? `${Math.floor(h / 24)} j ${h % 24} h` : h ? `${h} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
 const note = (env, id, qui, action, detail, ts = Date.now()) => env.DB.prepare("INSERT INTO dossiers_journal (genre, ref, ts, qui, action, detail) VALUES ('demande',?,?,?,?,?)").bind(id, ts, qui, action, String(detail || "").slice(0, 600));
 
 // ---------- l'échéance ----------
@@ -257,7 +259,7 @@ export async function verifier(env) {
       AND NOT EXISTS (SELECT 1 FROM dossiers_journal j WHERE j.genre = 'demande' AND j.ref = c.id AND j.action = 'remboursement') LIMIT 20`).bind(now).all();
     for (const x of r.results || []) {
       const mois = moisDe(x.echeance), neuf = (await env.DB.prepare("INSERT OR IGNORE INTO remboursements (site_id, mois, dossier_id, montant, cree, modifie) VALUES (?,?,?,?,?,?)").bind(x.site_id, mois, x.id, forfaitDe(lireData(x)).mois || 0, now, now).run()).meta.changes;
-      await note(env, x.id, "Atlas", "remboursement", neuf ? `Échéance dépassée : remboursement du mois ${mois} inscrit « à vérifier »` : `Échéance dépassée : le mois ${mois} est déjà au registre des remboursements (un mois n'est remboursé qu'une fois)`, now).run();
+      await note(env, x.id, "Atlas", "remboursement", neuf ? `Échéance dépassée : remboursement de ${moisLisible(mois)} inscrit « à vérifier »` : `Échéance dépassée : ${moisLisible(mois)} est déjà au registre des remboursements (un mois n'est remboursé qu'une fois)`, now).run();
     }
   } catch (e) { console.error("Remboursements non vérifiés", String(e && e.message || e).slice(0, 160)); }
 }

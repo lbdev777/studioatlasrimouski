@@ -137,10 +137,10 @@ def faq(questions):
 
 
 CAPTURES = {
-    "connexion": ("L'entrée du portail sur un cellulaire : un bouton pour entrer avec Face ID ou son empreinte", "On entre avec son visage ou son empreinte."),
-    "accueil": ("L'accueil du portail : l'état du site, les demandes en cours et les modifications restantes du mois", "Tout votre site d'un coup d'œil."),
+    "connexion": ("L'entrée du portail sur un cellulaire : le nom du commerce et un seul bouton, Entrer, qui ouvre Face ID ou l'empreinte", "On entre avec son visage ou son empreinte."),
+    "accueil": ("L'accueil du portail : le site tel qu'il est en ligne, son adresse, le forfait et les modifications qu'il reste ce mois-ci", "Tout votre site d'un coup d'œil."),
     "horaire": ("La page Horaire du portail : les heures d'ouverture, jour par jour, à modifier soi-même", "Vous changez ce qui change souvent."),
-    "demande": ("Une demande de modification dans le portail : la conversation avec Studio Atlas, une photo jointe et le temps qu'il reste", "Ou vous nous le demandez."),
+    "demande": ("Une demande dans le portail : le temps qu'il reste, les étapes franchies, puis la conversation et la photo jointe", "Ou vous nous le demandez."),
 }
 
 
@@ -543,7 +543,7 @@ def engagements():
 
 <section class="bande" id="garantie" aria-labelledby="t-garantie"><div class="w">
  <h2 id="t-garantie" class="titre-large">Vos changements : {GARANTIE["heures"]} heures, ou votre mois est remboursé.</h2>
- <p class="chapo">Un changement compris dans votre forfait, demandé par texto ou par courriel, est en ligne dans les {GARANTIE["heures"]} heures. Sinon, on vous rembourse l'abonnement du mois en cours.</p>
+ <p class="chapo">Un changement compris dans votre forfait, demandé dans votre portail, par texto ou par courriel, est en ligne dans les {GARANTIE["heures"]} heures. Sinon, on vous rembourse l'abonnement du mois en cours.</p>
  <dl class="paroles paroles-clair paroles-deux marge">
   <div><dt>Ce qui compte comme un changement</dt><dd>Votre horaire, un prix, votre menu, vos coordonnées, un texte ou une photo à remplacer, dans la limite du nombre de modifications de votre forfait (de {mini} à {maxi} par mois). <a href="/forfaits#modification">Voir la définition</a>.</dd></div>
   <div><dt>Quand les {GARANTIE["heures"]} heures commencent</dt><dd>Au moment où on a reçu tout ce qu'il faut, comme le texte exact ou la photo. S'il manque quelque chose, on vous le demande, et les {GARANTIE["heures"]} heures commencent à votre réponse.</dd></div>
@@ -554,7 +554,7 @@ def engagements():
 
 <section class="bande bande-noire" aria-labelledby="t-soutien"><div class="w rail">
  <div><h2 id="t-soutien">Quand vous avez besoin de nous.</h2>
- <p class="chapo">Vous écrivez par texto ou par courriel. On répond en un jour ouvrable.</p></div>
+ <p class="chapo">Vous écrivez dans votre portail, par texto ou par courriel. On répond en un jour ouvrable.</p></div>
  <div class="prose-large">
   <p>Chaque client a un responsable attitré. C'est lui qui construit votre site, qui le connaît et qui répond à vos messages. Il n'y a pas de centre d'appels, pas de billet de soutien, pas de file d'attente.</p>
   <p><b>Une urgence sur votre site ?</b> Écrivez-nous : une panne qui dépend de nous passe avant tout le reste. <b>Un appareil perdu ou un employé qui part ?</b> Écrivez-nous tout de suite : on coupe ses accès à votre portail.</p>
