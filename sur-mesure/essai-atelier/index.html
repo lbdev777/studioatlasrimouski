@@ -53,6 +53,11 @@ footer{padding:30px 0;font-size:15px}
 <div><h2>Délai de fabrication</h2><p class="gros" data-champ="delai">{{champ:delai}}</p></div>
 <div><h2>Nous appeler</h2><p class="gros" data-champ="telephone">{{champ:telephone}}</p></div>
 </div></section>
+<section class="hero" id="meubles"><div class="w">
+<h2>Meubles et prix</h2>
+<ul data-champ="meubles">{{lignes:meubles}}<li><b>{1}</b>{?2}, {2}{/2}{?3} : {3}{/3}</li>{{/lignes}}</ul>
+<p data-champ="photo-atelier">{{lignes:photo-atelier}}<img src="/img/{1}?w=960" alt="L'atelier" width="960" height="640" loading="lazy" style="max-width:100%;height:auto">{{/lignes}}</p>
+</div></section>
 <section class="hero" id="heures"><div class="w">
 <h2>Heures d'ouverture</h2>
 <p data-champ="heures">{{champ:heures}}</p>

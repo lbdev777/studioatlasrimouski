@@ -1,0 +1,18 @@
+# En-têtes des fichiers statiques servis sans passer par le Worker (voir run_worker_first dans wrangler.jsonc).
+# Les polices doivent rester lisibles depuis les domaines des clients.
+/fonts/*
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=2592000
+/captures/*
+  X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=86400
+/*.css
+  X-Content-Type-Options: nosniff
+/*.js
+  X-Content-Type-Options: nosniff
+/favicon.svg
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'
+/og.png
+  X-Content-Type-Options: nosniff

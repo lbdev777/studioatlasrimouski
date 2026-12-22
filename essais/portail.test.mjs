@@ -204,12 +204,29 @@ await essai("rôles : l'employée gère l'horaire, les annonces et les demandes,
 });
 
 // ---------- 6. modifier son site ----------
+// Depuis la phase 3, un changement du commerçant se fait en deux temps : il le prépare (l'aperçu), puis il le confirme.
+// changer() fait les deux et retourne la réponse de la confirmation ; si la préparation est refusée, c'est elle qui revient.
+async function changer(chemin, opts) {
+  const r = await appel(chemin, { method: "POST", ...opts });
+  if (r.status !== 303 || !/\/confirmer$/.test(r.headers.location)) return r;
+  return appel(r.headers.location, { method: "POST", cookie: opts.cookie, ip: opts.ip, hote: opts.hote, origine: opts.origine, form: { action: "confirmer" } });
+}
 const m_ = async (section, cookie = A.cookie) => (await appel(`/client/s/${A.id}/${section}`, { cookie })).texte.match(/name="m" value="(\d+)"/)[1];
 await essai("prix : le changement paraît sur le site, entre dans l'historique, et s'annule", async () => {
   A.slug = await slug(A.id);
   assert.ok((await appel(`/apercu/${A.slug}`)).texte.includes("14,99 $"));
-  let r = await appel(`/client/s/${A.id}/prix`, { method: "POST", cookie: A.cookie, form: [["m", await m_("prix")], ["n", "Burger"], ["p", "16.99"], ["d", "Boeuf, cheddar"], ["n", "Poutine"], ["p", "9 $"], ["d", ""], ["n", ""], ["p", ""], ["d", ""]] });
-  assert.equal(r.status, 303); assert.equal(r.headers.location, `/client/s/${A.id}?ok=prix`);
+  const neuf = [["m", await m_("prix")], ["n", "Burger"], ["p", "16.99"], ["d", "Boeuf, cheddar"], ["n", "Poutine"], ["p", "9 $"], ["d", ""], ["n", ""], ["p", ""], ["d", ""]];
+  // Préparé, pas confirmé : le site public n'a pas bougé, et la page de confirmation montre ce qui changera.
+  let r = await appel(`/client/s/${A.id}/prix`, { method: "POST", cookie: A.cookie, form: neuf });
+  assert.equal(r.status, 303); assert.equal(r.headers.location, `/client/s/${A.id}/confirmer`);
+  assert.ok((await appel(`/apercu/${A.slug}`)).texte.includes("14,99 $"), "rien n'est en ligne avant la confirmation");
+  const conf = (await appel(`/client/s/${A.id}/confirmer`, { cookie: A.cookie })).texte;
+  assert.ok(conf.includes("14,99 $ → 16,99 $") && /<iframe src="\/client\/s\/\d+\/site\?j=[^"]+&amp;attente=1"/.test(conf), "la confirmation montre le changement et l'aperçu");
+  const vue = conf.match(/<iframe src="([^"]+)"/)[1].replace(/&amp;/g, "&");
+  assert.ok((await appel(vue)).texte.includes("16,99 $"), "l'aperçu montre le site avec le changement, sans session (jeton)");
+  assert.equal((await appel(vue.replace(/\/s\/\d+\//, `/s/${B.id}/`))).status, 401, "le jeton d'un site n'ouvre pas la vue d'un autre");
+  r = await appel(`/client/s/${A.id}/confirmer`, { method: "POST", cookie: A.cookie, form: { action: "confirmer" } });
+  assert.equal(r.status, 303); assert.equal(r.headers.location, `/client/s/${A.id}?ok=publie`);
   const site = (await appel(`/apercu/${A.slug}`)).texte; assert.ok(site.includes("16,99 $") && !site.includes("14,99 $"));
   const h = (await appel(`/client/s/${A.id}/historique`, { cookie: A.cookie })).texte; assert.ok(h.includes("Burger : 14,99 $ → 16,99 $"));
   const v = h.match(/historique\/(\d+)\/restaurer/)[1];
@@ -223,13 +240,13 @@ await essai("prix : sans changement, rien n'est enregistré", async () => {
   assert.equal(r.headers.location, `/client/s/${A.id}?ok=rien`);
 });
 await essai("saisie hostile : le code tapé dans un champ s'affiche comme du texte, jamais comme du code", async () => {
-  const r = await appel(`/client/s/${A.id}/prix`, { method: "POST", cookie: A.cookie, form: [["m", await m_("prix")], ["n", `<script>alert(1)</script>`], ["p", `"><img src=x onerror=alert(1)>`], ["d", "{{BANDEAU}} ${7*7}"]] });
+  const r = await changer(`/client/s/${A.id}/prix`, { cookie: A.cookie, form: [["m", await m_("prix")], ["n", `<script>alert(1)</script>`], ["p", `"><img src=x onerror=alert(1)>`], ["d", "{{BANDEAU}} ${7*7}"]] });
   assert.equal(r.status, 303);
-  for (const page of [(await appel(`/apercu/${A.slug}`)).texte, (await appel(`/client/s/${A.id}/prix`, { cookie: A.cookie })).texte, (await appel(`/client/s/${A.id}/historique`, { cookie: A.cookie })).texte, (await appel(`/admin/portail`, { cookie: admin, ip: "10.0.9.1" })).texte]) {
+  for (const page of [(await appel(`/apercu/${A.slug}`)).texte, (await appel(`/client/s/${A.id}/prix`, { cookie: A.cookie })).texte, (await appel(`/client/s/${A.id}/historique`, { cookie: A.cookie })).texte, (await appel(`/admin/journal`, { cookie: admin, ip: "10.0.9.1" })).texte]) {
     assert.ok(!page.includes("<script>alert(1)") && !page.includes("<img src=x"), "aucune balise injectée");
   }
   assert.ok((await appel(`/apercu/${A.slug}`)).texte.includes("&lt;script&gt;alert(1)"));
-  await appel(`/client/s/${A.id}/prix`, { method: "POST", cookie: A.cookie, form: [["m", await m_("prix")], ["n", "Burger"], ["p", "14,99 $"], ["d", "Boeuf, cheddar"], ["n", "Poutine"], ["p", "9 $"], ["d", ""]] });
+  await changer(`/client/s/${A.id}/prix`, { cookie: A.cookie, form: [["m", await m_("prix")], ["n", "Burger"], ["p", "14,99 $"], ["d", "Boeuf, cheddar"], ["n", "Poutine"], ["p", "9 $"], ["d", ""]] });
 });
 await essai("validations : une erreur n'enregistre rien et garde ce qui a été tapé", async () => {
   const r = await appel(`/client/s/${A.id}/coordonnees`, { method: "POST", cookie: A.cookie, form: { m: await m_("coordonnees"), telephone: "123", courriel: "alice@exemple.com", adresse: "1, rue Essai", ville: "Rimouski", codepostal: "" } });
@@ -237,14 +254,23 @@ await essai("validations : une erreur n'enregistre rien et garde ce qui a été 
   assert.ok(!(await appel(`/client/s/${A.id}/coordonnees`, { cookie: A.cookie })).texte.includes("alice@exemple.com"));
 });
 await essai("deux modifications en même temps : la deuxième est refusée, rien n'est écrasé", async () => {
-  const vieux = await m_("annonce");
-  assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, form: { m: vieux, annonce: "Fermé lundi" } })).status, 303);
-  const r = await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.eve, ip: "10.0.3.1", form: { m: vieux, annonce: "Ouvert lundi" } });
-  assert.equal(r.status, 422); assert.ok(r.texte.includes("a été modifié depuis"));
+  const vieux = await m_("annonce"), poster = (cookie, ip, annonce) => appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie, ip, form: { m: vieux, annonce } });
+  // Les deux préparent à partir du même état. La première confirmée passe ; la seconde est renvoyée à sa page, avec ce qu'elle avait écrit.
+  assert.equal((await poster(A.cookie, undefined, "Fermé lundi")).headers.location, `/client/s/${A.id}/confirmer`);
+  assert.equal((await poster(A.eve, "10.0.3.1", "Ouvert lundi")).headers.location, `/client/s/${A.id}/confirmer`);
+  assert.equal((await appel(`/client/s/${A.id}/confirmer`, { method: "POST", cookie: A.cookie, form: { action: "confirmer" } })).headers.location, `/client/s/${A.id}?ok=publie`);
+  const r = await appel(`/client/s/${A.id}/confirmer`, { method: "POST", cookie: A.eve, ip: "10.0.3.1", form: { action: "confirmer" } });
+  assert.equal(r.headers.location, `/client/s/${A.id}/annonce?reprendre=1&conflit=1`);
+  const page = (await appel(r.headers.location, { cookie: A.eve, ip: "10.0.3.1" })).texte;
+  assert.ok(page.includes("a été modifié depuis") && page.includes('value="Ouvert lundi"'), "elle retrouve ce qu'elle avait écrit, avec l'avertissement");
   assert.ok((await appel(`/apercu/${A.slug}`)).texte.includes("Fermé lundi"));
+  // Une page ouverte avant le changement est refusée dès la préparation.
+  const tard = await poster(A.eve, "10.0.3.1", "Encore autre chose");
+  assert.equal(tard.status, 422); assert.ok(tard.texte.includes("a été modifié depuis"));
+  assert.equal((await appel(`/client/s/${A.id}/confirmer`, { method: "POST", cookie: A.eve, ip: "10.0.3.1", form: { action: "annuler" } })).headers.location, `/client/s/${A.id}?ok=annule`);
 });
 await essai("formulaire trop gros ou d'un autre site : refusé", async () => {
-  assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, form: { m: await m_("annonce"), annonce: "x".repeat(70000) } })).status, 413);
+  assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, form: { m: await m_("annonce"), annonce: "x".repeat(70000) } })).status, 400);
   assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, origine: "https://pirate.example", form: { m: await m_("annonce"), annonce: "Depuis un autre site" } })).status, 403);
   assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, origine: null, form: { m: await m_("annonce"), annonce: "Sans origine" } })).status, 403);
   assert.equal((await appel(`/client/s/${A.id}/annonce`, { method: "POST", cookie: A.cookie, origine: "null", entetes: { "sec-fetch-site": "cross-site" }, form: { m: await m_("annonce"), annonce: "Origine masquée, autre site" } })).status, 403);
@@ -317,7 +343,7 @@ await essai("demandes : le site en ligne reçoit, le bon commerçant voit, l'aut
   assert.equal((await env("garage-essai-b.test", "Client du garage", "Mes freins grincent", "10.0.5.2")).json().ok, true);
   const a = (await appel(`/client/s/${A.id}/demandes`, { cookie: A.cookie })).texte, b = (await appel(`/client/s/${B.id}/demandes`, { cookie: B.cookie, ip: "10.0.2.1" })).texte;
   assert.ok(a.includes("Client du resto") && !a.includes("Client du garage")); assert.ok(b.includes("Client du garage") && !b.includes("Client du resto"));
-  assert.ok((await appel(`/client/s/${A.id}`, { cookie: A.eve, ip: "10.0.3.1" })).texte.match(/Aucune nouvelle|1 nouvelle/));
+  assert.ok((await appel(`/client/s/${A.id}`, { cookie: A.eve, ip: "10.0.3.1" })).texte.includes("Mes clients"));
   A.demande = a.match(/demandes\/(\d+)"/)[1]; B.demande = b.match(/demandes\/(\d+)"/)[1];
 });
 await essai("demandes : statut et note, seulement sur ses propres demandes", async () => {
@@ -335,13 +361,20 @@ await essai("export : seulement ses demandes, formules de tableur neutralisées"
 });
 
 // ---------- 9. changements demandés au studio ----------
-await essai("changement demandé : reçu dans la console avec son horloge, puis réponse visible par le client", async () => {
-  assert.equal((await appel(`/client/s/${A.id}/aide`, { method: "POST", cookie: A.cookie, form: { texte: "Ajouter une photo de la terrasse" } })).headers.location, `/client/s/${A.id}/aide?ok=1`);
-  const c = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
-  assert.ok(c.includes("Ajouter une photo de la terrasse") && c.includes("Reste 47 h") && c.includes("Resto Essai A"));
-  const id = c.match(/changements\/(\d+)\/faite/)[1];
-  assert.equal((await appel(`/admin/portail/changements/${id}/faite`, { method: "POST", cookie: admin, ip: "10.0.9.1", form: { reponse: "C'est en ligne!" } })).status, 303);
-  const vu = (await appel(`/client/s/${A.id}/aide`, { cookie: A.cookie })).texte; assert.ok(vu.includes("C&#39;est en ligne!") && vu.includes("Faite"));
+await essai("changement demandé : un dossier au centre de demandes, avec son échéance, puis le résultat visible par le client", async () => {
+  let r = await appel(`/client/s/${A.id}/aide`, { method: "POST", cookie: A.cookie, form: { texte: "Ajouter une photo de la terrasse" } });
+  const id = r.headers.location.match(/^\/client\/s\/\d+\/aide\/(\d+)\?ok=1$/)[1], fiche = `/admin/demandes/${id}`, adm = { cookie: admin, ip: "10.0.9.1" };
+  const c = (await appel("/admin/demandes", adm)).texte;
+  assert.ok(c.includes("Ajouter une photo de la terrasse") && c.includes("Resto Essai A") && /data-echeance="\d{13}"/.test(c) && c.includes("Non consultée"));
+  assert.ok(!(await appel(`/client/s/${A.id}/aide/${id}`, { cookie: A.cookie })).texte.includes('class="fait"><b>Consultée'), "pas consultée tant que le studio n'a pas ouvert le dossier");
+  assert.equal((await appel(fiche, adm)).status, 200);
+  assert.ok((await appel(`/client/s/${A.id}/aide/${id}`, { cookie: A.cookie })).texte.match(/class="fait"><b>Consultée par Studio Atlas[\s\S]*Lu le /), "l'ouverture par le studio fait l'accusé de lecture");
+  // Un dossier ne se ferme pas sans un mot pour le commerçant.
+  r = await appel(fiche, { method: "POST", ...adm, form: { action: "faite", texte: "" } });
+  assert.ok(r.status === 200 && r.texte.includes("Écrivez au commerçant ce qui a été fait"));
+  assert.equal((await appel(fiche, { method: "POST", ...adm, form: { action: "faite", texte: "C'est en ligne, regardez votre galerie.", minutes: "8" } })).status, 303);
+  const vu = (await appel(`/client/s/${A.id}/aide/${id}`, { cookie: A.cookie })).texte; assert.ok(vu.includes("C&#39;est en ligne, regardez votre galerie.") && vu.includes("Ce qui a été fait") && vu.includes("Terminée"));
+  assert.equal((await appel(`/client/s/${B.id}/aide/${id}`, { cookie: B.cookie, ip: "10.0.2.1" })).status, 404, "le dossier d'un autre commerce n'existe pas pour Bob");
   assert.ok(!(await appel(`/client/s/${B.id}/aide`, { cookie: B.cookie, ip: "10.0.2.1" })).texte.includes("terrasse"));
 });
 
@@ -377,7 +410,7 @@ await essai("console : fermée sans connexion", async () => {
   }
 });
 await essai("journal : les actions importantes y sont, sans renseignement sur les clients des commerçants", async () => {
-  const j = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
+  const j = (await appel("/admin/journal", { cookie: admin, ip: "10.0.9.1" })).texte;
   for (const a of ["invitation.acceptee", "connexion.echec", "site.prix", "cle.ajoutee", "demande.statut", "compte.couper", "acces.cree", "changement.demande"]) assert.ok(j.includes(a), a);
   assert.ok(!j.includes("418 555-0142") && !j.includes("Client du resto"));
 });
@@ -424,15 +457,15 @@ await essai("coupure : une connexion partie au même instant ne survit pas, et u
 await essai("limite : une barre oblique à la fin de l'adresse ne contourne rien", async () => {
   const codes = []; for (let i = 0; i < 7; i++) codes.push((await appel("/client/api/invitation/", { method: "POST", json: { jeton: "z".repeat(43) }, ip: "10.0.7.9" })).status);
   assert.deepEqual(codes, [404, 404, 404, 404, 404, 429, 429]);
-  const avant = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
+  const avant = (await appel("/admin/journal", { cookie: admin, ip: "10.0.9.1" })).texte;
   assert.ok(!avant.includes("invitation.refusee"), "un refus anonyme ne remplit pas le journal");
 });
 await essai("envoi sans longueur annoncée : plafonné s'il est gros, traité s'il est normal", async () => {
   C.cookie = await entrer(C.id, "Dana Essai");
   const m = (await appel(`/client/s/${C.id}/annonce`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
-  assert.equal((await appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "x".repeat(3e6) } })).status, 413);
+  assert.equal((await appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "x".repeat(3e6) } })).status, 400);
   assert.equal((await appel("/client/api/invitation", { method: "POST", sansLongueur: true, brut: "x".repeat(3e6), ip: ipNeuve() })).status, 413);
-  assert.equal((await appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "Ouvert le dimanche" } })).status, 303);
+  assert.equal((await changer(`/client/s/${C.id}/annonce`, { cookie: C.cookie, sansLongueur: true, form: { m, annonce: "Ouvert le dimanche" } })).headers.location, `/client/s/${C.id}?ok=publie`);
   assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("Ouvert le dimanche"));
 });
 await essai("nouveau lien : la console et la personne sont prévenues qu'un appareil est déjà connecté", async () => {
@@ -448,7 +481,7 @@ await essai("nouveau lien : la console et la personne sont prévenues qu'un appa
 await essai("console : n'écrase pas un changement que le commerçant vient de faire", async () => {
   const fiche = (await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte, vieux = fiche.match(/name="m" value="(\d+)"/)[1];
   const m = (await appel(`/client/s/${C.id}/prix`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
-  assert.equal((await appel(`/client/s/${C.id}/prix`, { method: "POST", cookie: C.cookie, form: [["m", m], ["n", "Soupe"], ["p", "6 $"], ["d", "du jour"], ["n", "Soupe"], ["p", "7 $"], ["d", "de la semaine"], ["n", "Pain"], ["p", "4,50 $"], ["d", ""]] })).headers.location, `/client/s/${C.id}?ok=prix`);
+  assert.equal((await changer(`/client/s/${C.id}/prix`, { cookie: C.cookie, form: [["m", m], ["n", "Soupe"], ["p", "6 $"], ["d", "du jour"], ["n", "Soupe"], ["p", "7 $"], ["d", "de la semaine"], ["n", "Pain"], ["p", "4,50 $"], ["d", ""]] })).headers.location, `/client/s/${C.id}?ok=publie`);
   const champs = champsSite("Commerce Essai C", "Boutique", "Soupe | du jour | 6 $\nSoupe | de la semaine | 7 $\nPain | | 4 $");
   const r = await admPost(`/admin/sites/${C.id}`, { ...champs, m: vieux });
   assert.equal(r.headers.location, `/admin/sites/${C.id}?ok=conflit`);
@@ -456,12 +489,12 @@ await essai("console : n'écrase pas un changement que le commerçant vient de f
   assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("4,50 $"), "le prix du commerçant est toujours là");
   const frais = (await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.match(/name="m" value="(\d+)"/)[1];
   assert.equal((await admPost(`/admin/sites/${C.id}`, { ...champs, services: "Soupe | du jour | 6 $\nSoupe | de la semaine | 7 $\nPain | | 4,50 $", m: frais })).headers.location, `/admin/sites/${C.id}?ok=1`);
-  assert.ok((await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte.includes("site.modifie"), "le journal note aussi les changements du studio");
+  assert.ok((await appel("/admin/journal", { cookie: admin, ip: "10.0.9.1" })).texte.includes("site.modifie"), "le journal note aussi les changements du studio");
 });
 await essai("prix : deux lignes du même nom, le changement de la première est bien enregistré", async () => {
   const m = (await appel(`/client/s/${C.id}/prix`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
-  const r = await appel(`/client/s/${C.id}/prix`, { method: "POST", cookie: C.cookie, form: [["m", m], ["n", "Soupe"], ["p", "6,75 $"], ["d", "du jour"], ["n", "Soupe"], ["p", "7 $"], ["d", "de la semaine"], ["n", "Pain"], ["p", "4,50 $"], ["d", ""]] });
-  assert.equal(r.headers.location, `/client/s/${C.id}?ok=prix`);
+  const r = await changer(`/client/s/${C.id}/prix`, { cookie: C.cookie, form: [["m", m], ["n", "Soupe"], ["p", "6,75 $"], ["d", "du jour"], ["n", "Soupe"], ["p", "7 $"], ["d", "de la semaine"], ["n", "Pain"], ["p", "4,50 $"], ["d", ""]] });
+  assert.equal(r.headers.location, `/client/s/${C.id}?ok=publie`);
   assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("6,75 $"));
   assert.equal(resumer("prix", { services: [{ n: "Soupe", p: "6 $" }, { n: "Soupe", p: "7 $" }] }, { services: [{ n: "Soupe", p: "6,75 $" }, { n: "Soupe", p: "7 $" }] }), "liste modifiée");
 });
@@ -472,7 +505,7 @@ await essai("retirer le dernier accès : la clé et le lien en attente ne serven
   assert.equal((await connexionPar(cle)).status, 401, "sa clé");
   assert.equal((await accepter(attente, ipNeuve())).status, 400, "son lien en attente");
   assert.equal((await appel("/client", { cookie })).texte.includes("Gina"), false, "sa session");
-  assert.ok(!(await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte.includes("Gina Essai</strong>"));
+  assert.ok(!(await appel(`/admin/sites/${C.id}`, { cookie: admin, ip: "10.0.9.1" })).texte.includes("Gina Essai</strong>"), "elle n'est plus dans la fiche du commerce");
 });
 await essai("console : un rôle absent ou inconnu est refusé, jamais « propriétaire » par défaut", async () => {
   for (const role of ["", "constructor", "admin"]) {
@@ -483,8 +516,6 @@ await essai("console : un rôle absent ou inconnu est refusé, jamais « propri�
 });
 await essai("adresses piégées : un nom comme « constructor » ne casse rien", async () => {
   assert.equal((await appel(`/client/s/${C.id}/demandes?voir=constructor`, { cookie: C.cookie })).status, 200);
-  assert.equal((await appel("/demo/portail?m=constructor")).status, 200);
-  assert.equal((await appel("/demo/site?m=__proto__")).status, 200);
 });
 await essai("changements demandés : pas plus de 5 par jour pour un commerce", async () => {
   const lieux = [];
@@ -511,14 +542,14 @@ await essai("supprimer un site : ses accès, son historique et ses demandes part
   const id = await creerSite("Commerce À Supprimer", "Boutique", "Thé | | 3 $");
   const cookie = await entrer(id, "Hugo Essai");
   const m = (await appel(`/client/s/${id}/annonce`, { cookie })).texte.match(/name="m" value="(\d+)"/)[1];
-  assert.equal((await appel(`/client/s/${id}/annonce`, { method: "POST", cookie, form: { m, annonce: "Bientôt fermé" } })).status, 303);   // une ligne d'historique existe
+  assert.equal((await changer(`/client/s/${id}/annonce`, { cookie, form: { m, annonce: "Bientôt fermé" } })).status, 303);   // une ligne d'historique existe
   assert.equal((await appel(`/client/s/${id}/aide`, { method: "POST", cookie, form: { texte: "Une demande de changement" } })).status, 303);
   const r = await admPost(`/admin/sites/${id}/supprimer`);
   assert.equal(r.status, 303); assert.equal(r.headers.location, "/admin/sites");
   assert.equal((await appel(`/admin/sites/${id}`, { cookie: admin, ip: "10.0.9.1" })).status, 303, "la fiche n'existe plus");
   assert.equal((await appel("/client", { cookie })).texte.includes("Hugo"), false, "la session de la personne ne vaut plus rien");
-  const console_ = (await appel("/admin/portail", { cookie: admin, ip: "10.0.9.1" })).texte;
-  assert.ok(!console_.includes("Hugo Essai</strong>") && !console_.includes("Une demande de changement") && console_.includes("site.supprime"));
+  const adm = { cookie: admin, ip: "10.0.9.1" }, demandes = (await appel("/admin/demandes", adm)).texte + (await appel("/admin/demandes?voir=fermees", adm)).texte;
+  assert.ok(!demandes.includes("Une demande de changement") && (await appel("/admin/journal", adm)).texte.includes("site.supprime"));
 });
 
 // ---------- 12. le portail à l'adresse du site ----------
@@ -543,7 +574,12 @@ await essai("adresse du site : gérer, s'activer et revenir par la clé, tout so
   assert.equal(acc.status, 200); assert.ok(acc.texte.includes('href="/admin/horaire"') && acc.texte.includes('href="/admin/prix"') && !acc.texte.includes("/client/s/"));
   const h = await sur(HA, "/admin/horaire", { cookie: S.cookie }); assert.ok(h.texte.includes('action="/admin/horaire"'));
   const r = await sur(HA, "/admin/horaire", { method: "POST", cookie: S.cookie, form: { m: h.texte.match(/name="m" value="(\d+)"/)[1], o_lun: "10:00", f_lun: "20:00" } });
-  assert.equal(r.status, 303); assert.equal(r.headers.location, "/admin?ok=horaire");
+  assert.equal(r.status, 303); assert.equal(r.headers.location, "/admin/confirmer");
+  const conf = (await sur(HA, "/admin/confirmer", { cookie: S.cookie })).texte;
+  assert.ok(/<iframe src="\/admin\/site\?j=[^"]+attente=1"/.test(conf) && conf.includes('action="/admin/confirmer"') && !conf.includes("/client/s/"), "la confirmation et sa vue du site vivent aussi sous /admin");
+  assert.ok((await sur(HA, conf.match(/<iframe src="([^"]+)"/)[1].replace(/&amp;/g, "&"))).texte.includes("10 h"), "la vue montre l'horaire préparé");
+  assert.ok(!(await sur(HA, "/")).texte.includes("10 h"), "rien n'est en ligne avant la confirmation");
+  assert.equal((await sur(HA, "/admin/confirmer", { method: "POST", cookie: S.cookie, form: { action: "confirmer" } })).headers.location, "/admin?ok=publie");
   assert.ok((await sur(HA, "/")).texte.includes("10 h"), "le site public a suivi");
   assert.equal((await sur(HA, "/admin/s/" + B.id, { cookie: S.cookie })).status, 404);
   const o = (await sur(HA, "/admin/api/cle/options", { method: "POST", cookie: S.cookie, json: {} })).json(); assert.equal(o.rp.id, HA);

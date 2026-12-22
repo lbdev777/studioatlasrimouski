@@ -1,7 +1,9 @@
 [
-  { "cle": "accroche", "nom": "Phrase d'accueil", "defaut": "Meubles en bois massif, faits un à la fois.", "max": 120 },
-  { "cle": "annonce", "nom": "Annonce en haut de la page", "defaut": "Atelier ouvert au public le samedi.", "max": 120 },
-  { "cle": "telephone", "nom": "Téléphone", "defaut": "418 555-0199", "max": 30 },
-  { "cle": "heures", "nom": "Heures d'ouverture", "defaut": "Lundi au vendredi, 8 h à 16 h\nSamedi, 10 h à 14 h", "max": 300, "long": true },
-  { "cle": "delai", "nom": "Délai de fabrication", "defaut": "6 à 8 semaines", "max": 60 }
+  {"cle": "accroche", "nom": "Phrase d'accueil", "defaut": "Meubles en bois massif, faits un à la fois.", "max": 120, "section": "textes"},
+  {"cle": "annonce", "nom": "Annonce en haut de la page", "defaut": "Atelier ouvert au public le samedi.", "max": 120, "section": "annonce"},
+  {"cle": "telephone", "nom": "Téléphone", "defaut": "418 555-0199", "max": 30, "section": "coordonnees"},
+  {"cle": "heures", "nom": "Heures d'ouverture", "defaut": "Lundi au vendredi, 8 h à 16 h\nSamedi, 10 h à 14 h", "max": 300, "long": true, "section": "horaire"},
+  {"cle": "delai", "nom": "Délai de fabrication", "defaut": "6 à 8 semaines", "max": 60, "section": "textes"},
+  {"cle": "meubles", "nom": "Meubles et prix", "defaut": "Table de cuisine | Érable | 1 450 $\nBibliothèque | Merisier | 980 $", "max": 1200, "long": true, "section": "prix", "colonnes": ["Meuble", "Essence", "Prix"]},
+  {"cle": "photo-atelier", "nom": "Photo de l'atelier", "defaut": "", "max": 80, "section": "photos", "type": "image"}
 ]

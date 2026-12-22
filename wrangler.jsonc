@@ -15,7 +15,9 @@
     "not_found_handling": "404-page",
     // Toutes les requêtes passent d'abord par le Worker : il sert aussi les aperçus (/apercu/…)
     // et les sites des clients sur leur propre domaine. Le reste est servi tel quel depuis les fichiers.
-    "run_worker_first": true
+    // Le Worker passe d'abord partout, sauf pour les fichiers purement statiques ci-dessous : ils sont servis directement
+    // (aucune invocation, donc rien de compté sur le forfait gratuit). Leurs en-têtes viennent du fichier _headers.
+    "run_worker_first": ["/*", "!/fonts/*", "!/captures/*", "!/atlas.css", "!/atlas.js", "!/stats.js", "!/client.css", "!/client.js", "!/suivi.css", "!/suivi.js", "!/employee.css", "!/employee.js", "!/favicon.svg", "!/og.png"]
   },
   // Formulaire de contact : envoi au Gmail de l'entreprise (adresse vérifiée dans Email Routing).
   "send_email": [
@@ -53,9 +55,7 @@
       "vars": { "HOTE_PREPROD": "studioatlasrimouski-preprod.1608qc.workers.dev" },
       // Atlas Monitor : contrôle automatique des sites d'essai (compris dans Workers, sans frais).
       "triggers": { "crons": ["*/2 * * * *"] },
-      "send_email": [
-        { "name": "EMAIL", "destination_address": "studioatlasrimouski@gmail.com" }
-      ],
+      // Aucune liaison d'envoi de courriel en préproduction : aucun essai ne peut écrire à qui que ce soit.
       "d1_databases": [
         { "binding": "DB", "database_name": "atlas-preprod", "database_id": "01886e37-54e9-447d-ac88-cfed0655be2f" }
       ],

@@ -134,7 +134,7 @@ export async function compteurs(env, qui = null) {
       COALESCE(SUM(c.genre != 'hors' AND c.etat != 'attente' AND c.echeance > ?1 AND c.echeance <= ?2), 0) AS urgentes,
       COALESCE(SUM(c.genre != 'hors' AND c.etat != 'attente' AND c.echeance <= ?1), 0) AS expirees, COALESCE(SUM(c.etat = 'attente'), 0) AS attente,
       (SELECT COUNT(*) FROM dossier_messages m JOIN changements c ON c.id = m.dossier_id WHERE m.cote = 'client' AND m.lu IS NULL AND ${ou}) AS nonLus
-      FROM changements c WHERE c.statut = 'recue' AND ${ou}`).bind(now, now + SEUILS.proche, ...v).first();
+      FROM changements c WHERE c.statut = 'recue' AND ${ou}`).bind(now, now + SEUILS.proche, ...v, ...v).first();   // la portée paraît deux fois dans la requête
     return r;
   } catch { return { ouvertes: 0, nonVues: 0, nonAssignees: 0, urgentes: 0, expirees: 0, attente: 0, nonLus: 0 }; }   // schéma de la phase 3 absent
 }
@@ -268,7 +268,7 @@ export const REMB = { a_verifier: "À vérifier", confirme: "Confirmé", effectu
 export function compteur(d, { client = false } = {}) {
   const e = d.ech || echeance(d), T = {
     normal: ["Temps restant", `${duree(e.ms)}`], proche: ["Échéance proche", `${duree(e.ms)}`], critique: ["Échéance imminente", `${duree(e.ms)}`],
-    depasse: ["Échéance dépassée", `depuis ${duree(e.ms)}`], pause: [client ? "En attente de votre réponse" : "En attente du commerçant", e.ms === GARANTIE ? "48 h à sa réponse" : `${duree(e.ms)} au retour`],
+    depasse: ["Échéance dépassée", `depuis ${duree(e.ms)}`], pause: [client ? "En attente de votre réponse" : "En attente du commerçant", e.ms === GARANTIE ? (client ? "48 h dès votre réponse" : "48 h à sa réponse") : `${duree(e.ms)} ${client ? "dès votre réponse" : "au retour"}`],
     sans: ["Hors forfait", "sans délai garanti"], regle: [d.statut === "refusee" ? "Refusée" : "Terminée", e.garanti && d.statut === "faite" ? `${duree(e.ms)} d'avance` : ""], retard: ["Terminée en retard", `de ${duree(e.ms)}`],
   }[e.niveau];
   const vivant = ["normal", "proche", "critique", "depasse"].includes(e.niveau);

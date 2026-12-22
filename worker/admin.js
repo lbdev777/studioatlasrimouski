@@ -1,6 +1,7 @@
 import { portailAdmin } from "./console-portail.js";
 import { demandesAdmin, compterTout, operations, demandesApercu, depuisMessage, clientsEnLigne, blocCommerce } from "./console-demandes.js";
 import { FORFAITS as LISTE_FORFAITS } from "./forfaits.js";
+import { secret } from "./courriel.js";
 import { equipeAdmin } from "./equipe.js";
 import { sitesAdmin, apercusRecents } from "./sites.js";
 // Tableau de bord privé de Studio Atlas Rimouski : /admin
@@ -49,7 +50,7 @@ export async function isLogged(request, env, nom = COOKIE) {
   const [ts, sig] = v.split(".");
   if (!ts || !sig) return false;
   if (Date.now() - Number(ts) > SESSION_DAYS * 864e5) return false;
-  return safeEqual(sig, await hmac(env.ADMIN_PASSWORD + ":session", ts));
+  return safeEqual(sig, await hmac(secret(env, "CLE_SESSIONS") + ":session", ts));
 }
 const SECURITY = {
   "x-frame-options": "DENY",
@@ -429,7 +430,7 @@ export async function handleAdmin(request, env, url) {
     }
     await env.DB.prepare("DELETE FROM login_echecs WHERE ip_h = ?").bind(ip_h).run();
     const ts = String(Date.now());
-    const val = ts + "." + (await hmac(env.ADMIN_PASSWORD + ":session", ts));
+    const val = ts + "." + (await hmac(secret(env, "CLE_SESSIONS") + ":session", ts));
     const h = new Headers({ location: suite || "/admin", "cache-control": "no-store" });
     h.append("set-cookie", temoin(COOKIE, val, "/admin", SESSION_DAYS * 86400));
     h.append("set-cookie", temoin(COOKIE_BUREAU, val, "/employee", SESSION_DAYS * 86400));
@@ -531,7 +532,7 @@ export async function handleAdmin(request, env, url) {
 
 // ---------- comptage des visites (appelé par /api/v, depuis /stats.js) ----------
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|curl|wget|python|monitor/i;
-const LIVE_MS = 45e3; // une page est « en direct » si elle a donné signe de vie dans les 45 dernières secondes
+const LIVE_MS = 150e3; // une page est « en direct » si elle a donné signe de vie dans les 150 dernières secondes (un signal par minute)
 
 function parseUA(ua) {
   const nav = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox\//.test(ua) ? "Firefox" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Autre";
@@ -553,7 +554,7 @@ function sourceOf(d) {
   return source || null;
 }
 export async function ipHash(request, env) {
-  return (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (env.ADMIN_PASSWORD || "atlas"))).slice(0, 16);
+  return (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (secret(env, "CLE_SESSIONS") || "atlas"))).slice(0, 16);
 }
 
 // Fournisseurs de serveurs et de robots (pas des gens chez eux ou sur leur cellulaire).

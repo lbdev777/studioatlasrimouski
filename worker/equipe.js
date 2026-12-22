@@ -2,6 +2,7 @@
 // Le propriétaire gère l'équipe dans la console (/admin/equipe). Un employé n'entre jamais dans la console :
 // sa session ne vaut que sous /employee, et chaque droit est revérifié ici, côté serveur, à chaque requête.
 import * as A from "./acces.js";
+import { secret } from "./courriel.js";
 import { hmac, safeEqual, getCookie, isLogged, COOKIE_BUREAU } from "./admin.js";
 import { JOURS, okHeure } from "./sites.js";
 
@@ -31,9 +32,9 @@ export async function codeTotp(secret, pas) {
   return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, "0");
 }
 // La clé TOTP doit pouvoir être relue pour vérifier un code : elle est donc chiffrée (AES-GCM), jamais gardée en clair.
-// shortcut: la clé de chiffrement dérive du mot de passe de la console ; le changer oblige à réactiver les employés.
+// La clé de chiffrement dérive du secret CLE_TOTP, distinct du mot de passe de la console (qui sert encore tant que ce secret n'est pas posé).
 async function cleSecrets(env) {
-  const base = await crypto.subtle.importKey("raw", enc.encode(env.ADMIN_PASSWORD), "HKDF", false, ["deriveKey"]);
+  const base = await crypto.subtle.importKey("raw", enc.encode(secret(env, "CLE_TOTP")), "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode("atlas-equipe"), info: enc.encode("totp") }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 async function sceller(env, octets) { const iv = crypto.getRandomValues(new Uint8Array(12)); return A.b64u(iv) + "." + A.b64u(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cleSecrets(env), octets)); }
@@ -132,7 +133,7 @@ async function ouvrir(env, e) {
   ]);
   return new Response(null, { status: 303, headers: { location: "/employee", "cache-control": "no-store", "set-cookie": `${COOKIE_EQUIPE}=${j}; Path=/employee; Max-Age=${SESSION / 1000}; HttpOnly; Secure; SameSite=Strict` } });
 }
-const codeH = (env, id, code) => hmac(env.ADMIN_PASSWORD + ":activation", id + ":" + code);
+const codeH = (env, id, code) => hmac(secret(env, "CLE_CODES") + ":activation", id + ":" + code);
 
 export async function pagesEquipe(request, env, url, p) {
   if (!["/employee/connexion", "/employee/activer", "/employee/activer/code", "/employee/sortie"].includes(p)) return null;

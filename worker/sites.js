@@ -10,6 +10,7 @@ import { blocAcces } from "./console-portail.js";
 import { portailDuSite } from "./portail.js";
 import { noter, fermerOrphelins } from "./acces.js";
 import { FORFAITS } from "./forfaits.js";
+import { postier, secret } from "./courriel.js";
 import { THEMES, POLICES_TITRE, POLICES_TEXTE, design, nettoyerDesign, nettoyerSections, SECTIONS_LIBRES, SECTIONS_MESURE } from "./design.js";
 
 const TZ = "America/Toronto";
@@ -285,8 +286,8 @@ ${L.titre ? `<h2 id="h-${k}">${esc(L.titre)}</h2>` : ""}${L.intro ? `<p class="i
   const lienSlug = encodeURIComponent(row.slug || "");
   const bandeau = mode === "demo" ? `<div class="apercu" role="note"><div class="w"><p><strong>Site de démonstration.</strong> Ce commerce est inventé, et ses photos sont générées par IA.</p></div></div>`
     : apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
-  const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre cette semaine.</h2>
-<p>30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+  const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre.</h2>
+<p>À partir de ${FORFAITS[0].mois} $ par mois : hébergement, entretien, et vos modifications faites pour vous en 48 heures, ou votre mois est remboursé. On ajuste les textes, les photos ou les couleurs avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="btn" href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a> <a class="btn ghost" href="${origine}/forfaits.html">Voir les prix</a></p>
 <p class="petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
 
@@ -536,7 +537,7 @@ export const PUBLIC_HEADERS = {
 async function isMe(request, env) {
   if (/(?:^|;\s*)atlas_moi=/.test(request.headers.get("cookie") || "")) return true;
   try {
-    const ip_h = (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (env.ADMIN_PASSWORD || "atlas"))).slice(0, 16);
+    const ip_h = (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (secret(env, "CLE_SESSIONS") || "atlas"))).slice(0, 16);
     const r = await env.DB.prepare("SELECT 1 AS x FROM admin_ips WHERE ip_h = ? AND dernier > ?").bind(ip_h, Date.now() - 60 * 864e5).first();
     return !!r;
   } catch { return false; }
@@ -607,8 +608,8 @@ export async function pageSurMesure(env, url, row, mode, suivi = true) {
   const apercu = mode === "apercu", slug = encodeURIComponent(row.slug || ""), nom = esc(row.nom);
   const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
   const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";
-  const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre cette semaine.</h2>
-<p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+  const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre.</h2>
+<p>À partir de ${FORFAITS[0].mois} $ par mois : hébergement, entretien, et vos modifications faites pour vous en 48 heures, ou votre mois est remboursé. On ajuste les textes, les photos ou les couleurs avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="sa-btn" href="${lien}">Je veux ce site</a> <a class="sa-btn sa-ghost" href="${ORIGINE}/forfaits.html">Voir les prix</a></p>
 <p class="sa-petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
   const script = apercu && suivi ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
@@ -636,10 +637,10 @@ async function compterOuverture(request, env, row, corps) {
       env.DB.prepare("UPDATE sites SET vues = vues + 1, derniere_vue = ?, premiere_vue = COALESCE(premiere_vue, ?) WHERE id = ?").bind(now, now, row.id),
     ]);
     // Courriel à Studio Atlas : à la première ouverture, puis au plus une fois aux 6 heures.
-    if (env.EMAIL && row.statut === "apercu" && (!row.notifie || now - row.notifie > 6 * 3600e3)) {
+    if (postier(env) && row.statut === "apercu" && (!row.notifie || now - row.notifie > 6 * 3600e3)) {
       await env.DB.prepare("UPDATE sites SET notifie = ? WHERE id = ?").bind(now, row.id).run();
       const premiere = !row.vues;
-      await env.EMAIL.send({
+      await postier(env)?.send({
         to: "studioatlasrimouski@gmail.com",
         from: { email: "site@studioatlasrimouski.ca", name: "Aperçus Studio Atlas" },
         subject: (premiere ? "Aperçu ouvert pour la première fois : " : "Aperçu ouvert de nouveau : ") + row.nom,
@@ -909,17 +910,17 @@ function messagesTypes(row, d) {
 
 Ici Studio Atlas, à Rimouski. On a préparé gratuitement un aperçu de site web pour ${row.nom}, avec votre horaire${d.services?.length ? " et vos services" : ""} : ${lien}
 
-Si vous l'aimez, il peut être en ligne en quelques jours pour 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto. On ajuste les textes, les photos ou les couleurs gratuitement avant. Vous n'avez rien à payer tant que vous n'avez pas dit oui.
+Si vous l'aimez, on le met en ligne avec vous, à partir de ${FORFAITS[0].mois} $ par mois : hébergement, entretien et vos modifications faites pour vous. On ajuste les textes, les photos ou les couleurs gratuitement avant. Vous n'avez rien à payer tant que vous n'avez pas dit oui.
 
 Studio Atlas Rimouski
 studioatlasrimouski.ca
 Pour ne plus recevoir de message de notre part, répondez simplement « Non merci ».`;
-  const texto = `Bonjour! Ici Studio Atlas (Rimouski). On a préparé un aperçu gratuit de site web pour ${row.nom} : ${lien} — 30 $/mois tout compris si vous l'aimez. Répondez « Non merci » pour ne plus être contacté.`;
+  const texto = `Bonjour! Ici Studio Atlas (Rimouski). On a préparé un aperçu gratuit de site web pour ${row.nom} : ${lien} — à partir de ${FORFAITS[0].mois} $ par mois si vous l'aimez. Répondez « Non merci » pour ne plus être contacté.`;
   const relance = `Bonjour,
 
 Petit suivi pour l'aperçu de site web de ${row.nom} : ${lien}
 
-Voulez-vous qu'on change quelque chose (photos, textes, couleurs) ? C'est gratuit. Si le site vous convient, on peut le mettre en ligne cette semaine.
+Voulez-vous qu'on change quelque chose (photos, textes, couleurs) ? C'est gratuit. Si le site vous convient, on prépare sa mise en ligne avec vous.
 
 Studio Atlas Rimouski
 Pour ne plus recevoir de message de notre part, répondez « Non merci ».`;
@@ -1231,7 +1232,7 @@ export async function siteDemande(request, env, row) {
   } catch (e) { console.error("Demande non enregistrée", String(e && e.message || e).slice(0, 200)); }
   const titre = { rdv: "Demande de rendez-vous", soumission: "Demande de soumission", contact: "Message" }[type];
   try {
-    await env.EMAIL.send({
+    await postier(env)?.send({
       to: "studioatlasrimouski@gmail.com",
       from: { email: "site@studioatlasrimouski.ca", name: row.nom },
       ...(courriel ? { replyTo: { email: courriel, name: nom } } : {}),
@@ -1265,7 +1266,7 @@ export async function siteAvis(request, env, row) {
   try { await env.DB.prepare("INSERT INTO site_avis (site_id, ts, nom, note, texte, statut) VALUES (?,?,?,?,?,'attente')").bind(row.id, Date.now(), nom, note, texte).run(); }
   catch (e) { console.error("Avis non enregistré", String(e && e.message || e).slice(0, 200)); }
   try {
-    await env.EMAIL.send({ to: "studioatlasrimouski@gmail.com", from: { email: "site@studioatlasrimouski.ca", name: row.nom },
+    await postier(env)?.send({ to: "studioatlasrimouski@gmail.com", from: { email: "site@studioatlasrimouski.ca", name: row.nom },
       subject: `Avis à vérifier sur le site de ${row.nom} : ${note} sur 5`,
       text: `Nouvel avis sur ${row.domaine || row.nom}, en attente de vérification.\n\n${nom} : ${note} sur 5\n${texte || "(sans commentaire)"}\n\nPour le publier ou le refuser : ${ORIGINE}/admin/sites/${row.id}#avis` });
   } catch (e) { console.error("Courriel d'avis non envoyé", String(e && e.message || e).slice(0, 200)); }

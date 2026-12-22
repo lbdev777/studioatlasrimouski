@@ -5,6 +5,7 @@
 import * as A from "./acces.js";
 import * as D from "./dossiers.js";
 import { REGLES, FORFAITS, argent } from "./forfaits.js";
+import { avertir } from "./courriel.js";
 
 const MAX_PHOTOS = 12, MAX_EMPLOYES = 6, ENVOI_PHOTOS = 4e6;
 const s = (n, mot, pluriel = mot + "s") => `${n} ${n > 1 ? pluriel : mot}`;
@@ -234,6 +235,7 @@ ${fermes.length ? `<h2>Terminées</h2><ul class="dossiers">${fermes.map(fiche).j
     const r = await D.ouvrir(env, row, { compteId: compte.id, auteur: compte.nom, texte, images: lu.images });
     if (r.trop) return ui.vers(`${b}?ok=trop`);
     await A.noter(env, "client", "changement.demande", { compte: compte.id, site: row.id, detail: `dossier ${r.id}` });
+    await avertir(env, "Portail Studio Atlas", `Demande reçue : ${row.nom}`, `${compte.nom} (${row.nom}) vient d'envoyer une demande depuis son portail.\n\n${texte}\n\n${r.genre === "hors" ? "Son quota du mois est atteint : un prix est à proposer." : `L'échéance de la garantie est dans ${REGLES.garantie.heures} heures.`}`);
     return ui.vers(`${b}/${r.id}?ok=1`);
   }
 
@@ -251,6 +253,7 @@ ${fermes.length ? `<h2>Terminées</h2><ul class="dossiers">${fermes.map(fiche).j
     return ui.html(ui.page("Ma demande", `<a class="retour" href="${b}">Mes demandes</a><h1>${titre(frais)}</h1>
 ${ok === "1" ? `<p class="succes" role="status"><b>C'est reçu.</b> ${frais.genre === "hors" ? "Vos modifications comprises de ce mois-ci sont utilisées : on vous propose un prix ici, et rien ne commence sans votre accord." : "On s'en occupe, et on vous répond ici."}</p>` : ok === "prix" ? `<p class="succes" role="status">C'est noté.</p>` : ""}${ui.erreursHtml(erreurs)}
 <div class="suivi" data-rafraichir>${D.compteur(frais, { client: true })}${D.etapes(frais)}</div>
+${frais.statut === "recue" && frais.genre === "hors" && !frais.prix_etat ? `<p class="note">Vos modifications comprises de ce mois-ci sont utilisées, ou ce travail dépasse une modification simple. On vous propose un prix ici : rien ne commence, et rien n'est facturé, sans votre accord.</p>` : ""}
 ${frais.statut !== "recue" && frais.reponse ? `<div class="resultat"><b>${frais.statut === "faite" ? "Ce qui a été fait" : "Pourquoi ce n'est pas possible"}</b><p>${esc(frais.reponse).replace(/\n/g, "<br>")}</p>${frais.statut === "faite" ? `<p><a href="${esc(ui.adresseSite(row))}" target="_blank" rel="noopener">Voir le résultat sur mon site</a></p>` : ""}</div>` : ""}
 ${frais.statut === "recue" && frais.prix_etat === "propose" ? `<form method="post" action="${b}/${frais.id}/prix" class="prix"><p><b>Prix proposé : ${argent(frais.prix)}</b> Ce travail dépasse ce que comprend votre forfait. Rien ne commence, et rien n'est facturé, sans votre accord.</p><p><button class="btn" type="submit" name="reponse" value="oui">J'accepte ce prix</button> <button class="btn second" type="submit" name="reponse" value="non">Non merci</button></p></form>` : ""}
 <h2>Conversation</h2>${D.fil(frais, messages, "client", `${b}/${frais.id}`)}

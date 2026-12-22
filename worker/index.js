@@ -7,6 +7,7 @@ import { handleApercu, handleClientDomain } from "./sites.js";
 import { handlePortail } from "./portail.js";
 import { handleBureau } from "./bureau.js";
 import { ronde } from "./moniteur.js";
+import { postier } from "./courriel.js";
 
 // Anciennes adresses du site : redirection permanente vers la page qui les remplace.
 const ANCIENNES = { "/faq": "/contact", "/faq.html": "/contact", "/processus": "/notre-service", "/processus.html": "/notre-service", "/services": "/forfaits", "/services.html": "/forfaits",
@@ -67,7 +68,9 @@ async function sendContact(env, f, d) {
     "",
     f.courriel ? "Pour répondre, utilisez simplement « Répondre » : la réponse ira à " + f.courriel + "." : "Cette personne a laissé seulement son téléphone.",
   ];
-  await env.EMAIL.send({
+  const p = postier(env);
+  if (!p) throw new Error("aucun envoi de courriel dans cet environnement");
+  await p.send({
     to: "studioatlasrimouski@gmail.com",
     from: { email: "site@studioatlasrimouski.ca", name: "Site Studio Atlas" },
     ...(f.courriel ? { replyTo: { email: f.courriel, name: f.nom } } : {}),

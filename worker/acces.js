@@ -6,6 +6,8 @@
 // La base ne garde que l'empreinte SHA-256 des jetons, jamais les jetons eux-mêmes.
 // Toute la cryptographie passe par WebCrypto ; rien n'est inventé ici.
 
+import { secret } from "./courriel.js";
+
 export const COOKIE = "__Host-atlas_client";
 const JOUR = 864e5;
 export const DUREES = { invitation: 3 * JOUR, defi: 5 * 60e3, inactif: 60 * JOUR, session: 180 * JOUR };
@@ -115,7 +117,7 @@ export const chiffresTel = (v) => { const c = (typeof v === "string" ? v : "").r
 // Un code n'a que 10^8 valeurs : une simple empreinte se retrouverait en quelques minutes par qui lirait la base.
 // On garde donc un HMAC-SHA-256 dont la clé est un secret du Worker, absent de la base. Changer ce secret annule les codes en attente.
 async function empreinteCode(env, code, compteId) {
-  const cle = await crypto.subtle.importKey("raw", enc.encode(`codes:${env.ADMIN_PASSWORD || ""}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const cle = await crypto.subtle.importKey("raw", enc.encode(`codes:${secret(env, "CLE_CODES")}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64u(await crypto.subtle.sign("HMAC", cle, enc.encode(`${code}:${compteId}`)));
 }
 export async function inviter(env, compteId) {

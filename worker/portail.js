@@ -193,7 +193,8 @@ export function resumer(section, a, b) {
     const f = (h) => (h ? `${hh(h[0])} à ${hh(h[1])}` : "fermé");
     for (const [k, nom] of JOURS) if (f(a.horaire?.[k]) !== f(b.horaire?.[k])) out.push(`${nom} : ${f(b.horaire?.[k])}`);
     if (v(a.horaireNote) !== v(b.horaireNote)) out.push(b.horaireNote ? "note modifiée" : "note retirée");
-    const sp = (l) => (l || []).map((x) => `${x.du === x.au ? x.du : `${x.du} au ${x.au}`} : ${x.h ? `${hh(x.h[0])} à ${hh(x.h[1])}` : "fermé"}`);
+    const jm = (iso) => new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(iso + "T12:00:00Z"));
+    const sp = (l) => (l || []).map((x) => `${!x.au || x.du === x.au ? `le ${jm(x.du)}` : `du ${jm(x.du)} au ${jm(x.au)}`}, ${x.h ? `${hh(x.h[0])} à ${hh(x.h[1])}` : "fermé"}${x.note ? ` (${x.note})` : ""}`);
     if (JSON.stringify(a.horaireSpecial || []) !== JSON.stringify(b.horaireSpecial || [])) out.push(sp(b.horaireSpecial).length ? `horaire spécial : ${sp(b.horaireSpecial).join(", ")}` : "horaires spéciaux retirés");
   } else if (section === "photos") {
     const av = a.photos || [], ap = b.photos || [], plus = ap.filter((k) => !av.includes(k)).length, moins = av.filter((k) => !ap.includes(k)).length;
@@ -359,7 +360,11 @@ async function corpsJson(request) {
 async function formulaire(request, max = 64000) {
   const n = Number(request.headers.get("content-length"));
   if (!(n >= 0) || n > max) return null;
-  try { return await request.formData(); } catch { return null; }
+  try {
+    // La longueur annoncée peut manquer : on compte ce qui est réellement arrivé, puis on lit le formulaire.
+    const corps = await request.arrayBuffer();
+    return corps.byteLength > max ? null : await new Response(corps, { headers: { "content-type": request.headers.get("content-type") || "" } }).formData();
+  } catch { return null; }
 }
 
 // portee : présent quand le portail est ouvert à l'adresse d'un site (portailDuSite). Il ne montre alors que ce site.

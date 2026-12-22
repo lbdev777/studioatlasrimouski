@@ -289,7 +289,7 @@ await essai("M06 · page sur mesure : un champ modifié depuis le bureau change 
   const s = (await etat(proprio)).sites.find((x) => x.slug === "ebenisterie-estran"); assert.ok(s && s.mesure, "le site sur mesure d'essai est là");
   await adm(`/admin/equipe/${nadia.id}`, { nom: "Nadia", d_brouillon: "on", d_modifier: "on", d_publier: "on", d_restaurer: "on", ["s_" + A]: "on", ["s_" + B]: "on", ["s_" + s.id]: "on" });
   const e = await edition(nadia.cookie, s.id);
-  assert.deepEqual(e.mesure.map((f) => f.cle), ["accroche", "annonce", "telephone", "heures", "delai"], "les champs modifiables viennent de la page elle-même");
+  assert.deepEqual(e.mesure.map((f) => f.cle), ["accroche", "annonce", "telephone", "heures", "delai", "meubles", "photo-atelier"], "les champs modifiables viennent de la page elle-même");
   const actuel = e.publie.mesure.delai || e.mesure.find((f) => f.cle === "delai").defaut;
   const avant = (await appel(`/employee/apercu/${s.id}`, { cookie: nadia.cookie })).texte; assert.ok(avant.includes(actuel) && avant.includes('data-champ="delai"'));
   const delai = `${N} jours ouvrables`;
@@ -356,7 +356,7 @@ await essai("revue de sécurité · échéance bornée, contrôle à la demande 
 await essai("non-régression : le propriétaire garde le bureau de M01, et la console ne perd rien", async () => {
   const p = await appel("/employee", { cookie: proprio }); assert.equal(p.status, 200); assert.ok(p.texte.includes('id="donnees"') && p.texte.includes("Gérer l’équipe"));
   assert.ok((await appel("/employee", { cookie: nadia.cookie })).texte.includes("Fermer ma session") && !(await appel("/employee", { cookie: nadia.cookie })).texte.includes("/admin"), "la page d'un employé ne mène nulle part dans la console");
-  assert.ok((await adm("/admin/sites")).texte.includes(`Essai Équipe A ${N}`)); assert.ok((await adm("/admin/portail")).texte.includes("Portail client"));
+  assert.ok((await adm("/admin/sites")).texte.includes(`Essai Équipe A ${N}`)); assert.ok((await adm("/admin/demandes")).texte.includes("Centre de demandes"));
   for (const id of [A, B, C]) await adm(`/admin/sites/${id}/supprimer`, {});
   for (const e of [nadia, marc, rose, paul]) await adm(`/admin/equipe/${e.id}/suspendre`, {});
 });
