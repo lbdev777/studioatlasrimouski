@@ -3,7 +3,15 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 22 décembre 2026, 18 h 30 (heure de Rimouski), après le refus de la validation visuelle de la phase 3.
+Dernière mise à jour : 22 décembre 2026, 23 h 55 (heure de Rimouski), après la reprise complète des essais.
+
+**Décisions du propriétaire du 22 décembre 2026, 23 h 19 :**
+
+- Le retrait des commerces fictifs de la préproduction est **confirmé**.
+- Ses 11 vrais prospects **ne sont pas copiés** en préproduction pour le moment : ils restent en production seulement.
+- La nouvelle direction artistique sera définie **séparément, avec ChatGPT**.
+- **L'apparence du site ne change plus** avant une référence visuelle précise et une nouvelle directive.
+- La phase 4 reste suspendue. Toutes les fonctions sont conservées. Aucune dépense, aucune publication en production.
 
 **Décisions du propriétaire du 22 décembre 2026, 18 h 12 :**
 
@@ -380,6 +388,14 @@ Directive du 22 décembre 2026. **Tout est en préproduction seulement, en atten
   courriel et retrouvée dans « Prospects » ; avec un accès d'essai au portail : une modification préparée, invisible en public,
   puis confirmée et visible ; une demande avec photo, son dossier, la pièce jointe privée, l'accusé de lecture, l'attente refusée
   sans question, la reprise à 48 heures, la fermeture refusée sans texte ; les trois demandes d'avant la phase 3 reprises comme dossiers.
+- **Reprise du 22 décembre 2026, 23 h 30 à 23 h 55**, après les dernières modifications (phrase du bandeau du bureau, documents) :
+  `essais/lancer.sh` vert **12 fois de suite** (sécurité, 55, 10, 23, 10, 22), puis à l'écran `bureau-ecran.py` 54, `equipe-ecran.py` 57,
+  `vitrine-ecran.py` 211, `phase3-film.py` 59 et `suivi-vivant.py`. Avant cela, **3 passes sur 9 avaient chacune un essai du portail
+  raté**, jamais le même : deux caprices du moteur local des essais, absents de Cloudflare. Sa limite d'envois repart à zéro à
+  chaque minute d'horloge (une série de 7 envois à cheval sur la minute ne voit pas de refus), et il perd parfois sa connexion
+  interne quand un envoi de 3 Mo est refusé avant la fin (wrangler ne refait seul que les lectures). Corrigé dans
+  `essais/portail.test.mjs` seulement : la série attend le début de la minute, et l'échange coupé est refait une fois. Le code du
+  site n'a pas changé.
 - **Ce qui n'a pas été fait** : aucun essai sur un vrai téléphone, ni dans Safari ou Firefox (Chrome simule un cellulaire) ; le bureau
   des employés et l'envoi d'une photo par le sélecteur de fichiers n'ont pas été essayés sur la préproduction déployée (seulement sur le
   moteur local, qui est le même moteur) ; **aucune revue indépendante** : ce sont les vérifications de celui qui a écrit le code.

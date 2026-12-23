@@ -62,6 +62,11 @@ class Appareil {
   }
 }
 let nIp = 100;
+// Deux caprices du moteur local, absents de Cloudflare, qui faisaient rater un essai de temps en temps :
+// sa limite d'envois repart à zéro à chaque minute d'horloge, alors une série qui la mesure ne commence pas dans les 3 dernières secondes ;
+const debutCalme = () => new Promise((r) => setTimeout(r, Date.now() % 6e4 > 57e3 ? 6e4 - (Date.now() % 6e4) + 50 : 0));
+// et il perd parfois sa connexion interne quand un envoi de 3 Mo est refusé avant la fin : l'échange coupé (erreur, ou 5xx) est refait une seule fois.
+const tenace = async (f) => { try { const r = await f(); if (r.status < 500) return r; } catch {} return f(); };
 const ipNeuve = () => `10.1.${Math.floor(nIp / 250)}.${nIp++ % 250}`;      // chaque essai de connexion vient d'une « connexion » différente
 async function connexionPar(appareil, opts = {}, modifier = (x) => x) {
   const ip = ipNeuve();
@@ -423,6 +428,7 @@ await essai("en-têtes : pages du portail jamais gardées en cache, jamais dans 
   assert.ok(!/<script(?![^>]*src=)/.test(r.texte) && !/ style="/.test(r.texte) && !/ on[a-z]+="/.test(r.texte), "aucun script ni style écrit dans la page");
 });
 await essai("limite : pas plus de 5 essais de lien par minute par connexion", async () => {
+  await debutCalme();
   const codes = []; for (let i = 0; i < 7; i++) codes.push((await accepter("y".repeat(43), "10.0.7.7")).status);
   assert.deepEqual(codes, [400, 400, 400, 400, 400, 429, 429]);
   assert.equal((await accepter("y".repeat(43), "10.0.7.8")).status, 400, "une autre connexion n'est pas bloquée");
@@ -455,6 +461,7 @@ await essai("coupure : une connexion partie au même instant ne survit pas, et u
   }
 });
 await essai("limite : une barre oblique à la fin de l'adresse ne contourne rien", async () => {
+  await debutCalme();
   const codes = []; for (let i = 0; i < 7; i++) codes.push((await appel("/client/api/invitation/", { method: "POST", json: { jeton: "z".repeat(43) }, ip: "10.0.7.9" })).status);
   assert.deepEqual(codes, [404, 404, 404, 404, 404, 429, 429]);
   const avant = (await appel("/admin/journal", { cookie: admin, ip: "10.0.9.1" })).texte;
@@ -463,9 +470,9 @@ await essai("limite : une barre oblique à la fin de l'adresse ne contourne rien
 await essai("envoi sans longueur annoncée : plafonné s'il est gros, traité s'il est normal", async () => {
   C.cookie = await entrer(C.id, "Dana Essai");
   const m = (await appel(`/client/s/${C.id}/annonce`, { cookie: C.cookie })).texte.match(/name="m" value="(\d+)"/)[1];
-  assert.equal((await appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "x".repeat(3e6) } })).status, 400);
-  assert.equal((await appel("/client/api/invitation", { method: "POST", sansLongueur: true, brut: "x".repeat(3e6), ip: ipNeuve() })).status, 413);
-  assert.equal((await changer(`/client/s/${C.id}/annonce`, { cookie: C.cookie, sansLongueur: true, form: { m, annonce: "Ouvert le dimanche" } })).headers.location, `/client/s/${C.id}?ok=publie`);
+  assert.equal((await tenace(() => appel(`/client/s/${C.id}/annonce`, { method: "POST", cookie: C.cookie, sansLongueur: true, form: { m, annonce: "x".repeat(3e6) } }))).status, 400);
+  assert.equal((await tenace(() => appel("/client/api/invitation", { method: "POST", sansLongueur: true, brut: "x".repeat(3e6), ip: ipNeuve() }))).status, 413);
+  assert.equal((await tenace(() => changer(`/client/s/${C.id}/annonce`, { cookie: C.cookie, sansLongueur: true, form: { m, annonce: "Ouvert le dimanche" } }))).headers.location, `/client/s/${C.id}?ok=publie`);
   assert.ok((await appel(`/apercu/${await slug(C.id)}`)).texte.includes("Ouvert le dimanche"));
 });
 await essai("nouveau lien : la console et la personne sont prévenues qu'un appareil est déjà connecté", async () => {
@@ -597,6 +604,7 @@ await essai("adresse du site : une session ou une clé d'un commerce n'ouvre pas
   assert.equal((await sur(HB, "/admin/demandes", { cookie: S.cookie })).status, 404);
   const ip = ipNeuve(), o = (await sur(HB, "/admin/api/connexion/options", { method: "POST", json: {}, ip })).json(); assert.equal(o.rpId, HB);
   assert.equal((await sur(HB, "/admin/api/connexion", { method: "POST", json: await S.app.signer(o, { origine: OB }), ip })).status, 401, "la clé créée pour A est refusée chez B");
+  await debutCalme();
   const codes = []; for (let i = 0; i < 7; i++) codes.push((await sur(HA, "/admin/api/invitation", { method: "POST", json: { jeton: "z".repeat(43) }, ip: "10.0.7.77" })).status);
   assert.ok(codes.includes(429), "la limite d'envoi vaut aussi à l'adresse du site : " + codes.join(","));
 });
