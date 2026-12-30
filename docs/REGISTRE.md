@@ -3,7 +3,23 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 22 décembre 2026, 23 h 55 (heure de Rimouski), après la reprise complète des essais.
+Dernière mise à jour : 30 décembre 2026 (heure de Rimouski), après les quatre designs, la nouvelle console et le retrait des aperçus.
+
+**Directive du propriétaire du 30 décembre 2026 :**
+
+- Le studio doit être **lancé bientôt**. Aucune date fixée, et **aucune publication en production n'est autorisée** pour l'instant.
+- **Plusieurs designs du site public**, locaux et dignes de confiance : il choisit. Quatre pages d'accueil complètes sont prêtes
+  (« La rue », « La carte », « Le facturier », « Une journée »), hors du site ; leur source est dans `maquettes/`. Le site public de
+  préproduction n'a pas changé : il attend le choix.
+- **L'argumentaire** : moins cher et mieux suivi qu'un site acheté ou qu'une plateforme de boutique, tout ce qu'on sait bâtir (43
+  éléments), et l'invitation à parler de son projet sans engagement. Le forfait à 30 $ est présenté comme une page simple. Aucun
+  compétiteur n'est nommé (règle du propriétaire, toujours en vigueur).
+- **Les aperçus de vrais commerces sont retirés** : les 11 aperçus de production sont **archivés** (réversible) le 30 décembre 2026 ;
+  leurs liens ne répondent plus. Aucun n'avait été ouvert. La page sur mesure et les photos de Maison Clara sortent du dépôt
+  (branches `phase3` et `preprod`) ; elles restent dans `main` et dans l'historique de Git, qui est public.
+- **La console est refaite** (préproduction) : « Aujourd'hui » réunit dans une seule liste les demandes, les gens qui ont écrit, les
+  remboursements et les relances ; les visites ont leur page (`/admin/visites`) ; les prospects sont rangés par étape ; menu au bas de
+  l'écran sur cellulaire. Mêmes fonctions, mêmes adresses.
 
 **Décisions du propriétaire du 22 décembre 2026, 23 h 19 :**
 
@@ -556,7 +572,7 @@ retirée en production (demande de fusion 88).
 | | Identifiant | État |
 | --- | --- | --- |
 | Worker de production | `studioatlasrimouski` | en ligne ; dernier déploiement le 22 décembre 2026 à 01 h 13 UTC (commit `b38aaf5`), inchangé par les phases 1 à 3 |
-| Base de production | D1 `atlas-admin` | schémas `0001` à `0004` appliqués ; `0005_equipe.sql` et `0006_phase3.sql` **pas appliqués** ; 11 aperçus de vrais prospects, aucun commerce inventé, aucun client, aucun message (relue le 22 décembre 2026 à 23 h 15 UTC, en lecture seule) |
+| Base de production | D1 `atlas-admin` | schémas `0001` à `0004` appliqués ; `0005_equipe.sql` et `0006_phase3.sql` **pas appliqués** ; 11 aperçus de vrais commerces, **archivés le 30 décembre 2026** à la demande du propriétaire (copie gardée hors du dépôt ; signet D1 d'avant : `000000f8-00000000-00005151-250a36010bcc007d2ebcaa8baf4068e7`) ; aucun commerce inventé, aucun client, aucun message |
 | Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) ; **aucune liaison d'envoi de courriel** depuis la phase 3 |
 | Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql`. **Aucun commerce** depuis le 22 décembre 2026 (23 h 20 UTC) : ses 22 commerces inventés et tout ce qui s'y rattachait (dossiers, demandes, journal, compte d'essai) ont été retirés. Restent le compte d'essai du propriétaire et sa clé d'accès, sans commerce. Retour en arrière possible 7 jours par l'historique de D1, signet `0000020c-00000000-00005149-6b7c76dce6793b974b960ebe29d4b164` |
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
@@ -602,8 +618,8 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 **Phase 3, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
 
-1. **La direction artistique du site public** : refusée le 22 décembre 2026. Prochaine étape : la définir ensemble, de façon
-   précise (références, ton, typographie, images), avant toute refonte. Rien ne se refait d'ici là.
+1. **La direction artistique du site public** : choisir un des quatre designs du 30 décembre 2026. Les autres pages du site se
+   refont ensuite dans ce design.
 2. **Les nouveaux forfaits et leurs prix** : Essentiel 30 $ et 99 $, Professionnel 49 $ et 149 $, Signature 79 $ et 199 $, Sur mesure
    sur soumission ; inclusions et nombre de modifications par mois (2, 3, 4).
 3. **Le tarif hors forfait** : 15 $ par tranche de 30 minutes. C'est une proposition, affichée au commerçant dans son portail.
@@ -619,7 +635,7 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
    en production. Aucun contrat existant n'a été modifié.
 10. **Les trois secrets** `CLE_SESSIONS`, `CLE_CODES`, `CLE_TOTP` : à poser dans Cloudflare (préproduction, puis production).
 11. **Une première sauvegarde indépendante de la production** avec `outils/sauvegarde.sh`.
-12. **Le dépôt GitHub public**, qui contient une page préparée pour un vrai prospect (`sur-mesure/maison-clara`) et les objectifs
+12. **Le dépôt GitHub public**, dont l'historique contient une page préparée pour un vrai prospect (Maison Clara) et les objectifs
     internes : le rendre privé, ou retirer ce qui ne doit pas être lu. Compte GitHub verrouillé : à régler.
 13. **Notifications au commerçant** (courriel ou texto à chaque réponse) : il faut choisir un service d'envoi, possiblement payant.
 14. **De vraies photographies autorisées** pour le site public, et le sort de la banque d'images générées des aperçus privés.

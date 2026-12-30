@@ -20,6 +20,10 @@ from playwright.async_api import async_playwright
 from phase3_lib import *
 from equipe_lib import totp
 
+# Le congé de l'essai tombe toujours dans l'avenir : une date fixe (le 25 décembre 2026) faisait échouer la démonstration dès le lendemain.
+import datetime
+CONGE = datetime.date.today() + datetime.timedelta(days=9); CONGE += datetime.timedelta(days=CONGE.day == 1)
+JOUR = f"{CONGE.day} " + "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()[CONGE.month - 1]
 S = os.environ.get("SORTIE", "/tmp"); D = os.path.join(S, "film3"); P = os.path.join(S, "p3"); os.makedirs(D, exist_ok=True); os.makedirs(P, exist_ok=True)
 POLICE = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 scenes, images, actif = [], [], {"page": None, "i": -1, "stop": False}
@@ -131,19 +135,19 @@ async def main():
             vrai("/client/s/" not in await cam.content() and "workers.dev" not in await cam.content(), "portail : aucune adresse technique, tout vit sous l'adresse du site")
             await photo(cam, "08-portail-accueil"); await descendre(cam, pas=380, pause=650); await photo(cam, "09-portail-accueil-bas")
         avant = await (await public()).text()
-        async with scene(cam, "6. Elle change son horaire elle-même : le samedi, et un congé le 25 décembre. Elle voit l'aperçu avant que rien ne soit en ligne"):
+        async with scene(cam, "6. Elle change son horaire elle-même : le samedi, et un jour de congé. Elle voit l'aperçu avant que rien ne soit en ligne"):
             await clic(cam, ".onglets-bas a:has-text('Modifier')", 1100); await clic(cam, "a[href$='/horaire']", 1300); await photo(cam, "10-portail-horaire")
             await voir(cam, "input[name=f_sam]", 700); await cam.fill("input[name=f_sam]", "15:00"); await cam.wait_for_timeout(500)
-            await voir(cam, "input[name=sp_du] >> nth=0", 800); await cam.fill("input[name=sp_du] >> nth=0", "2026-12-25"); await ecrire(cam, "input[name=sp_note] >> nth=0", "Joyeux Noël!"); await cam.wait_for_timeout(600)
+            await voir(cam, "input[name=sp_du] >> nth=0", 800); await cam.fill("input[name=sp_du] >> nth=0", CONGE.isoformat()); await ecrire(cam, "input[name=sp_note] >> nth=0", "Joyeux Noël!"); await cam.wait_for_timeout(600)
             await clic(cam, "button:has-text(\"Voir l'aperçu\")", 600); await cam.wait_for_url("**/confirmer"); await cam.wait_for_timeout(1800); t = await texte(cam, "main")
-            vrai("Samedi : 8 h à 15 h" in t and "le 25 décembre, fermé (Joyeux Noël!)" in t and "Rien n'est encore en ligne" in t, "portail : le changement préparé est résumé en mots simples, avec l'aperçu du site")
+            vrai("Samedi : 8 h à 15 h" in t and f"le {JOUR}, fermé (Joyeux Noël!)" in t and "Rien n'est encore en ligne" in t, "portail : le changement préparé est résumé en mots simples, avec l'aperçu du site")
             vrai(await (await public()).text() == avant, "portail : tant que ce n'est pas confirmé, le site public n'a pas bougé")
             await photo(cam, "11-portail-confirmer"); await descendre(cam, pas=360, pause=600)
         async with scene(cam, "7. Elle confirme : c'est en ligne. Son site public montre le nouvel horaire, et ce changement ne compte pas dans son forfait"):
             await clic(cam, "button[value=confirmer]", 600); await cam.wait_for_url("**/admin?ok=publie"); await cam.wait_for_timeout(1600); t = await texte(cam, "main")
             vrai("C'est en ligne" in t and "2 sur 2" in t, "portail : la réussite est annoncée après la publication, et le quota reste entier")
             await photo(cam, "12-portail-publie"); await cam.goto(B1 + "/"); await cam.wait_for_timeout(1200); await voir(cam, "#horaire", 1600); apres = await texte(cam, "body")
-            vrai("Le 25 décembre" in apres and "Joyeux Noël!" in apres and "8 h à 15 h" in apres, "site public : l'horaire a réellement changé")
+            vrai(f"Le {JOUR}" in apres and "Joyeux Noël!" in apres and "8 h à 15 h" in apres, "site public : l'horaire a réellement changé")
             await photo(cam, "13-site-public-horaire"); await cam.wait_for_timeout(1200)
 
         # ---------- 4. une demande au studio, avec une photo ----------

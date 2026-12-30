@@ -779,25 +779,24 @@ function lireFormulaire(fd, ancien = {}) {
 }
 
 const ADMIN_CSS = `<style>
-.sf .card h2{font-size:16px}.sf label{margin-bottom:10px}.sf .fgrid label{margin-bottom:0}.sf textarea{min-height:44px}
-.hrs{max-width:560px}.hrs td{padding:6px 6px;border:0;vertical-align:middle}.hrs input[type=time]{width:118px}.hrs label{flex-direction:row;align-items:center;gap:6px;margin:0;font-weight:400}
-.chk{flex-direction:row!important;align-items:center;gap:8px;font-weight:600}.chk input{width:18px;height:18px}
-.savebar{position:sticky;bottom:0;background:#F0F6F9;padding:12px 0;display:flex;gap:16px;align-items:center;z-index:5}
-.ok{background:#E3F6E8;color:#14532D;border-radius:10px;padding:10px 14px;font-weight:600;margin-bottom:14px}
-.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}.ph-grid figure{margin:0}.ph-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
-.ph-grid figcaption{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px}.ph-grid .first{font-weight:700;color:#123A6B}
+.sf label{margin-bottom:14px}.sf .fgrid label{margin-bottom:0}.sf .fgrid{margin-bottom:14px}.sf textarea{min-height:48px}.sf .fgrid>*{min-width:0}.sf input:not([type=checkbox]),.sf select,.sf textarea{width:100%;min-width:0}
+/* Une fiche : le nom de la section à gauche, ses champs à droite. */
+@media(min-width:1001px){.sf .card{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 40px}.sf .card>h2{grid-column:1;grid-row:1/span 30;position:sticky;top:24px;align-self:start}.sf .card>:not(h2){grid-column:2}}
+.hrs{max-width:600px}.hrs td{padding:6px 8px 6px 0;border:0;vertical-align:middle}.sf .hrs input[type=time]{width:128px}.hrs label{flex-direction:row;align-items:center;gap:8px;margin:0!important;font-weight:400}.hrs input[type=checkbox]{width:20px;height:20px}
+.chk{flex-direction:row!important;align-items:center;gap:10px;font-weight:700}.chk input{width:20px;height:20px}
+.savebar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--trait);padding:14px 0;display:flex;gap:18px;align-items:center;z-index:5}
+.ok:not(.tag){background:#E4F4EA;color:var(--vert);border-radius:8px;padding:12px 14px 9px;font-weight:700;margin-bottom:16px}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-bottom:16px}.ph-grid figure{margin:0}.ph-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}
+.ph-grid figcaption{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:14px}.ph-grid .first{font-weight:700;color:var(--marine)}button.sm{min-height:38px;padding:3px 12px 0;font-size:15px}
 .lib fieldset{border:0;padding:0;margin:0 0 14px}.lib legend{font-weight:700;margin-bottom:6px}.lib .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .lib label{position:relative;display:block;margin:0}.lib img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}.lib input{position:absolute;top:6px;left:6px;width:20px;height:20px}
-.tpl{margin:14px 0}.tpl h3{font-size:14px;margin:0 0 6px}.tpl textarea{width:100%;font-size:14px}
-.linkbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.linkbox input{flex:1 1 280px;font-size:14px}
-.hot{background:#FFE3D6;color:#8A2A0C}.tag.gris{background:#E6E8EC;color:#4B5563}
-td .sm{white-space:nowrap}
-main{min-width:0}.layout>*{min-width:0}.sf .fgrid>*{min-width:0}.sf input:not([type=checkbox]),.sf select,.sf textarea{width:100%;min-width:0}.hrs input[type=time]{width:118px}
-.hrs .court{display:none}
+.tpl{margin:18px 0}.tpl h3{margin:0 0 6px}.tpl textarea{width:100%;font-size:15px}.linkbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.linkbox input{flex:1 1 280px}
+td .sm{white-space:nowrap}.hrs .court{display:none}
+@media(max-width:860px){.savebar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:700px){
- .hrs td{padding:4px 3px}.hrs td:nth-child(3){display:none}.hrs input[type=time]{width:92px;padding:8px 5px}.hrs .long{display:none}.hrs .court{display:inline}.hrs label{font-size:12px;gap:3px}
- .sites-t tr:first-child{display:none}.sites-t tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid #E9F2F7}
- .sites-t td{border:0;padding:0}.sites-t td:nth-child(1){grid-column:1/-1}.sites-t td:nth-child(4){grid-column:1/-1}
+ .hrs td:nth-child(3){display:none}.sf .hrs input[type=time]{width:100px;padding:9px 5px 7px}.hrs .long{display:none}.hrs .court{display:inline}.hrs label{font-size:15px;gap:5px}
+ .sites-t tr.tetes{display:none}.sites-t,.sites-t tbody{display:block}.sites-t tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:15px 0;border-bottom:1px solid var(--trait)}.sites-t tr.groupe{display:block;padding:20px 0 0;border:0}.sites-t tr.groupe th{display:block;padding-top:0}
+ .sites-t td{border:0;padding:0}.sites-t td:nth-child(1){grid-column:1/-1}.sites-t td:nth-child(4){display:none}.sites-t td:nth-child(5){grid-column:1/-1}
 }
 </style>`;
 
@@ -815,11 +814,11 @@ function formulaire(row, d, { msg = "", defauts = {} } = {}) {
   const photos = d.photos || [];
   const exemple = photos.some(estExemple);
   const messages = row ? messagesTypes(row, d) : "";
-  return `${ADMIN_CSS}<p><a href="/admin/sites">← Tous les sites</a></p>
+  return `${ADMIN_CSS}<p><a href="${row && row.statut === "enligne" ? "/admin/clients" : "/admin/prospects"}">← ${row && row.statut === "enligne" ? "Clients" : "Prospects"}</a></p>
 <div class="hd"><h1>${row ? esc(row.nom) : "Créer un aperçu"}</h1>${row ? `<span class="tag ${row.statut === "enligne" ? "ok" : row.statut === "archive" ? "gris" : ""}">${esc(Object.fromEntries(STATUTS)[row.statut] || "")}</span><span class="sub">${row.vues ? `Ouvert ${row.vues} fois, dernière fois ${ilYa(row.derniere_vue)}` : "Pas encore ouvert par le commerce"}</span>` : `<span class="sub">Environ 10 minutes. Les photos s'ajoutent à l'étape suivante.</span>`}</div>
 ${msg ? `<div class="ok">${esc(msg)}</div>` : ""}
-${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><input readonly value="${esc(lien)}" aria-label="Lien de l'aperçu"><button type="button" data-copy="${esc(lien)}">Copier le lien</button><a class="btn" style="background:#E9F2F7;color:#0B1B33" href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a></div>
-<p class="muted" style="font-size:13px;margin:8px 0 0">Vos propres ouvertures ne sont pas comptées. Vous recevez un courriel quand le commerce l'ouvre.</p></section>` : ""}
+${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><input readonly value="${esc(lien)}" aria-label="Lien de l'aperçu"><button type="button" data-copy="${esc(lien)}">Copier le lien</button><a class="btn light" href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a></div>
+<p class="muted" style="margin:10px 0 0">Vos propres ouvertures ne sont pas comptées. Quand le commerce l'ouvre, c'est écrit dans « Aujourd'hui ».</p></section>` : ""}
 <form method="post" action="${action}" class="sf">${row ? `<input type="hidden" name="m" value="${row.modifie}">` : ""}
 <section class="card"><h2>Le commerce</h2>
 <div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || defauts.nom || "")}"></label>
@@ -828,7 +827,7 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label style="margin-top:12px">Phrase d'accroche<input name="accroche" maxlength="170" value="${v("accroche")}" placeholder="Ex. Mécanique générale et pneus, avec ou sans rendez-vous."></label>
 <div class="fgrid"><label>Titre de la section « À propos »<input name="apropos_titre" maxlength="60" value="${v("aproposTitre")}" placeholder="À propos"></label></div>
 <label style="margin-top:12px">À propos (facultatif, une ligne vide entre les paragraphes)<textarea name="apropos" rows="4" maxlength="1400">${v("apropos")}</textarea></label>
-<p class="muted" style="font-size:13px;margin:0">Seulement des faits vrais, tirés du commerce lui-même (son site, sa page Facebook, ce qu'il vous a dit). Rien d'inventé : pas d'avis, pas d'années d'expérience, pas de promesses.</p></section>
+<p class="muted" style="font-size:15px;margin:0">Seulement des faits vrais, tirés du commerce lui-même (son site, sa page Facebook, ce qu'il vous a dit). Rien d'inventé : pas d'avis, pas d'années d'expérience, pas de promesses.</p></section>
 <section class="card"><h2>Coordonnées</h2><div class="fgrid">
 <label>Téléphone<input name="telephone" maxlength="30" value="${v("telephone")}" inputmode="tel" placeholder="418 555-0123"></label>
 <label>Courriel affiché<input name="courriel" maxlength="120" value="${v("courriel")}" inputmode="email"></label>
@@ -838,11 +837,11 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label>Licence RBQ (construction)<input name="rbq" maxlength="24" value="${v("rbq")}" placeholder="0000-0000-00"></label>
 <label>Page Facebook (https://…)<input name="facebook" maxlength="300" value="${v("facebook")}" inputmode="url"></label>
 <label>Instagram (https://…)<input name="instagram" maxlength="300" value="${v("instagram")}" inputmode="url"></label>
-</div><p class="muted" style="font-size:13px;margin:10px 0 0">La carte se place toute seule à partir de l'adresse, à l'enregistrement.</p></section>
+</div><p class="muted" style="font-size:15px;margin:10px 0 0">La carte se place toute seule à partir de l'adresse, à l'enregistrement.</p></section>
 <section class="card"><h2>Horaire</h2><table class="hrs">${heures}</table>
 <p style="margin:10px 0"><button type="button" class="light" id="copie-h">Mettre l'horaire du lundi du mardi au vendredi</button></p>
 <label>Note sous l'horaire (facultatif)<input name="horaire_note" maxlength="160" value="${v("horaireNote")}" placeholder="Ex. Fermé les jours fériés."></label>
-<p class="muted" style="font-size:13px;margin:0">Fermeture après minuit : inscrivez 23 h 59.</p></section>
+<p class="muted" style="font-size:15px;margin:0">Fermeture après minuit : inscrivez 23 h 59.</p></section>
 <section class="card"><h2>Services ou menu</h2>
 <label>Un par ligne, sous la forme : nom | détail | prix (le détail et le prix sont facultatifs)<textarea name="services" rows="8" maxlength="6000" placeholder="Changement d'huile | Huile et filtre, inspection en 20 points | 69,95 $&#10;Pose de pneus | 4 pneus, balancement compris | 80 $&#10;Freins | Plaquettes et disques">${esc(servicesTexte(d.services))}</textarea></label>
 <label>Note sous les services (facultatif)<input name="services_note" maxlength="200" value="${v("servicesNote")}" placeholder="Ex. Prix avant taxes. Pièces en sus."></label></section>
@@ -862,8 +861,8 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label>Offre spéciale : jusqu'au (masquée ensuite)<input type="date" name="promo_fin" value="${esc(d.promo?.fin || "")}"></label></div>
 <label style="margin-top:10px">Questions fréquentes, une par ligne : question | réponse<textarea name="faq" rows="4" maxlength="6000" placeholder="Faut-il prendre rendez-vous? | Non, on vous prend avec ou sans rendez-vous.">${esc((d.faq || []).map((x) => x.q + " | " + x.a).join("\n"))}</textarea></label>
 <label style="margin-top:10px">Ordre des sections, séparées par des virgules (vide = ordre habituel)<input name="ordre" maxlength="300" value="${esc((Array.isArray(d.ordre) ? d.ordre : []).map((k) => NOMS_BLOCS[k] || k).join(", "))}" placeholder="Services, Galerie, Offre spéciale, Horaire et coordonnées"></label>
-<p class="muted" style="font-size:13px;margin:4px 0 12px">Noms possibles : ${Object.values(NOMS_BLOCS).join(", ")}. Une section sans contenu n'apparaît pas ; une section absente de la liste se place après les autres.</p>
-<p class="muted" style="font-size:13px;margin:0">Les demandes envoyées par les formulaires d'un site en ligne arrivent par courriel à Studio Atlas et dans la fiche du site, plus bas.</p></section>
+<p class="muted" style="font-size:15px;margin:4px 0 12px">Noms possibles : ${Object.values(NOMS_BLOCS).join(", ")}. Une section sans contenu n'apparaît pas ; une section absente de la liste se place après les autres.</p>
+<p class="muted" style="font-size:15px;margin:0">Les demandes envoyées par les formulaires d'un site en ligne arrivent par courriel à Studio Atlas et dans la fiche du site, plus bas.</p></section>
 <section class="card"><h2>Suivi et publication</h2><div class="fgrid">
 <label>Étape de vente<select name="etape">${ETAPES.map(([k, l]) => `<option value="${k}"${(d.etape || "envoyer") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 <label>Relancer le<input type="date" name="relance" value="${v("relance")}"></label>
@@ -876,7 +875,7 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 ${row ? `<section class="card" id="photos"><h2>Photos</h2>
 <p class="muted" style="margin:-4px 0 12px">La première photo est la grande photo du haut ; les autres forment la galerie (10 au total). Pour un vrai client, utilisez ses photos. Pour un aperçu, les photos de sa page Facebook ou de son site peuvent servir, puisque l'aperçu est privé ; demandez-lui la permission avant la mise en ligne.</p>
 ${photos.length ? `<div class="ph-grid">${photos.map((k, i) => `<figure><img src="${img(k, 480)}" alt="" loading="lazy"><figcaption>${i === 0 ? '<span class="first">Grande photo</span>' : `<form class="inline" method="post" action="/admin/sites/${id}/photos/premier"><input type="hidden" name="k" value="${esc(k)}"><button class="light sm" type="submit">Mettre en premier</button></form>`}<form class="inline" method="post" action="/admin/sites/${id}/photos/retirer"><input type="hidden" name="k" value="${esc(k)}"><button class="danger sm" type="submit">Retirer</button></form>${estExemple(k) ? '<span class="muted">Exemple IA</span>' : ""}</figcaption></figure>`).join("")}</div>` : `<p class="empty">Aucune photo pour l'instant : le site s'affiche quand même, avec un grand titre.</p>`}
-${exemple ? `<p class="muted" style="font-size:13px">L'aperçu indique que les photos sont des exemples générés par IA. Remplacez-les par les vraies photos avant la mise en ligne.</p>` : ""}
+${exemple ? `<p class="muted" style="font-size:15px">L'aperçu indique que les photos sont des exemples générés par IA. Remplacez-les par les vraies photos avant la mise en ligne.</p>` : ""}
 <form method="post" action="/admin/sites/${id}/photos" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 14px">
 <label style="margin:0">Ajouter des photos (JPEG, PNG ou WebP, plusieurs à la fois)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple required></label><button type="submit">Téléverser</button></form>
 <details><summary><strong>Photos d'exemple</strong> (générées par IA, pour un aperçu seulement)</summary>
@@ -928,7 +927,7 @@ Pour ne plus recevoir de message de notre part, répondez « Non merci ».`;
   return `<section class="card" id="envoyer"><h2>Envoyer l'aperçu</h2>
 <p class="muted" style="margin:-4px 0 6px">Le mieux : y aller en personne et montrer le site sur votre cellulaire. Sinon, un de ces messages, sur la page Facebook ou à l'adresse publiée par le commerce.</p>
 ${tpl("Premier message (Messenger ou courriel)", premier, 12)}${tpl("Texto (seulement à un numéro d'affaires publié)", texto, 4)}${tpl("Relance, 3 ou 4 jours plus tard, une seule fois", relance, 8)}
-<p class="muted" style="font-size:13px;margin:0">Loi anti-pourriel (LCAP) : écrivez seulement à une adresse ou une page publiée par le commerce lui-même, à propos de son commerce, avec votre nom d'entreprise et un moyen de refuser. Dès qu'on vous répond « Non merci », arrêtez et archivez l'aperçu.</p></section>`;
+<p class="muted" style="font-size:15px;margin:0">Loi anti-pourriel (LCAP) : écrivez seulement à une adresse ou une page publiée par le commerce lui-même, à propos de son commerce, avec votre nom d'entreprise et un moyen de refuser. Dès qu'on vous répond « Non merci », arrêtez et archivez l'aperçu.</p></section>`;
 }
 
 // statut : « apercu » pour la page Prospects ; rien pour la vue technique de tous les sites.
@@ -943,43 +942,39 @@ async function listePage(env, statut = "") {
   let parSite = null;
   try { parSite = new Map(((await env.DB.prepare("SELECT site_id, SUM(minutes) AS m FROM temps_vente GROUP BY site_id").all()).results || []).map((x) => [x.site_id, x.m])); } catch {}   // table absente : pas de sommaire
   const vifs = rows.filter((r) => r.statut !== "archive"), etapeDe = (r) => (r.statut === "enligne" ? "signe" : lireData(r).etape || "envoyer");
-  const signes = vifs.filter((r) => etapeDe(r) === "signe").length, aRelancer = vifs.filter((r) => { const d = lireData(r); return r.statut === "apercu" && d.relance && d.relance <= aujourdhui; }).length;
+  const aRelancer = vifs.filter((r) => { const d = lireData(r); return r.statut === "apercu" && d.relance && d.relance <= aujourdhui; }).length;
   const minutes = parSite ? vifs.reduce((t, r) => t + (parSite.get(r.id) || 0), 0) : 0;
-  const ventesHtml = !parSite || !vifs.length ? "" : `<section class="card" id="ventes"><h2>Ventes</h2><div class="kpis">
+  const signes = vifs.filter((r) => etapeDe(r) === "signe").length;
+  // Prospects : une ligne. La vue de tous les sites garde le sommaire complet des ventes.
+  const ventesHtml = !parSite || !vifs.length ? "" : statut === "apercu" ? `<p class="muted" id="ventes" style="margin:0 0 8px">${aRelancer ? `<b class="tag hot">${aRelancer} à relancer aujourd'hui</b> ` : ""}${minutes ? `Temps de vente noté : ${duree(minutes)}.` : ""}</p>` : `<section class="card" id="ventes"><h2>Ventes</h2><div class="kpis">
 <div class="kpi"><div class="l">Prospects</div><div class="v">${vifs.length - signes}</div><div class="s">${ETAPES.filter(([k]) => k !== "signe").map(([k, l]) => [l, vifs.filter((r) => etapeDe(r) === k).length]).filter((x) => x[1]).map(([l, n]) => `${n} ${l.toLowerCase()}`).join(", ") || "aucun"}</div></div>
 <div class="kpi"><div class="l">Clients signés</div><div class="v">${signes}</div><div class="s">${aRelancer ? `${aRelancer} à relancer aujourd'hui` : "aucune relance due"}</div></div>
 <div class="kpi"><div class="l">Temps de vente noté</div><div class="v">${duree(minutes)}</div><div class="s">sur ${vifs.filter((r) => parSite.get(r.id)).length} commerce${vifs.filter((r) => parSite.get(r.id)).length > 1 ? "s" : ""}</div></div>
 <div class="kpi"><div class="l">Heures par client signé</div><div class="v">${signes && minutes ? (minutes / 60 / signes).toFixed(1).replace(".", ",") + " h" : "—"}</div><div class="s">${signes && minutes ? "tout le temps de vente, divisé par les clients signés" : "se calcule dès le premier client signé"}</div></div></div>
-<p class="muted" style="margin:10px 0 0">Le simulateur financier suppose 6 heures de vente par client signé. Remplacez cette hypothèse par le vrai chiffre dès qu'il existe.</p></section>`;
+</section>`;
   const ligne = (r) => {
     const d = lireData(r);
     const chaud = r.statut === "apercu" && r.derniere_vue && now - r.derniere_vue < 72 * 3600e3;
     const relancer = d.relance && d.relance <= aujourdhui && r.statut === "apercu";
     return `<tr><td><a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a><br><span class="muted">${esc(d.metier || THEMES[r.theme]?.nom || "")}</span></td>
-<td>${r.statut === "enligne" ? `<span class="tag ok">En ligne</span>${r.domaine ? `<br><span class="muted">${esc(r.domaine)}</span>` : ""}` : r.statut === "archive" ? '<span class="tag gris">Archivé</span>' : `<span class="tag">${esc(etapes[d.etape] || "À envoyer")}</span>`}${relancer ? '<br><span class="tag hot">Relancer</span>' : ""}</td>
-<td>${r.vues ? `${chaud ? '<span class="tag hot">Vient de l\'ouvrir</span><br>' : ""}${r.vues} fois<br><span class="muted">${ilYa(r.derniere_vue)}</span>` : '<span class="muted">Jamais</span>'}</td>
+<td>${r.statut === "enligne" ? `<span class="tag ok">En ligne</span>${r.domaine ? `<br><span class="muted">${esc(r.domaine)}</span>` : ""}` : r.statut === "archive" ? '<span class="tag gris">Archivé</span>' : statut ? "" : `<span class="tag">${esc(etapes[d.etape] || "À envoyer")}</span> `}${relancer ? '<span class="tag hot">Relancer</span>' : ""}</td>
+<td>${r.vues ? `${chaud ? '<span class="tag hot">Vient de l\'ouvrir</span><br>' : ""}${r.vues} fois<br><span class="muted">${ilYa(r.derniere_vue)}</span>` : '<span class="muted">Jamais ouvert</span>'}</td>
 <td style="white-space:nowrap">${parSite?.get(r.id) ? duree(parSite.get(r.id)) : '<span class="muted">—</span>'}</td>
-<td style="white-space:nowrap"><a class="btn sm" href="/admin/sites/${r.id}">Ouvrir</a> <a class="btn sm" style="background:#E9F2F7;color:#0B1B33" href="${r.statut === "enligne" && r.domaine ? "https://" + esc(r.domaine) : "/apercu/" + esc(r.slug)}" target="_blank" rel="noopener">Voir</a></td></tr>`;
+<td style="white-space:nowrap"><a class="btn sm" href="/admin/sites/${r.id}">Ouvrir</a> <a class="btn sm light" href="${r.statut === "enligne" && r.domaine ? "https://" + esc(r.domaine) : "/apercu/" + esc(r.slug)}" target="_blank" rel="noopener">Voir</a></td></tr>`;
   };
-  return `${ADMIN_CSS}<div class="hd"><h1>${statut ? "Aperçus préparés" : "Tous les sites"}</h1><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}${statut ? "" : `, ${enligne} en ligne`}</span>${statut ? '<a href="/admin/sites">Tous les sites</a>' : ""}<a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
-${chauds.length ? `<section class="card" style="border-color:#F3B59B"><h2>À appeler aujourd'hui</h2><p style="margin:0">${chauds.map((r) => `<a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a> a ouvert son aperçu ${ilYa(r.derniere_vue)}`).join("<br>")}.</p></section>` : ""}
-${ventesHtml}
-<section class="card">${rows.length ? `<table class="sites-t"><tr><th>Commerce</th><th>Étape</th><th>Ouvert par le commerce</th><th>Temps de vente</th><th></th></tr>${rows.map(ligne).join("")}</table>` : `<p class="empty">Aucun site pour l'instant. Créez un premier aperçu : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
-<section class="card"><h2>La méthode</h2><ol style="margin:0;padding-left:20px;line-height:1.7">
+  const TETES = `<tr class="tetes"><th>Commerce</th><th>${statut ? "À faire" : "Étape"}</th><th>Ouvert par le commerce</th><th>Temps de vente</th><th></th></tr>`, groupe = (nom, l) => (l.length ? `<tr class="groupe"><th colspan="5">${esc(nom)}<span>${l.length}</span></th></tr>${l.map(ligne).join("")}` : "");
+  const corps = statut ? ETAPES.map(([k, nom]) => groupe(nom, vifs.filter((r) => etapeDe(r) === k))).join("") : groupe("En ligne", vifs.filter((r) => r.statut === "enligne")) + groupe("Aperçus", vifs.filter((r) => r.statut !== "enligne"));
+  const archives = rows.filter((r) => r.statut === "archive");
+  return `${ADMIN_CSS}<div class="hd"><${statut ? "h2>Aperçus en cours</h2" : "h1>Tous les sites</h1"}><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}${statut ? "" : `, ${enligne} en ligne`}</span>${statut ? '<a href="/admin/sites">Tous les sites</a>' : ""}<a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
+${chauds.length ? `<p class="tag hot" style="display:block">À appeler aujourd'hui : ${chauds.map((r) => `<a href="/admin/sites/${r.id}">${esc(r.nom)}</a> a ouvert son aperçu ${ilYa(r.derniere_vue)}`).join(", ")}.</p>` : ""}${ventesHtml}
+<section class="card">${corps ? `<table class="sites-t">${TETES}${corps}</table>` : `<p class="empty">Aucun aperçu en cours. Créez-en un : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
+${!statut && archives.length ? `<section class="card"><details><summary>Archives (${archives.length})</summary><p class="muted">Hors ligne : leurs liens ne répondent plus. Une fiche se remet en aperçu, ou se supprime pour de bon, depuis sa page.</p><table class="sites-t">${TETES}${archives.map(ligne).join("")}</table></details></section>` : ""}
+${statut ? `<section class="card"><details><summary>La méthode, en cinq étapes</summary><ol style="padding-left:22px;line-height:1.7;max-width:70ch">
 <li>Choisir un commerce sans site (ou avec un vieux site) et noter ses vraies infos : horaire, services, adresse.</li>
 <li>Créer l'aperçu ici (10 minutes) et ajouter quelques photos.</li>
 <li>Le montrer en personne sur votre cellulaire, ou envoyer le lien avec le message prêt à copier.</li>
-<li>Quand le commerce ouvre le lien, vous recevez un courriel : c'est le moment d'appeler.</li>
-<li>Il dit oui : il remplit « Mise en route » dans son portail, vous l'inscrivez comme client depuis sa fiche, puis vous branchez son domaine et passez le statut à « En ligne ».</li></ol></section>`;
-}
-
-// Petit encadré pour l'accueil de l'admin : les aperçus ouverts dans les 7 derniers jours.
-export async function apercusRecents(env) {
-  try {
-    const rows = (await env.DB.prepare("SELECT id, nom, vues, derniere_vue FROM sites WHERE statut = 'apercu' AND derniere_vue > ? ORDER BY derniere_vue DESC LIMIT 8").bind(Date.now() - 7 * 864e5).all()).results || [];
-    if (!rows.length) return "";
-    return `<section class="card" style="border-color:#F3B59B"><h2>Aperçus ouverts cette semaine</h2><table><tr><th>Commerce</th><th>Ouvert</th><th>Dernière fois</th></tr>${rows.map((r) => `<tr><td><a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a></td><td>${r.vues} fois</td><td>${ilYa(r.derniere_vue)}</td></tr>`).join("")}</table><p class="muted" style="font-size:13px;margin:10px 0 0">Un commerce qui revient sur son aperçu y pense : c'est le moment d'appeler ou de passer.</p></section>`;
-  } catch { return ""; }
+<li>Quand le commerce ouvre le lien, vous le voyez dans « Aujourd'hui » : c'est le moment d'appeler.</li>
+<li>Il dit oui : il remplit « Mise en route » dans son portail, vous l'inscrivez comme client depuis sa fiche, puis vous branchez son domaine et passez le statut à « En ligne ».</li></ol></details></section>` : ""}`;
 }
 
 // Retourne une Response, ou null si la route n'est pas une route de sites.
@@ -1162,7 +1157,7 @@ export async function sitesAdmin(request, env, p, ui) {
     let avisT = [];
     try { avisT = (await DB.prepare("SELECT * FROM site_avis WHERE site_id = ? ORDER BY CASE statut WHEN 'attente' THEN 0 ELSE 1 END, ts DESC LIMIT 100").bind(row.id).all()).results || []; } catch {}
     const statLab = { attente: "En attente", publie: "Publié", refuse: "Refusé" };
-    const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:13px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
+    const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:15px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
     const typeLab = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
     const portailHtml = await blocAcces(env, row);
     let temps = null;

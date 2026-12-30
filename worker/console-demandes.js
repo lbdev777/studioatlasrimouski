@@ -21,15 +21,6 @@ export async function compterTout(env) {
   const [m, d, r] = await Promise.all([un(env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE traite = 0 AND spam = 0")), D.compteurs(env), un(env.DB.prepare("SELECT COUNT(*) AS n FROM remboursements WHERE statut = 'a_verifier'"))]);
   return { nouveaux: m?.n || 0, demandes: d.ouvertes, expirees: d.expirees, remboursements: r?.n || 0 };
 }
-// Encadré du haut de l'accueil : ce qui demande l'attention du propriétaire aujourd'hui.
-export async function operations(env) {
-  await D.verifier(env);
-  const n = await D.compteurs(env), r = await un(env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(montant), 0) AS total FROM remboursements WHERE statut = 'a_verifier'"));
-  const a = await un(env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE traite = 0 AND spam = 0 AND details LIKE '%\"type\":\"apercu\"%'"));
-  return `${S.TETE}<section class="card"><h2>Demandes des commerçants</h2>${S.compteursHtml(n)}
-<p style="margin:0"><a class="btn sm" href="/admin/demandes">Ouvrir le centre de demandes</a>${r?.n ? ` <a class="btn sm" style="background:#B42318" href="/admin/remboursements">${r.n} remboursement${r.n > 1 ? "s" : ""} à vérifier (${argent(r.total)})</a>` : ""}${a?.n ? ` <a class="btn sm" style="background:#E9F2F7;color:#0B1B33" href="/admin/prospects">${a.n} demande${a.n > 1 ? "s" : ""} d'aperçu à traiter</a>` : ""}</p></section>`;
-}
-
 // ---------- prospects : les demandes d'aperçu reçues par le site public ----------
 export async function demandesApercu(env) {
   const rows = await tous(env.DB.prepare("SELECT * FROM messages WHERE spam = 0 AND details IS NOT NULL ORDER BY traite ASC, ts DESC LIMIT 60"));
@@ -40,12 +31,12 @@ export async function demandesApercu(env) {
     return `<div class="msg${m.traite ? " done" : ""}" id="m${m.id}"><div><span class="who">${esc(m.entreprise || m.nom)}</span> ${m.traite ? '<span class="tag ok">Traitée</span>' : '<span class="tag">Nouvelle</span>'}</div>
 <div class="meta">${esc(quand(m.ts))} · ${esc(m.nom)}${m.telephone ? ` · ${esc(m.telephone)}` : ""}${m.courriel ? ` · ${esc(m.courriel)}` : ""}</div>
 <div class="facts" style="margin:10px 0">${fait("Secteur", k.secteur)}${fait("Site actuel", k.site)}${fait("Réseaux sociaux", k.reseaux)}${fait("Forfait envisagé", k.forfait)}</div>
-${m.message ? `<p><b>Ses besoins.</b> ${esc(m.message)}</p>` : ""}${k.infos ? `<p><b>Pour préparer l'aperçu.</b> ${esc(k.infos)}</p>` : ""}
+${m.message ? `<p><b>Ses besoins.</b> ${esc(String(m.message).replace(/^\[[^\]]*\]\s*/, ""))}</p>` : ""}${k.infos ? `<p><b>Pour préparer l'aperçu.</b> ${esc(k.infos)}</p>` : ""}
 <a class="btn sm" href="/admin/sites/nouveau?message=${m.id}">Préparer son aperçu</a>
 <form class="inline" method="post" action="/admin/messages/${m.id}/${m.traite ? "rouvrir" : "traite"}"><input type="hidden" name="suite" value="/admin/prospects"><button class="light" type="submit">${m.traite ? "Remettre à traiter" : "Marquer traitée"}</button></form></div>`;
   };
-  return `<section class="card" id="apercus-demandes"><h2>Demandes d'aperçu reçues</h2>
-<p class="muted">Envoyées par le formulaire du site public. L'aperçu se prépare à la main : « Préparer son aperçu » ouvre la fiche déjà remplie avec ce que le commerce a écrit.</p>
+  return `<div class="hd"><h1>Prospects</h1><span class="sub">ceux qui nous ont écrit, puis les aperçus en cours</span></div><section class="card" id="apercus-demandes"><h2>Demandes d'aperçu reçues</h2>
+<p class="muted">« Préparer son aperçu » ouvre une fiche déjà remplie avec ce que le commerce a écrit.</p>
 ${rows.length ? rows.map(une).join("") : '<p class="empty">Aucune demande d’aperçu pour l’instant.</p>'}
 <p style="margin:12px 0 0"><a href="/admin/messages">Autres messages du site${autres ? ` (${autres} à traiter)` : ""}</a></p></section>`;
 }
@@ -81,7 +72,7 @@ export async function blocCommerce(env, row) {
 <form method="post" action="/admin/commerces/${row.id}/forfait" class="fgrid"><label>Forfait<select name="forfait">${FORFAITS.map((x) => `<option value="${x.cle}"${x.cle === f.cle ? " selected" : ""}>${esc(x.nom)}${x.mois == null ? " (sur soumission)" : ` · ${argent(x.mois)} par mois`}</option>`).join("")}</select></label>
 <label>Modifications comprises par mois (vide : celles du forfait)<input name="quota" type="number" min="0" max="50" value="${Number.isInteger(d.quota) ? d.quota : ""}" placeholder="${f.modifs ?? "selon la soumission"}"></label><div style="align-self:end"><button class="light" type="submit">Enregistrer</button></div></form>
 <p class="muted" style="margin:12px 0 0">${row.statut === "enligne" && q ? `Ce mois-ci : ${q.faites + q.cours} modification${q.faites + q.cours > 1 ? "s" : ""} sur ${q.inclus}. ` : "Site en préparation : les demandes ne sont pas comptées. "}<a href="/admin/demandes?site=${row.id}">${ouvertes} demande${ouvertes > 1 ? "s" : ""} ouverte${ouvertes > 1 ? "s" : ""}</a>${cl ? ` · client depuis le ${esc(cl.debut || "")}${cl.actif ? "" : " (annulé)"}` : ""}</p>
-<h3 style="font-size:14px;margin:18px 0 8px">Mise en route</h3>
+<h3 style="margin:20px 0 8px">Mise en route</h3>
 <table><tr><th>Élément</th><th>État</th></tr>${dep.etapes.map((x) => `<tr><td>${esc(x.nom)}</td><td>${x.fait ? '<span class="tag ok">Reçu</span>' : '<span class="tag hot">Manquant</span>'}</td></tr>`).join("")}
 <tr><td>Approbation de l'aperçu</td><td>${dep.aJour ? `<span class="tag ok">Approuvé le ${esc(quand(dep.approuve))}</span>` : dep.approuve ? `<span class="tag">Approuvé le ${esc(quand(dep.approuve))}, mais le site a changé depuis</span>` : '<span class="tag hot">Pas encore</span>'}</td></tr></table>
 ${e.nom || dom.choix || souhait || dep.preferences ? `<div class="facts" style="margin:12px 0 0">${e.nom ? `<div><span>Entreprise</span>${esc(e.nom)}${e.neq ? ` · NEQ ${esc(e.neq)}` : ""}</div><div><span>Responsable</span>${esc(e.responsable || "")}</div><div><span>Factures</span>${esc(e.courriel || "")}${e.adresse ? `<br>${esc(e.adresse)}` : ""}</div>` : ""}
@@ -131,7 +122,7 @@ export async function demandesAdmin(request, env, p, ui, url) {
 ${erreur ? `<p class="ds-alerte" role="alert">${esc(erreur)}</p>` : ""}${S.compteursHtml(n)}
 <section class="card"><p style="margin:0 0 6px"><a href="/admin/demandes${site ? `?site=${site}` : ""}"${fermes ? "" : ' style="font-weight:700"'}>Ouvertes</a> · <a href="/admin/demandes?voir=fermees${site ? `&amp;site=${site}` : ""}"${fermes ? ' style="font-weight:700"' : ""}>Fermées</a>${filtre ? ` · <span class="tag">${esc(filtre.nom)}</span> <a href="/admin/demandes">tous les commerces</a>` : ""}</p>
 ${S.listeHtml(liste, "/admin/demandes")}</section>
-<section class="card"><h2>Inscrire une demande reçue par texto, courriel ou téléphone</h2><p class="muted">Elle rejoint le même suivi. L'heure de réception fait foi : la garantie de ${REGLES.garantie.heures} heures part de là, pas du moment de l'inscription.</p>${S.saisieHtml("/admin/demandes", sites)}</section>`, await counts(env));
+<section class="card" id="inscrire"><h2>Inscrire une demande reçue par texto, courriel ou téléphone</h2><p class="muted">Elle rejoint le même suivi. L'heure de réception fait foi : la garantie de ${REGLES.garantie.heures} heures part de là, pas du moment de l'inscription.</p>${S.saisieHtml("/admin/demandes", sites)}</section>`, await counts(env));
   }
   if ((m = p.match(/^\/admin\/demandes\/(\d{1,9})(?:\/piece\/(\d{1,9}))?$/))) {
     let x = await D.un(env, +m[1]);

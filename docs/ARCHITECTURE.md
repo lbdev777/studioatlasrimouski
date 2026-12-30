@@ -410,8 +410,8 @@ Ce modèle sert à décider quoi vérifier. Ce n'est pas un audit indépendant.
   mot de passe de la console là où il servait à autre chose, mais tant que le propriétaire ne les a pas posés, c'est encore ce mot de
   passe qui sert (voir EXPLOITATION.md).
 - **Le dépôt GitHub est public.** Il ne contient aucun secret ni aucune donnée de client, mais il montre le code, les textes de
-  vente, les objectifs internes de temps (`worker/forfaits.json`) et une page préparée pour un vrai prospect
-  (`sur-mesure/maison-clara`). Le rendre privé est une décision du propriétaire.
+  vente, les objectifs internes de temps (`worker/forfaits.json`) et, dans son
+  historique et dans `main`, une page préparée pour un vrai prospect (Maison Clara). Le rendre privé est une décision du propriétaire.
 - **Aucune notification au commerçant.** Une réponse du studio se voit dans son portail (pastille, accueil), pas par courriel ni
   par texto : aucun fournisseur d'envoi n'est branché, et la liaison de Cloudflare n'écrit qu'à des adresses vérifiées.
 - **Le classement « hors forfait » est une décision du studio.** Il retire le délai garanti ; il est inscrit à l'historique du

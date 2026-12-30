@@ -207,7 +207,7 @@ export async function equipeAdmin(request, env, p, ui, url) {
     if (!nom || !/^[a-z0-9][a-z0-9._@-]{2,59}$/.test(identifiant) || await DB.prepare("SELECT 1 FROM employes WHERE identifiant = ?").bind(identifiant).first()) return ui.redirect("/admin/equipe?erreur=1");
     const r = await DB.prepare("INSERT INTO employes (nom, identifiant, cree) VALUES (?,?,?) RETURNING *").bind(nom, identifiant, Date.now()).first();
     await A.noter(env, "studio", "equipe.compte", { detail: `Compte créé pour ${nom}` });
-    return ui.page("Code d’activation", "equipe", pageCode(r, await nouveauCode(env, r.id), url), ui.counts);
+    return ui.page("Code d’activation", "equipe", pageCode(r, await nouveauCode(env, r.id), url), await ui.counts(env));
   }
   // Réaffecter un dossier (alerte ou demande d'un commerçant) à un employé, ou à personne.
   if (post && (m = p.match(/^\/admin\/equipe\/dossiers\/(alerte|demande)\/(\d+)$/))) {
@@ -229,7 +229,7 @@ export async function equipeAdmin(request, env, p, ui, url) {
       if (m[2] === "reactiver") await DB.prepare("UPDATE employes SET actif = 1 WHERE id = ?").bind(e.id).run();
       else await DB.batch([...fermer(env, e.id), ...(m[2] === "suspendre" ? [DB.prepare("UPDATE employes SET actif = 0 WHERE id = ?").bind(e.id)] : m[2] === "reinitialiser" ? [DB.prepare("UPDATE employes SET mdp = NULL, totp = NULL, totp_pas = 0 WHERE id = ?").bind(e.id)] : [])]);
       await A.noter(env, "studio", "equipe.compte", { detail: `${e.nom} : ${texte}` });
-      if (m[2] === "reinitialiser") return ui.page("Code d’activation", "equipe", pageCode(e, await nouveauCode(env, e.id), url), ui.counts);
+      if (m[2] === "reinitialiser") return ui.page("Code d’activation", "equipe", pageCode(e, await nouveauCode(env, e.id), url), await ui.counts(env));
       return ui.redirect(`/admin/equipe/${e.id}?ok=1`);
     }
     const sites = (await DB.prepare("SELECT s.id, s.nom, s.statut, a.employe_id AS oui FROM sites s LEFT JOIN affectations a ON a.site_id = s.id AND a.employe_id = ? ORDER BY s.nom COLLATE NOCASE").bind(e.id).all()).results;
@@ -256,7 +256,7 @@ ${DROITS.map(([k, n, quoi]) => `<label class="coche"><input type="checkbox" name
 <p><button class="btn" type="submit">Enregistrer</button></p></form>
 <section class="card"><h2>Accès</h2><p>${e.actif ? bouton("suspendre", "Suspendre le compte", "danger") : bouton("reactiver", "Réactiver le compte")} ${bouton("sessions", "Fermer ses sessions")} ${bouton("reinitialiser", "Réinitialiser ses accès")}</p>
 <p class="muted">Suspendre ou fermer les sessions agit tout de suite, sur tous ses appareils. Réinitialiser efface son mot de passe et sa double vérification, et donne un nouveau code d’activation.</p></section>
-<section class="card"><h2>Ses actions</h2>${journal.length ? `<table>${journal.map((j) => `<tr><td style="white-space:nowrap">${quand(j.ts)}</td><td>${esc(j.detail || j.action)}</td></tr>`).join("")}</table>` : '<p class="muted">Aucune action pour l’instant.</p>'}</section>`, ui.counts);
+<section class="card"><h2>Ses actions</h2>${journal.length ? `<table>${journal.map((j) => `<tr><td style="white-space:nowrap">${quand(j.ts)}</td><td>${esc(j.detail || j.action)}</td></tr>`).join("")}</table>` : '<p class="muted">Aucune action pour l’instant.</p>'}</section>`, await ui.counts(env));
   }
   if (p !== "/admin/equipe") return ui.redirect("/admin/equipe");
   const tous = (await DB.prepare("SELECT e.*, (SELECT COUNT(*) FROM affectations a WHERE a.employe_id = e.id) AS n FROM employes e ORDER BY e.nom COLLATE NOCASE").all()).results;
@@ -269,5 +269,5 @@ ${url.searchParams.get("erreur") ? '<p class="card" style="border-color:#C63D24"
 <section class="card"><h2>Comptes</h2>${tous.length ? `<table><tr><th>Nom</th><th>État</th><th>Droits</th><th>Sites</th><th>Dernière connexion</th></tr>${tous.map((e) => `<tr><td><a href="/admin/equipe/${e.id}"><strong>${esc(e.nom)}</strong></a><br><span class="muted">${esc(e.identifiant)}</span></td><td>${etatDe(e)}</td><td>${esc(String(e.droits).split(",").map((d) => (DROITS.find((x) => x[0] === d) || [0, d])[1]).join(", "))}</td><td>${e.n}</td><td>${e.vu ? quand(e.vu) : "Jamais"}</td></tr>`).join("")}</table>` : '<p class="muted">Aucun employé pour l’instant.</p>'}
 <form method="post" action="/admin/equipe/nouveau" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px"><label>Nom<input name="nom" required maxlength="60"></label><label>Identifiant<input name="identifiant" required maxlength="60" autocapitalize="none" placeholder="prenom.nom"></label><button class="btn" type="submit">Créer le compte</button></form></section>
 <section class="card" id="dossiers"><h2>Dossiers ouverts</h2>${dossiers.length ? `<table><tr><th>Commerce</th><th>Dossier</th><th>Priorité</th><th>Échéance</th><th>Responsable</th></tr>${dossiers.map((d) => `<tr><td>${esc(d.site)}</td><td>${d.genre === "alerte" ? "Alerte" : "Demande"} : ${esc(String(d.quoi).slice(0, 140))}</td><td>${esc(d.priorite)}</td><td style="white-space:nowrap">${d.echeance ? quand(d.echeance) : ""}</td><td>${choix(d)}</td></tr>`).join("")}</table>` : '<p class="muted">Aucun dossier ouvert.</p>'}</section>
-<section class="card"><h2>Historique de l’équipe</h2>${journal.length ? `<table>${journal.map((j) => `<tr><td style="white-space:nowrap">${quand(j.ts)}</td><td>${esc(j.acteur === "studio" ? "Propriétaire" : j.acteur.replace(/^employe:(\d+:)?/, ""))}</td><td>${esc(j.detail || j.action)}</td></tr>`).join("")}</table>` : '<p class="muted">Rien pour l’instant.</p>'}</section>`, ui.counts);
+<section class="card"><h2>Historique de l’équipe</h2>${journal.length ? `<table>${journal.map((j) => `<tr><td style="white-space:nowrap">${quand(j.ts)}</td><td>${esc(j.acteur === "studio" ? "Propriétaire" : j.acteur.replace(/^employe:(\d+:)?/, ""))}</td><td>${esc(j.detail || j.action)}</td></tr>`).join("")}</table>` : '<p class="muted">Rien pour l’instant.</p>'}</section>`, await ui.counts(env));
 }

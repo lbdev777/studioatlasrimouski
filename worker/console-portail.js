@@ -36,7 +36,7 @@ export async function blocAcces(env, row) {
   return `<section class="card" id="portail"><h2>Portail client</h2>
 <p class="muted">Les personnes qui peuvent gérer ce site elles-mêmes : horaire, prix, annonces et demandes reçues. Chacune entre par un lien à usage unique, puis par l'empreinte ou le visage de son appareil.</p>
 ${gens.length ? `<table><tr><th>Personne</th><th>Rôle</th><th>État</th><th></th></tr>${gens.map((g) => `<tr><td><strong>${esc(g.nom)}</strong>${g.telephone ? `<br>${esc(g.telephone)}` : ""}</td><td>${ROLES[g.role] || esc(g.role)}</td><td>${etat(g)}</td><td>${actions(g)}</td></tr>`).join("")}</table>` : `<p class="empty">Personne n'a encore accès au portail de ce site.</p>`}
-<h3 style="font-size:14px;margin:18px 0 8px">Donner un accès</h3>
+<h3 style="margin:20px 0 8px">Donner un accès</h3>
 <form method="post" action="/admin/portail/acces" class="fgrid"><input type="hidden" name="site_id" value="${row.id}">
 <label>Nom de la personne<input name="nom" required maxlength="80" placeholder="Prénom et nom"></label>
 <label>Son cellulaire (pour le texto, et pour entrer)<input name="telephone" type="tel" maxlength="30" placeholder="418 555-1234" required></label>

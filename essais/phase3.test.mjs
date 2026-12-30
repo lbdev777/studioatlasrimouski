@@ -338,6 +338,18 @@ await essai("M21 · demande expirée : rouge, impossible à mettre en attente, r
   assert.ok(!(await fiche(C.d1)).texte.includes("Remboursement applicable")); assert.ok(!(await adm("/admin/remboursements")).texte.includes(`Aperçu Essai ${N}`));
 });
 
+await essai("console : « Aujourd'hui » met tout dans une liste, l'expirée en premier ; un aperçu archivé quitte les prospects et son lien s'éteint", async () => {
+  let acc = (await adm("/admin")).texte; const rang = (x) => acc.indexOf(x);
+  assert.ok(new RegExp(`href="/admin/demandes/${B.d5}" class="retard"`).test(acc) && acc.includes("en retard de"), "le dossier expiré est dans la liste, marqué en retard");
+  assert.ok(rang(`/admin/demandes/${B.d5}"`) < rang(`Changer le numéro de téléphone, essai ${N}`), "le plus pressant d'abord");
+  assert.ok(!acc.includes('id="live-table"') && (await adm("/admin/visites")).texte.includes('id="live-table"'), "les visites ont leur page");
+  const id = await creerSite(`Archive Essai ${N}`, { etape: "envoyer", relance: "2026-01-05" }), lien = (await adm(`/admin/sites/${id}`)).texte.match(/\/apercu\/[a-z0-9-]+/)[0];
+  acc = (await adm("/admin")).texte; assert.ok(acc.includes(`Relancer Archive Essai ${N}`)); assert.equal((await appel(lien)).status, 200);
+  assert.equal((await adm(`/admin/sites/${id}`, champsSite(`Archive Essai ${N}`, { etape: "envoyer", relance: "2026-01-05", statut: "archive" }))).status, 303);
+  for (const x of ["/admin", "/admin/prospects"]) assert.ok(!(await adm(x)).texte.includes(`Archive Essai ${N}`), `${x} : plus rien`);
+  assert.equal((await appel(lien)).status, 404); assert.ok((await adm("/admin/sites")).texte.match(/Archives \(\d+\)[\s\S]*/)[0].includes(`Archive Essai ${N}`), "la fiche reste retrouvable, dans les archives");
+});
+
 // ---------- 10. l'équipe du commerçant ----------
 await essai("M19 · le propriétaire du commerce gère les accès de ses employés ; un employé reste limité", async () => {
   assert.equal((await P(A, "/equipe", { form: { nom: "", telephone: "" } })).lieu, "/admin/equipe?ok=incomplet");
