@@ -45,7 +45,7 @@ const html = (corps, status = 200, h = {}) => new Response(corps, { status, head
 const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...ENTETES, ...h } });
 const vers = (ou, h = {}) => new Response(null, { status: 303, headers: { location: ou, ...ENTETES, ...h } });
 
-const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#D22B1F"/><path fill="#fff" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg>';
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0F3B82"/><path fill="#fff" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg>';
 
 // onglets : la barre du bas des pages principales d'un site (voir C.onglets). Une page de formulaire n'en a pas : elle a sa barre d'enregistrement.
 export function page(titre, corps, { compte = null, onglets = "" } = {}) {

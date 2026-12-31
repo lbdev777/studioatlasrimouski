@@ -2,3 +2,5 @@
 .dev.vars*
 __pycache__/
 sauvegardes/
+outils/ville/rendus/
+outils/ville/tuiles/

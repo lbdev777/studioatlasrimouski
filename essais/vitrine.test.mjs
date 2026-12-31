@@ -29,7 +29,7 @@ function appel(chemin, { method = "GET", cookie = "", form, entetes = {}, ip = c
     r.on("error", ko); if (corps !== null) r.write(corps); r.end();
   });
 }
-const nu = (h) => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;|\u00a0/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+const nu = (h) => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/’/g, "'").replace(/&nbsp;|\u00a0/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const PAGES = ["/", "/notre-service", "/forfaits", "/demande-apercu", "/engagements", "/a-propos", "/contact", "/partenaires", "/cybersecurite", "/conditions", "/confidentialite",
   "/site-web-restaurant-rimouski", "/site-web-salon-coiffure-rimouski", "/site-web-garage-rimouski", "/site-web-entrepreneur-construction-rimouski", "/site-web-boutique-rimouski"];
 const html = {};
@@ -92,7 +92,7 @@ await essai("Plus aucun commerce inventé en public : ni page, ni lien, ni image
 
 await essai("Premier écran : l'offre, le prix de départ, et le début de la demande d'aperçu", async () => {
   const h = html["/"], t = nu(h);
-  assert.match(t, /Votre site web, fait et entretenu pour vous\./);
+  assert.match(t, /On met votre commerce sur la carte\./);
   assert.match(t, new RegExp(`À partir de ${F.forfaits[0].mois} \\$ par mois`));
   assert.match(h, /<form class="depart" action="\/demande-apercu" method="get">.*name="commerce"/s);
   assert.ok(h.indexOf('class="depart"') < h.indexOf('class="bande"'), "la demande est dans le premier écran, avant toute autre section");

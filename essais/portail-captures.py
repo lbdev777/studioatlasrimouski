@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 from PIL import Image
 S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "captures", "portail-%s.jpg")
 async def prise(p, nom, y=0):
-    await p.evaluate(f"scrollTo(0,{y})"); await p.wait_for_timeout(500); await p.screenshot(path="/tmp/cap.png")
+    await p.evaluate(f"scrollTo(0,{y})"); await p.wait_for_timeout(3000); await p.screenshot(path="/tmp/cap.png")
     im = Image.open("/tmp/cap.png").convert("RGB"); assert im.size == (780, 1688), im.size; im.save(S % nom, quality=84, optimize=True, progressive=True); print(nom, im.size)
 async def main():
     async with async_playwright() as pw:

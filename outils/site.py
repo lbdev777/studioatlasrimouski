@@ -8,10 +8,13 @@ le portail et la console lisent aussi. Changer un prix là-bas le change partout
 Aucun commerce inventé, aucune photo générée : le site montre le service, le portail (captures/) et nos engagements.
 Les textes légaux viennent de outils/textes/. Aucun script n'est écrit dans les pages : seulement /atlas.js et /stats.js.
 """
-import datetime, html, json, os, re
+import datetime, html, json, os, re, sys
 from urllib.parse import quote_plus
 
 ICI = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+sys.path.insert(0, ICI)
+import argumentaire as A
 RACINE = os.path.dirname(ICI)
 SITE = "https://studioatlasrimouski.ca"
 COURRIEL = "studioatlasrimouski@gmail.com"
@@ -58,8 +61,8 @@ def cout(forfait, options=(), annuel=False, apercu=False):
 
 
 # ───────────────────────────── Gabarit commun ─────────────────────────────
-LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#D22B1F"/>'
-        '<path fill="#fff" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg>')
+LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-f" width="64" height="64"/>'
+        '<path class="logo-a" d="M27.5 14h9L50 50h-8.6l-2.5-7.4H25.1L22.6 50H14zm4.5 8.6-4.5 13.3h9z"/></svg>')
 APERCU = "/demande-apercu"
 MENU = [("/notre-service", "Notre service"), ("/forfaits", "Forfaits"), ("/engagements", "Engagements"), ("/a-propos", "À propos"), ("/contact", "Contact")]
 SANS_JS = ('<noscript><style>@media (max-width:1019px){.menu-b{display:none!important}.tete .w{flex-wrap:wrap}'
@@ -70,21 +73,21 @@ SANS_JS = ('<noscript><style>@media (max-width:1019px){.menu-b{display:none!impo
 def haut(courant):
     lien = lambda h, t, c="": '<li%s><a href="%s"%s>%s</a></li>' % (c, h, ' aria-current="page"' if h == courant else "", t)
     liens = lien("/", "Accueil", ' class="menu-acc"') + "".join(lien(h, t) for h, t in MENU) + lien("/client", "Accès client", ' class="menu-client"')
-    return ('<a class="saut" href="#contenu">Aller au contenu</a>\n<header class="tete"><div class="w">\n'
+    return ('<a class="saut" href="#contenu">Aller au contenu</a>\n<header class="tete%s"><div class="w">\n'
             ' <a class="logo" href="/" aria-label="Studio Atlas Rimouski, accueil">%s<span>Studio Atlas <small>Rimouski</small></span></a>\n'
             ' <nav aria-label="Navigation principale"><ul class="menu" id="menu">%s</ul></nav>\n'
             ' <a class="btn btn-rouge tete-btn" href="%s">Aperçu gratuit</a>\n'
             ' <button class="menu-b" type="button" aria-expanded="false" aria-controls="menu">Menu</button>\n'
-            '</div></header>') % (LOGO, liens, APERCU)
+            '</div></header>') % (" tete-scene" if courant == "/" else "", LOGO, liens, APERCU)
 
 
 def bas():
     col = lambda titre, liens: '<div><h2>%s</h2><ul>%s</ul></div>' % (titre, "".join('<li><a href="%s">%s</a></li>' % l for l in liens))
-    return ('<footer class="pied"><div class="w">\n <div class="pied-g">\n'
+    return ('<footer class="pied"><img class="pied-ville" src="/vues/nuit-pied.webp" width="2400" height="560" alt="" loading="lazy" decoding="async"><div class="w">\n <div class="pied-g">\n'
             '  <div class="pied-nous"><a class="logo" href="/">%s<span>Studio Atlas <small>Rimouski</small></span></a>'
             '<p>Le site web de votre commerce, créé et entretenu pour vous. Rimouski et le Bas-Saint-Laurent.</p>'
             '<p><a href="mailto:%s">%s</a></p></div>\n  %s\n  %s\n  %s\n  %s\n </div>\n'
-            ' <p class="pied-bas"><span>© %s Studio Atlas Rimouski</span><span>Prix en dollars canadiens, avant taxes.</span></p>\n'
+            ' <p class="pied-bas"><span>© %s Studio Atlas Rimouski</span><span>Prix en dollars canadiens, avant taxes.</span><span>Plan de Rimouski : © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Hauteurs estimées.</span></p>\n'
             '</div></footer>') % (
         LOGO, COURRIEL, COURRIEL,
         col("Le service", [("/notre-service", "Notre service"), ("/forfaits", "Forfaits et prix"), ("/forfaits#calculer", "Calculer mon prix"), (APERCU, "Demander mon aperçu"), ("/client", "Accès client")]),
@@ -111,15 +114,17 @@ def page(chemin, titre, description, corps, courant="", index=True, schema=None,
     tete += ['<meta property="og:type" content="website">', '<meta property="og:site_name" content="Studio Atlas Rimouski">', '<meta property="og:locale" content="fr_CA">',
              '<meta property="og:title" content="%s">' % e(titre), '<meta property="og:description" content="%s">' % e(description), '<meta property="og:url" content="%s">' % adresse,
              '<meta property="og:image" content="%s/og.png">' % SITE, '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
-             '<meta name="twitter:card" content="summary_large_image">', '<meta name="theme-color" content="#D22B1F">', '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
-             '<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>',
+             '<meta name="twitter:card" content="summary_large_image">', '<meta name="theme-color" content="#0B2A5B">', '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+             '<link rel="preload" href="/fonts/radio-canada-big.woff2" as="font" type="font/woff2" crossorigin>',
              '<link rel="stylesheet" href="/atlas.css">', SANS_JS, '<script src="/atlas.js" defer></script>', '<script src="/stats.js" defer></script>']
     if schema:
         tete.append('<script type="application/ld+json">%s</script>' % json.dumps(schema, ensure_ascii=False))
     for cle, objet in (donnees or {}).items():
         tete.append('<script type="application/json" id="%s">%s</script>' % (cle, json.dumps(objet, ensure_ascii=False).replace("<", "\\u003c")))
     tete.append('</head>')
-    doc = "\n".join(tete) + "\n<body>\n" + haut(courant) + '\n<main id="contenu">\n' + corps.strip() + "\n</main>\n" + bas() + "\n</body>\n</html>\n"
+    # L'apostrophe typographique partout dans le texte visible ; les balises et leurs attributs ne bougent pas.
+    visible = "\n<body>\n" + haut(courant) + '\n<main id="contenu">\n' + corps.strip() + "\n</main>\n" + bas() + "\n</body>\n</html>\n"
+    doc = "\n".join(tete) + re.sub(r">[^<]+<", lambda m: m[0].replace("'", "’"), visible)
     # Les pages sont servies sans « .html » : un lien écrit avec l'extension (textes approuvés) vise tout de suite la bonne adresse.
     ecrire(chemin, re.sub(r'(href|action)="/([a-z0-9-]+)\.html', r'\1="/\2', doc))
     PAGES_ECRITES.append((chemin, index))
@@ -170,6 +175,10 @@ QUESTIONS = [
     ("Quelles villes servez-vous ?", "Rimouski, Le Bic, Pointe-au-Père, Sainte-Luce, Saint-Anaclet, Sainte-Blandine, Saint-Narcisse, Saint-Fabien, Mont-Joli et les environs. Tout se fait par écrit, alors on travaille aussi avec les commerces d'ailleurs au Bas-Saint-Laurent."),
 ]
 
+# Une phrase par forfait, pour l'accueil. La description complète vient de forfaits.json et se lit sur la page Forfaits.
+POUR = {"essentiel": "Une page simple, bien faite. Pour bien des commerces, c’est tout ce qu’il faut.", "professionnel": "Un site plus complet, qui reçoit des demandes.",
+        "signature": "Un site dessiné pour vous, à votre image.", "sur-mesure": "Un outil bâti pour votre commerce : inventaire, boutique, réservations."}
+
 ETAPES_DEBUT = [
     ("Vous demandez votre aperçu.", "Le nom de votre commerce, ce que vous faites et comment vous joindre. Deux minutes."),
     ("On vous répond en un jour ouvrable.", "On regarde ce que votre commerce affiche déjà, puis on confirme avec vous ce qu'il nous faut et le moment où votre aperçu sera prêt."),
@@ -183,80 +192,129 @@ def suite(items, classe="suite-n"):
 
 
 # ───────────────────────────── Accueil ─────────────────────────────
+def ouvrages():
+    """Le registre des projets : une question par métier, la réponse, ce qu'on bâtirait, ce qu'il reste à vérifier et le prix."""
+    def fiche(i, q):
+        essai = ESSAI if q["k"] == "cantine" else ""
+        return ('<details class="ouvrage"%s><summary><span class="ouvrage-m">%s</span><span class="ouvrage-q">%s</span></summary><div class="ouvrage-r">'
+                '<div><p class="ouvrage-oui"><b>%s</b> %s</p><p class="ouvrage-v"><b>Ce qu’on vérifierait d’abord</b> %s</p></div>'
+                '<div><h3>Ce qu’on bâtirait</h3><ul class="liste">%s</ul><p class="ouvrage-p">%s</p></div>%s</div></details>') % (
+            " open" if i == 0 else "", q["metier"], q["q"], q["oui"], q["rep"], q["verif"], "".join("<li>%s</li>" % x for x in q["faire"]), q["prix"], essai)
+    return "".join(fiche(i, q) for i, q in enumerate(A.QUESTIONS))
+
+
+# Un vrai petit inventaire, dans la page : chaque vente retire ses ingrédients (atlas.js). Quantités inventées, et c'est écrit.
+ESSAI = """<div class="stock" id="stock" hidden><div class="stock-v"><h3>Essayez : vendez quelque chose</h3><div class="stock-b"><button type="button" data-vente="poutine">Une poutine</button>
+<button type="button" data-vente="frite">Une frite</button><button type="button" data-vente="burger">Un hamburger</button><button type="button" data-vente="rush">Le rush du midi</button></div>
+<p class="stock-a" aria-live="polite"></p><p class="petit">Démonstration, avec des quantités inventées. <button type="button" class="lien" data-vente="zero">Recommencer</button></p></div><ul></ul></div>"""
+
+
+def capacites():
+    return "".join('<section><h3>%s <span>%s</span></h3><ul>%s</ul></section>' % (nom, quoi, "".join('<li%s>%s</li>' % ("" if compris else ' class="mesure"', x) for x, compris in L)) for nom, quoi, L in A.CAPACITES)
+
+
+# Les tours de la section des prix (outils/ville/vues.py) : 3 cm de haut par dollar. Position de chaque étiquette dans l'image, en % (large, portrait).
+TOURS = json.loads(lire("outils/ville/tours.json"))
+
+
+def comparaison():
+    """La première année, au même dollar près que le calculateur. Les prix du marché viennent de l'argumentaire, avec leur date."""
+    nous, plate, (bas_, haut_) = cout("essentiel")[2], A.MARCHE["plateforme"] * 12, A.MARCHE["site"]
+    assert TOURS["prix"] == [nous, plate, bas_, haut_], "les tours de l'image ne correspondent plus aux prix : refaire le rendu (outils/ville)"
+    rangs = [("nous", argent(nous), "Studio Atlas", "Le forfait %s : %s de création, puis %s par mois. On bâtit le site, on l’héberge et on le tient à jour." % (PREMIER["nom"], argent(PREMIER["creation"]), argent(PREMIER["mois"]))),
+             ("plate", argent(plate), "Une plateforme de boutique", "Par abonnement, %s par mois, plus des frais sur chaque vente par carte. Le site, c’est vous qui le montez, et vous qui l’entretenez." % argent(A.MARCHE["plateforme"])),
+             ("haut", "%s à %s" % (argent(bas_), argent(haut_)), "Un site acheté", "Payé avant de commencer. Ensuite, l’hébergement et chaque changement s’ajoutent souvent à la facture.")]
+    xy = lambda c: "--x:%s%%;--y:%s%%;--xm:%s%%;--ym:%s%%" % (*TOURS["l"][c], *TOURS["m"][c])
+    return ("".join('<li class="prix-%s" style="%s"><b>%s</b><span>%s</span></li>' % (c, xy(c), prix, nom) for c, prix, nom, _ in rangs),
+            "".join('<li class="%s"><h3>%s</h3><p class="prix">%s</p><p>%s</p></li>' % (c, nom, prix, texte) for c, prix, nom, texte in rangs))
+
+
 def accueil():
-    rangs = "".join(
-        '<li><h3><a href="/forfaits#%s">%s</a></h3><p class="fl-prix">%s</p><p class="fl-pour">%s</p><p class="fl-sec">%s</p><p class="fl-mod">%s</p></li>' % (
-            f["cle"], f["nom"], prix_mois(f), e(f["pour"]),
-            "Jusqu'à %d sections" % f["sections"] if f["sections"] else "Sections selon le projet",
-            "%d modifications simples par mois, faites par nous" % f["modifs"] if f["modifs"] else "Modifications selon la soumission") for f in FORFAITS)
+    colonnes = "".join(
+        '<li><img src="/vues/%s.webp" width="900" height="720" alt="" loading="lazy" decoding="async"><h3><a href="/forfaits#%s">%s</a></h3><p class="fl-prix">%s</p><p class="fl-pour">%s</p><ul class="liste"><li>%s</li><li>%s</li></ul></li>' % (
+            f["cle"], f["cle"], f["nom"], prix_mois(f), POUR[f["cle"]],
+            "Jusqu'à %d sections" % f["sections"] if f["sections"] else "On vous dit ce qui se fait, et comment",
+            "%d modifications simples par mois, faites par nous" % f["modifs"] if f["modifs"] else "Le prix est écrit avant de commencer") for f in FORFAITS)
+    tours, details = comparaison()
     corps = f'''
-<section class="hero"><div class="hero-mots">
- <h1>Votre site web, fait et entretenu pour vous.</h1>
- <p class="chapo">Studio Atlas crée le site de votre commerce, l'héberge et le tient à jour. Vous n'avez rien à apprendre ni à gérer : vous nous dites ce qui change, et c'est fait.</p>
- <p class="tarif"><span>À partir de</span> <b>{argent(PREMIER["mois"])}</b> <span>par mois</span></p>
- <p class="petit">Frais de création de {argent(PREMIER["creation"])}. Prix avant taxes. <a href="/forfaits">Voir les forfaits</a></p>
-</div>
-<div class="hero-demande">
- <h2>Voyez ce qu'on ferait pour votre commerce.</h2>
- <p>On prépare un aperçu de votre site, à la main, à partir de vos vraies informations. C'est gratuit, et vous ne vous engagez à rien.</p>
- {depart("commerce-haut")}
+<section class="scene" id="scene" aria-labelledby="t-scene">
+ <div class="scene-cadre"><picture><source media="(max-aspect-ratio:1/1)" srcset="/vues/rimouski-m.webp" width="1200" height="1900"><img class="scene-jour" src="/vues/rimouski-l.webp" width="2560" height="1440" alt="Le centre-ville de Rimouski vu du ciel, en maquette blanche : le fleuve, la cathédrale et la rue Saint-Germain" fetchpriority="high"></picture></div>
+ <div class="scene-texte">
+  <div class="scene-mots"><h1 id="t-scene">On met votre commerce sur la carte.</h1>
+   <p>Un site web clé en main, fait à Rimouski et tenu à jour pour vous. <span class="serre">À partir de {argent(PREMIER["mois"])} par mois.</span></p></div>
+  {depart("commerce-haut", "btn-rouge")}
+ </div>
+</section>
+
+<section class="bande" id="projets" aria-labelledby="t-projets"><div class="w">
+ <div class="entete-deux"><h2 id="t-projets">Votre idée se fait probablement. Demandez-nous.</h2>
+  <p class="chapo">Un inventaire, des réservations, une boutique : on ne fait pas seulement des menus avec des heures. Racontez-nous ce que vous voulez, on vous répond par écrit ce qui se fait, comment, et combien. Ça ne vous engage à rien.</p></div>
+ <div class="ouvrages">{ouvrages()}</div>
+ <p class="suite"><a class="btn btn-rouge" href="#projet">Raconter mon projet</a></p>
 </div></section>
 
-<section class="bande" aria-labelledby="t-qui"><div class="w">
- <h2 id="t-qui" class="titre-large">On s'occupe du site. Vous vous occupez de vos clients.</h2>
- <div class="partage">
-  <div class="partage-listes">
-   <div><h3>Ce qu'on fait pour vous</h3><ul class="liste">
-    <li>Votre site : sa conception, sa mise en forme et son adaptation au cellulaire.</li>
-    <li>L'hébergement, le cadenas HTTPS, les mises à jour de sécurité et les sauvegardes.</li>
-    <li>Vos modifications : un prix, un horaire, une photo à remplacer. C'est en ligne en {GARANTIE["heures"]} heures, ou votre mois est remboursé.</li>
-    <li>Le branchement de votre nom de domaine.</li></ul></div>
-   <div><h3>Ce que vous faites</h3><ul class="liste">
-    <li>Vous nous écrivez ce qui change, par texto, par courriel ou dans votre portail.</li>
-    <li>Si vous en avez envie, vous changez vous-même votre horaire, vos prix ou une annonce, depuis votre cellulaire.</li>
-    <li>C'est tout.</li></ul>
-    <p class="suite"><a href="/notre-service">Voir comment fonctionne le service</a></p></div>
-  </div>
-  <figure class="duo">{capture("accueil")}{capture("horaire")}
-   <figcaption>Votre portail, sur votre cellulaire. On y entre avec Face ID ou son empreinte.</figcaption></figure>
- </div>
+<section class="tours" id="comparer" aria-labelledby="t-comparer">
+ <picture><source media="(max-width:799px)" srcset="/vues/prix-m.webp" width="1000" height="1550"><img src="/vues/prix-l.webp" width="2400" height="1350" alt="La maquette de Rimouski avec trois tours dont la hauteur suit le prix : la nôtre est plus basse que la cathédrale, celle du site acheté la dépasse de loin" loading="lazy" decoding="async"></picture>
+ <ul class="tours-n" aria-hidden="true">{tours}</ul>
+ <div class="tours-mots"><h2 id="t-comparer">Moins cher qu’un site acheté. Et quelqu’un s’en occupe.</h2>
+  <p class="chapo">La hauteur de chaque tour, c’est ce que votre site vous coûte la première année.</p></div>
+</section>
+<section class="bande bande-brume bande-serre" aria-label="Le détail de la comparaison"><div class="w">
+ <ul class="trois">{details}</ul>
+ <p class="petit">La première année revient à {argent(cout("professionnel")[2])} avec le {FORFAIT["professionnel"]["nom"]} et à {argent(cout("signature")[2])} avec le {FORFAIT["signature"]["nom"]}. Prix avant taxes. Prix du marché relevés le {A.MARCHE["jour"]} au Québec. <a href="/forfaits#calculer">Calculer ma première année</a></p>
+</div></section>
+
+<section class="bande" id="forfaits" aria-labelledby="t-forfaits"><div class="w">
+ <div class="entete-deux"><h2 id="t-forfaits">De la petite place au projet de quartier.</h2>
+  <p class="chapo">Des frais de création une seule fois, puis un prix par mois qui comprend l’hébergement, l’entretien, votre portail et des modifications faites par nous.</p></div>
+ <ul class="forfaits-l">{colonnes}</ul>
+ <p class="suite"><a class="btn" href="/forfaits">Comparer les forfaits</a><a href="/forfaits#calculer">Calculer mon prix</a></p>
+</div></section>
+
+<section class="bande bande-noire" id="batir" aria-labelledby="t-batir"><div class="w">
+ <div class="entete-deux"><h2 id="t-batir">Tout ce qu’on sait bâtir.</h2>
+  <p class="chapo legende"><span class="compris">Compris dans un forfait</span><span class="mesure">Bâti sur mesure, prix écrit d’avance</span></p></div>
+ <div class="capacites">{capacites()}</div>
+</div></section>
+
+<section class="bande" aria-labelledby="t-portail"><div class="w partage">
+ <div><h2 id="t-portail">Vous changez un prix entre deux clients, avec Face ID.</h2>
+  <p class="chapo">Votre site a sa page d’administration, à votre adresse. Vous y entrez avec votre visage ou votre empreinte, vous changez votre horaire ou un prix, et c’est en ligne.</p>
+  <ul class="liste">
+   <li>Vous n’avez pas envie d’y toucher ? Écrivez-nous. Le changement est fait en {GARANTIE["heures"]} heures, ou votre mois est remboursé.</li>
+   <li>Une erreur ? Vous revenez en arrière d’un geste.</li>
+   <li>Un employé ? Il a son propre accès, et vous le retirez quand vous voulez.</li></ul>
+  <p class="suite"><a href="/notre-service">Voir comment fonctionne le service</a></p></div>
+ <figure class="duo">{capture("accueil")}{capture("horaire")}<figcaption>De vraies captures du portail, sur un cellulaire.</figcaption></figure>
 </div></section>
 
 <section class="bande bande-brume" aria-labelledby="t-debut"><div class="w rail">
- <div><h2 id="t-debut">Tout commence par un aperçu de votre site.</h2>
-  <p class="chapo">Pas le site d'un autre commerce : le vôtre. Vous le voyez avant de payer quoi que ce soit.</p>
+ <div><h2 id="t-debut">Vous voyez votre site avant de payer.</h2>
+  <p class="chapo">On prépare un aperçu à la main, avec vos vraies informations. C’est gratuit, et vous ne vous engagez à rien.</p>
   <p class="suite"><a class="btn btn-rouge" href="{APERCU}">Demander mon aperçu</a></p></div>
  {suite(ETAPES_DEBUT)}
 </div></section>
 
-<section class="bande" aria-labelledby="t-forfaits"><div class="w">
- <div class="entete-prix"><h2 id="t-forfaits">Trois forfaits. Les prix sont écrits d'avance.</h2>
-  <p class="chapo">Des frais de création une seule fois, puis un prix par mois qui comprend l'hébergement, l'entretien, votre portail et des modifications faites par nous.</p></div>
- <ul class="forfaits-l">{rangs}</ul>
- <p class="suite"><a class="btn" href="/forfaits">Comparer les forfaits</a><a href="/forfaits#calculer">Calculer ce que je paierais la première année</a></p>
-</div></section>
-
-<section class="bande bande-noire" aria-labelledby="t-paroles"><div class="w rail">
- <div><h2 id="t-paroles">Ce qu'on promet, et ce qu'on ne promet pas.</h2>
-  <p class="suite"><a href="/engagements">Lire tous nos engagements</a></p></div>
- <dl class="paroles">
-  <div><dt>{GARANTIE["heures"]} heures, ou votre mois est remboursé.</dt><dd>Une modification comprise dans votre forfait est en ligne en {GARANTIE["heures"]} heures. Sinon, on vous rembourse l'abonnement du mois.</dd></div>
-  <div><dt>Un prix écrit avant tout travail en plus.</dt><dd>Une nouvelle section, une nouvelle fonction : on vous donne le prix et le délai, et rien ne commence sans votre accord.</dd></div>
-  <div><dt>Votre contenu reste à vous.</dt><dd>Vos textes, vos photos, votre logo et les demandes de vos clients vous appartiennent.</dd></div>
-  <div><dt>Aucun résultat promis.</dt><dd>On ne promet ni ventes, ni appels, ni position dans Google. On promet ce qu'on contrôle : votre site, sa sécurité et vos changements.</dd></div>
- </dl>
-</div></section>
-
 <section class="bande" aria-labelledby="t-questions"><div class="w rail">
- <div><h2 id="t-questions">Les questions qu'on nous pose.</h2>
-  <p class="chapo">Une autre question ? <a href="/contact">Écrivez-nous</a> : on répond en un jour ouvrable.</p></div>
+ <div><h2 id="t-questions">Les questions qu’on nous pose.</h2>
+  <p class="chapo">Ce qu’on promet est écrit noir sur blanc, et ce qu’on ne promet pas aussi. <a href="/engagements">Lire nos engagements</a></p></div>
  {faq(QUESTIONS)}
 </div></section>
 
-<section class="bande bande-rouge" aria-labelledby="t-fin"><div class="w rail">
- <div><h2 id="t-fin">Commencez par voir votre site.</h2>
-  <p class="chapo">Un aperçu préparé pour votre commerce, gratuit et sans engagement.</p></div>
- {depart("commerce-bas")}
+<section class="bande bande-rouge" id="projet" aria-labelledby="t-fin"><div class="w rail">
+ <div><h2 id="t-fin">Racontez-nous votre projet.</h2>
+  <p class="chapo">Deux phrases suffisent. Même si l’idée n’est pas claire, même si vous n’êtes pas sûr que ça se fait.</p>
+  <ul class="liste"><li>On vous répond en un jour ouvrable, par écrit.</li><li>On vous dit ce qui se fait, comment, et ce que ça coûterait.</li><li>Si on n’est pas les bonnes personnes, on vous le dit aussi.</li></ul></div>
+ <form class="formulaire panneau" action="/api/contact" method="post" data-envoi="question">
+  <p class="retour" role="status" hidden></p>
+  <div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+  <input type="hidden" name="sujet" value="question"><input type="hidden" name="duree" value="">
+  <label>Votre projet<textarea name="message" required maxlength="5000" rows="5" placeholder="J’ai un casse-croûte et je voudrais savoir ce qu’il me reste en stock sans compter tous les soirs…"></textarea></label>
+  <div class="rang"><label>Votre nom<input type="text" name="nom" autocomplete="name" required maxlength="120"></label><label>Votre commerce <small>(facultatif)</small><input type="text" name="entreprise" autocomplete="organization" maxlength="160"></label></div>
+  <div class="rang"><label>Courriel<input type="email" name="courriel" autocomplete="email" required maxlength="200"></label><label>Téléphone <small>(facultatif)</small><input type="tel" name="telephone" autocomplete="tel" maxlength="40"></label></div>
+  <button class="btn btn-rouge" type="submit">Envoyer mon projet</button>
+  <p class="petit">Vos renseignements servent seulement à vous répondre. <a href="/confidentialite">Politique de confidentialité</a></p>
+ </form>
 </div></section>
 '''
     schema = {"@context": "https://schema.org", "@graph": [
@@ -843,7 +901,7 @@ if __name__ == "__main__":
     titres, descriptions = set(), set()
     for chemin, _ in PAGES_ECRITES:
         s = lire(chemin)
-        assert s.count('<header class="tete">') == 1 and s.count('<footer class="pied">') == 1 and s.count("<h1") == 1, chemin
+        assert s.count('<header class="tete') == 1 and s.count('<footer class="pied">') == 1 and s.count("<h1") == 1, chemin
         assert not re.search(r"<script>", s) and "onclick=" not in s and '.html"' not in s, chemin
         assert not re.search(r"Bistro du Havre|Salon Marée|Garage Boréal|Café du Quai|Mécanique du Phare|Coiffure Embruns|/exemples|/demo|/vitrines|minutes\"", s), "référence interdite dans " + chemin
         for lien in re.findall(r'href="(/[^"#?]*)', s):

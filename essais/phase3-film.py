@@ -97,7 +97,7 @@ async def main():
         await pro.goto(BASE + "/", wait_until="load")
         async with scene(pro, "1. Un prospect ouvre le site sur son cellulaire : l'offre, le prix de départ, et la demande d'aperçu dès le premier écran"):
             await pro.wait_for_timeout(2600); t = await texte(pro, "main")
-            vrai("fait et entretenu" in t and "30 $" in t and await pro.locator("#commerce-haut").count() == 1, "prospect : le premier écran dit quoi, combien, et comment demander son aperçu")
+            vrai("clé en main" in t and "30 $" in t and await pro.locator("#commerce-haut").count() == 1, "prospect : le premier écran dit quoi, combien, et comment demander son aperçu")
             vrai(not re.search(r"Bistro du Havre|Salon Marée|Garage Boréal", await pro.content()), "prospect : aucun commerce fictif sur la page d'accueil")
             await photo(pro, "01-accueil-cellulaire"); await descendre(pro, jusque=2400, pas=400, pause=620)
         await pro.goto(BASE + "/forfaits", wait_until="load")

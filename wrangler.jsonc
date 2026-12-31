@@ -17,7 +17,7 @@
     // et les sites des clients sur leur propre domaine. Le reste est servi tel quel depuis les fichiers.
     // Le Worker passe d'abord partout, sauf pour les fichiers purement statiques ci-dessous : ils sont servis directement
     // (aucune invocation, donc rien de compté sur le forfait gratuit). Leurs en-têtes viennent du fichier _headers.
-    "run_worker_first": ["/*", "!/fonts/*", "!/captures/*", "!/atlas.css", "!/atlas.js", "!/stats.js", "!/client.css", "!/client.js", "!/suivi.css", "!/suivi.js", "!/employee.css", "!/employee.js", "!/favicon.svg", "!/og.png"]
+    "run_worker_first": ["/*", "!/fonts/*", "!/captures/*", "!/vues/*", "!/atlas.css", "!/atlas.js", "!/stats.js", "!/client.css", "!/client.js", "!/suivi.css", "!/suivi.js", "!/employee.css", "!/employee.js", "!/favicon.svg", "!/og.png"]
   },
   // Formulaire de contact : envoi au Gmail de l'entreprise (adresse vérifiée dans Email Routing).
   "send_email": [

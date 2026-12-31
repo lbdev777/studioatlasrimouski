@@ -45,11 +45,12 @@ def photo(p, nom):
 
 
 # La palette : texte courant, texte secondaire et blanc sur les aplats. 4,5 au moins (AA, texte normal).
-for a, b, quoi in [("#222222", "#ffffff", "texte sur blanc"), ("#222222", "#EEF0F1", "texte sur brume"), ("#5B6166", "#ffffff", "texte secondaire sur blanc"), ("#5B6166", "#EEF0F1", "texte secondaire sur brume"),
-                   ("#ffffff", "#D22B1F", "blanc sur rouge"), ("#D22B1F", "#ffffff", "rouge sur blanc"), ("#A61F15", "#EEF0F1", "rouge foncé sur brume"), ("#ffffff", "#000000", "blanc sur noir")]:
+for a, b, quoi in [("#0C1F3F", "#ffffff", "texte sur blanc"), ("#0C1F3F", "#EDF3F8", "texte sur brume"), ("#4C5D75", "#ffffff", "texte secondaire sur blanc"), ("#4C5D75", "#EDF3F8", "texte secondaire sur brume"),
+                   ("#ffffff", "#D53A0C", "blanc sur orange"), ("#AC2C06", "#EDF3F8", "orange foncé sur brume"), ("#ffffff", "#0F3B82", "blanc sur fleuve"), ("#DCE8F6", "#0F3B82", "texte secondaire sur fleuve"),
+                   ("#ffffff", "#07173A", "blanc sur nuit"), ("#A9C6E6", "#07173A", "clair sur nuit"), ("#5C6D85", "#ffffff", "exemple dans un champ")]:
     verifier(contraste(a, b) >= 4.5, "contraste %s : %.2f" % (quoi, contraste(a, b)))
-# Les grands chiffres rouges des étapes sont posés sur la brume : 3 au moins (AA, grand texte).
-verifier(contraste("#D22B1F", "#EEF0F1") >= 3, "contraste des grands chiffres rouges sur brume")
+# Les grands chiffres orange des étapes : 3 au moins (AA, grand texte).
+verifier(contraste("#D53A0C", "#EDF3F8") >= 3, "contraste des grands chiffres sur brume")
 
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path="/usr/bin/google-chrome")
@@ -65,14 +66,26 @@ with sync_playwright() as pw:
             petits = p.evaluate("""() => [...document.querySelectorAll('.btn, .menu-b, .faq summary, .choix, .formulaire input:not([type=hidden]), .formulaire select, .depart input')]
               .filter(e => e.offsetParent && !e.closest('.piege') && e.getBoundingClientRect().height < 44).map(e => e.className + ' ' + (e.textContent || e.name).trim().slice(0, 30))""")
             verifier(not petits, f"{larg} {chemin} : zones tactiles sous 44 points {petits[:3]}")
-            verifier(p.evaluate("document.fonts.check('800 20px Archivo')"), f"{larg} {chemin} : la police Archivo est chargée") if chemin == "/" else None
+            verifier(p.evaluate("(f) => document.fonts.check(f)", '700 20px "Radio Canada Big"'), f"{larg} {chemin} : la police des titres est chargée") if chemin == "/" else None
 
         # 1. L'accueil : l'offre et le bouton d'aperçu sont dans le premier écran.
         p.goto(BASE + "/", wait_until="load"); p.wait_for_timeout(300); photo(p, f"{larg}-1-accueil")
         dans = lambda sel: p.evaluate("(s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.width > 0 }", sel)
-        verifier(dans("h1") and dans(".tarif b"), f"{larg} : le titre et le prix sont dans le premier écran")
+        verifier(dans("h1") and dans(".scene-mots p"), f"{larg} : le titre et le prix sont dans le premier écran")
         verifier(dans(".tete-btn"), f"{larg} : le bouton d'aperçu est dans le premier écran")
-        verifier(mobile and larg < 500 or dans(".hero .depart .btn"), f"{larg} : le début de la demande est dans le premier écran")
+        verifier(dans(".scene .depart .btn"), f"{larg} : le début de la demande est dans le premier écran")
+        # La maquette : l'enseigne suit ce que le visiteur écrit, et un bâtiment touché devient le sien.
+        p.wait_for_selector(".scene-toits path.ici", state="attached"); verifier(p.inner_text(".enseigne b") == "Votre commerce", f"{larg} : l'enseigne de départ")
+        p.fill("#commerce-haut", "Chez Élise & Fils"); verifier(p.inner_text(".enseigne") == "Chez Élise & Fils\nchezelisefils.ca", f"{larg} : l'enseigne suit le nom : {p.inner_text('.enseigne')!r}")
+        boite = lambda: p.evaluate("() => { const r = document.querySelector('.enseigne').getBoundingClientRect(); return [r.left, r.right, r.top] }")
+        g, d_, _ = boite(); verifier(g >= 0 and d_ <= larg, f"{larg} : l'enseigne reste dans l'écran {boite()}")
+        avant = p.evaluate("document.querySelector('.scene-toits .ici').dataset.i"); xy = p.evaluate("""() => { for (const e of document.querySelectorAll('.scene-toits path:not(.ici)')) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+          if (x > 0 && x < innerWidth && y > 0 && y < innerHeight && document.elementFromPoint(x, y) === e) return [x, y] } }""")
+        p.mouse.click(*xy); verifier(p.evaluate("document.querySelector('.scene-toits .ici').dataset.i") != avant, f"{larg} : un bâtiment se touche")
+        etait = p.evaluate("document.querySelector('.scene').classList.contains('nuit')"); p.click(".scene-bas button"); p.wait_for_function("e => document.querySelector('.scene').classList.contains('nuit') !== e", arg=etait); ok += 1
+        # L'inventaire : le rush du midi fait passer un ingrédient sous le seuil, et la liste d'achats le dit.
+        p.click("[data-vente=rush]"); p.click("[data-vente=rush]"); verifier("À commander" in p.inner_text(".stock-a") and p.locator(".stock .bas").count() > 0, f"{larg} : l'inventaire avertit : {p.inner_text('.stock-a')}")
+        p.click("[data-vente=zero]"); verifier(p.locator(".stock .bas").count() == 0, f"{larg} : l'inventaire se remet à zéro"); p.evaluate("scrollTo(0,0)"); p.wait_for_timeout(200)
         if larg < 1020:
             p.click(".menu-b"); verifier(p.is_visible("#menu a[href='/client']") and p.get_attribute(".menu-b", "aria-expanded") == "true", f"{larg} : le menu s'ouvre"); photo(p, f"{larg}-1b-menu")
             p.keyboard.press("Escape"); verifier(not p.is_visible("#menu a[href='/client']"), f"{larg} : Échap ferme le menu")

@@ -3,13 +3,27 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 30 décembre 2026 (heure de Rimouski), après les quatre designs, la nouvelle console et le retrait des aperçus.
+Dernière mise à jour : 30 décembre 2026, en soirée (heure de Rimouski), avec la maquette de Rimouski et la mise en production.
+
+**Réponse du propriétaire aux quatre designs, 30 décembre 2026, 20 h 21** : « la rue est beau mais look beaucoup trop AI generated, la
+carte est belle aussi mais on est dans le futur pas dans le passé, le facturier est moyen, une journée est beau mais same thing […] sinon
+tu peux tout poster ». Lecture retenue : **« La carte » est la direction gardée, à refaire au présent**, et **la publication en
+production est autorisée** une fois ce défaut corrigé.
+
+- **La nouvelle direction : la maquette de Rimouski.** Une seule image porte l'identité : le vrai centre-ville en 3D blanche (3 124 bâtiments,
+  rues et rive tirés d'OpenStreetMap, hauteurs estimées), rendu avec Cycles, de jour ou de nuit selon le vrai soleil à Rimouski. Le visiteur
+  touche un bâtiment, écrit le nom de son commerce, et l'enseigne se pose dessus. Rien n'est dessiné ni généré par une IA d'images. Source et
+  mode d'emploi : `outils/ville/`.
+- La comparaison des prix est faite de trois tours à l'échelle dans la ville ; les forfaits, d'un bâtiment de plus en plus gros ; l'en-tête des
+  autres pages, du plan de la rive ; le pied, de la ville la nuit. Polices : Radio Canada Big et Radio Canada (OFL).
+- Le portail du commerçant et ses captures ont pris les mêmes couleurs. Les quatre maquettes refusées sont retirées du dépôt (elles restent dans
+  l'historique, commit `fdd8325`).
 
 **Directive du propriétaire du 30 décembre 2026 :**
 
 - Le studio doit être **lancé bientôt**. Aucune date fixée, et **aucune publication en production n'est autorisée** pour l'instant.
 - **Plusieurs designs du site public**, locaux et dignes de confiance : il choisit. Quatre pages d'accueil complètes sont prêtes
-  (« La rue », « La carte », « Le facturier », « Une journée »), hors du site ; leur source est dans `maquettes/`. Le site public de
+  (« La rue », « La carte », « Le facturier », « Une journée »), hors du site. Le site public de
   préproduction n'a pas changé : il attend le choix.
 - **L'argumentaire** : moins cher et mieux suivi qu'un site acheté ou qu'une plateforme de boutique, tout ce qu'on sait bâtir (43
   éléments), et l'invitation à parler de son projet sans engagement. Le forfait à 30 $ est présenté comme une page simple. Aucun
@@ -618,8 +632,8 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 **Phase 3, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
 
-1. **La direction artistique du site public** : choisir un des quatre designs du 30 décembre 2026. Les autres pages du site se
-   refont ensuite dans ce design.
+1. **La direction artistique du site public** : la maquette de Rimouski (30 décembre 2026) est faite d'après sa réponse, mais il ne
+   l'a pas encore vue. À confirmer.
 2. **Les nouveaux forfaits et leurs prix** : Essentiel 30 $ et 99 $, Professionnel 49 $ et 149 $, Signature 79 $ et 199 $, Sur mesure
    sur soumission ; inclusions et nombre de modifications par mois (2, 3, 4).
 3. **Le tarif hors forfait** : 15 $ par tranche de 30 minutes. C'est une proposition, affichée au commerçant dans son portail.

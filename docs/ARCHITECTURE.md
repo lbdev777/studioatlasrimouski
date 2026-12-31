@@ -204,7 +204,10 @@ dans la page de l'aperçu. En production, les polices et les photos sont publiqu
 | `outils/textes/*.html` | Textes approuvés des pages légales et des pages par métier, en prose simple |
 | `atlas.css`, `atlas.js` | Feuille de style et interactions (menu, comparateur, calculateur, formulaire par étapes). Aucun script n'est écrit dans une page |
 | `captures/portail-*.jpg` | Quatre vraies captures du portail, données neutres (« Votre commerce », votrecommerce.ca), refaites par `essais/portail-captures.py` |
-| `fonts/archivo.woff2` | La police du site et du portail (Archivo variable, licence OFL) |
+| `outils/argumentaire.py` | Les questions par métier, la liste de ce qu'on sait bâtir et les prix du marché cités (avec leur date) |
+| `outils/ville/` | La maquette 3D de Rimouski : données d'OpenStreetMap, scène, caméras. Ne tourne pas à la construction du site : ses images sont dans `vues/` |
+| `vues/` | Les images de la maquette (WebP), le plan de la rive (`plan.svg`) et les silhouettes qu'on peut toucher (`ville-l.json`, `ville-m.json`) |
+| `fonts/radio-canada*.woff2` | Les polices du site et du portail (Radio Canada Big et Radio Canada, licence OFL) |
 
 **Plus aucun commerce fictif en public.** Les sites d'exemple, la galerie, les démonstrations et leurs photos ont été retirés.
 Le site montre ce qui est vrai : le portail (captures réelles), les forfaits, la méthode, les engagements.
