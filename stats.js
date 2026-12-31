@@ -28,7 +28,7 @@
     mesure();
     send("v");
     window.addEventListener("scroll", mesure, { passive: true });
-    setInterval(function () { if (document.visibilityState === "visible") send("h"); }, 15000);
+    setInterval(function () { if (document.visibilityState === "visible") send("h"); }, 60000);   // un signal par minute : quatre fois moins de requêtes et d'écritures
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") { depuis = Date.now(); send("h"); }
       else { if (depuis) { actif += Date.now() - depuis; depuis = 0; } send("x"); }

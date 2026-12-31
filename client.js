@@ -127,12 +127,13 @@
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]"); if (!b) return;
-    var a = b.getAttribute("data-action"), li = b.closest(".ligne"), ol = document.getElementById("lignes");
+    // Une page peut porter plusieurs listes (site sur mesure) : chacune est un bloc [data-liste] avec sa liste et son gabarit.
+    var a = b.getAttribute("data-action"), li = b.closest(".ligne"), bloc = b.closest("[data-liste]"), ol = bloc ? bloc.querySelector("ol") : document.getElementById("lignes"), gabarit = bloc ? bloc.querySelector("template") : document.getElementById("ligne-vide");
     if (a === "creer-cle") creerCle(b);
     else if (a === "entrer") entrer(b);
     else if (a === "accepter") accepter(b);
     else if (a === "voir-mdp") { var bloc = b.closest("[data-bienvenue],[data-retour]"); bloc.className += " choix-mdp"; bloc.querySelector("input[type=password]").focus(); }
-    else if (a === "ajouter" && ol && ol.children.length < 40) { var n = document.getElementById("ligne-vide").content.firstElementChild.cloneNode(true); ol.appendChild(n); n.querySelector("input").focus(); }
+    else if (a === "ajouter" && ol && ol.children.length < 40) { var n = gabarit.content.firstElementChild.cloneNode(true); ol.appendChild(n); n.querySelector("input").focus(); }
     else if (a === "retirer" && li) li.parentNode.removeChild(li);
     else if (a === "monter" && li && li.previousElementSibling) { li.parentNode.insertBefore(li, li.previousElementSibling); b.focus(); }
   });

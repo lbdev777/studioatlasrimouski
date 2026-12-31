@@ -1,321 +1,221 @@
-/* Studio Atlas Rimouski : interactions du site */
+/* Studio Atlas Rimouski : interactions du site public.
+   Chaque bloc s'active seulement si la page le contient. Sans JavaScript, le site reste lisible et les formulaires s'envoient. */
 (function () {
-  var doc = document.documentElement;
-  doc.classList.add('js');
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
-  function evt(k, l, c) { try { window.dispatchEvent(new CustomEvent('atlas:evt', { detail: { k: k, l: l, c: c || '' } })); } catch (e) {} }
+  var calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var Q = new URLSearchParams(location.search);
+  function evt(k, l, c) { try { dispatchEvent(new CustomEvent('atlas:evt', { detail: { k: k, l: l, c: c || '' } })); } catch (e) {} }
+  function donnees(id) { try { return JSON.parse($('#' + id).textContent); } catch (e) { return null; } }
+  function argent(v) { return (Math.round(v * 100) / 100).toLocaleString('fr-CA', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }).replace(/\u202f/g, '\u00a0') + '\u00a0$'; }
 
-  /* Mise à l'échelle des sites affichés dans un cadre */
-  function fit() {
-    $$('.frame[data-w]').forEach(function (f) {
-      var s = f.clientWidth / +f.dataset.w;
-      $$('iframe', f).forEach(function (i) { i.style.transform = 'scale(' + s + ')'; });
-    });
-  }
-  addEventListener('resize', fit);
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(document.body);
-
-  /* Apparition au chargement */
-  requestAnimationFrame(function () { requestAnimationFrame(function () { doc.classList.add('loaded'); }); });
-
-  /* En-tête : se cache quand on descend, revient quand on remonte */
+  /* Menu du cellulaire */
   (function () {
-    var hd = $('.hd'); if (!hd) return;
-    var last = scrollY, ticking = false;
-    function upd() {
-      var y = scrollY;
-      hd.classList.toggle('scrolled', y > 8);
-      if (!reduce) hd.classList.toggle('hide', y > 240 && y > last && !document.body.classList.contains('sheet-open'));
-      last = y; ticking = false;
-    }
-    addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
-    upd();
+    var b = $('.menu-b'), m = $('#menu'); if (!b || !m) return;
+    function poser(ouvert) { m.classList.toggle('ouvert', ouvert); b.setAttribute('aria-expanded', ouvert); b.textContent = ouvert ? 'Fermer' : 'Menu'; }
+    b.addEventListener('click', function () { poser(!m.classList.contains('ouvert')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('ouvert')) { poser(false); b.focus(); } });
   })();
 
-  /* Menu sur cellulaire */
+  /* La scène de l'accueil : Rimouski en maquette, de jour ou de nuit selon le vrai soleil. On touche un bâtiment, il devient le vôtre. */
   (function () {
-    var btn = $('.menu-btn'), sheet = $('.sheet'); if (!btn || !sheet) return;
-    var close = $('.sheet-close', sheet);
-    function set(open) {
-      sheet.classList.toggle('open', open);
-      document.body.classList.toggle('sheet-open', open);
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-      document.body.style.overflow = open ? 'hidden' : '';
-      if (open) setTimeout(function () { close.focus(); }, 50); else btn.focus();
+    var s = $('#scene'); if (!s) return;
+    var tete = $('.tete-scene'), cadre = $('.scene-cadre', s), champ = $('input[name=commerce]', s), portrait = matchMedia('(max-aspect-ratio:1/1)');
+    var pose = function () { tete.classList.toggle('pose', scrollY > 140); }; addEventListener('scroll', pose, { passive: true }); pose();
+
+    /* Hauteur du soleil à Rimouski, en degrés (formules de l'Almanach nautique, au dixième près). */
+    function soleil(d) {
+      var r = Math.PI / 180, j = d / 864e5 - 10957.5, g = (357.529 + 0.98560028 * j) * r, L = (280.459 + 0.98564736 * j + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = 23.439 * r;
+      var ad = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), de = Math.asin(Math.sin(e) * Math.sin(L)), H = ((18.697374558 + 24.06570982441908 * j) % 24 * 15 - 68.524) * r - ad, la = 48.449 * r;
+      return Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)) / r;
     }
-    btn.addEventListener('click', function () { set(true); });
-    close.addEventListener('click', function () { set(false); });
-    addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.classList.contains('open')) set(false); });
-    $$('a', sheet).forEach(function (a) { a.addEventListener('click', function () { set(false); }); });
+    var bas = document.createElement('div'), b = document.createElement('button'), mot = document.createElement('span'), nuitImg = null;
+    bas.className = 'scene-bas'; b.type = 'button'; mot.textContent = 'Touchez un bâtiment : c’est le vrai Rimouski.'; bas.appendChild(mot); bas.appendChild(b); s.appendChild(bas);
+    function nuit(oui) {
+      b.textContent = oui ? 'Voir de jour' : 'Voir de nuit';
+      function poser() { s.classList.toggle('nuit', oui); }
+      if (!oui) return poser();
+      var src = '/vues/nuit-' + (portrait.matches ? 'm' : 'l') + '.webp';
+      if (!nuitImg) { nuitImg = new Image(); nuitImg.className = 'scene-nuit'; nuitImg.alt = ''; $('picture', cadre).after(nuitImg); }
+      if (nuitImg.getAttribute('src') !== src) nuitImg.src = src;
+      if (nuitImg.decode) nuitImg.decode().then(function () { requestAnimationFrame(poser); }, poser); else poser();
+    }
+    b.addEventListener('click', function () { nuit(!s.classList.contains('nuit')); });
+    nuit(soleil(Date.now()) < -2);
+
+    /* Les silhouettes, chargées après le reste : la page est complète sans elles. */
+    var enseigne = document.createElement('div'), nom = document.createElement('b'), adresse = document.createElement('span'), boite = document.createElement('div'), V = null, ici = null, svg = null;
+    enseigne.className = 'enseigne'; boite.appendChild(nom); boite.appendChild(adresse); enseigne.appendChild(boite);
+    function slug(x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30); }
+    function placer() {
+      if (!ici) return;
+      var L = cadre.offsetWidth, x = ici.x / V.w * L, m = enseigne.offsetWidth / 2 + 12, xx = Math.max(m, Math.min(s.offsetWidth - m, x));
+      enseigne.style.left = xx + 'px'; enseigne.style.top = ici.y / V.h * cadre.offsetHeight + 'px'; enseigne.style.setProperty('--tige', (x - xx) + 'px');
+    }
+    function ecrire() {
+      var n = champ.value.trim();
+      nom.textContent = ici && ici.lieu || n || 'Votre commerce';
+      adresse.textContent = ici && ici.lieu ? 'Déjà sur la carte.' : (slug(n) || 'votrecommerce') + '.ca';
+      placer();
+    }
+    function choisir(p) {
+      if (ici) ici.p.classList.remove('ici');
+      var o = V.b[+p.dataset.i]; ici = { p: p, x: o[1], y: o[2], lieu: o[3] };
+      p.classList.add('ici'); ecrire();
+    }
+    function monter() {
+      var v = portrait.matches ? 'm' : 'l';
+      fetch('/vues/ville-' + v + '.json').then(function (r) { return r.json(); }).then(function (j) {
+        V = j; ici = null; if (svg) svg.remove();
+        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'scene-toits'); svg.setAttribute('viewBox', '0 0 ' + V.w + ' ' + V.h); svg.setAttribute('aria-hidden', 'true');
+        V.b.forEach(function (o, i) { var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', o[0]); p.dataset.i = i; svg.appendChild(p); });
+        cadre.appendChild(svg); cadre.appendChild(enseigne); choisir(svg.childNodes[V.i]);
+        svg.addEventListener('click', function (e) { if (e.target.dataset.i) { choisir(e.target); evt('essai', 'Bâtiment touché', 'carte'); } });
+      }).catch(function () {});
+    }
+    champ.addEventListener('input', function () { if (ici && ici.lieu) ici.lieu = ''; ecrire(); });
+    addEventListener('resize', placer);
+    portrait.addEventListener('change', function () { monter(); if (s.classList.contains('nuit')) nuit(true); });
+    if (document.readyState === 'complete') monter(); else addEventListener('load', monter);
   })();
 
-  /* Révélations au défilement (une seule fois) */
+  /* L'inventaire du casse-croûte : chaque vente retire ses ingrédients. */
   (function () {
-    var els = $$('[data-reveal]'); if (!els.length) return;
-    if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -12% 0px' });
-    els.forEach(function (e) { io.observe(e); });
-  })();
-
-  /* Héros : le « site » de la phrase change de commerce */
-  (function () {
-    var card = $('#hero-card'); if (!card) return;
-    var frames = $$('iframe', card), cap = $('#hero-cap'), cnt = $('#hero-count'), cover = $('a.cover', card);
-    var data = JSON.parse(card.dataset.sites), i = 0, timer = null, scroller = null, paused = false, pret = false, suivant = null;
-    // Connexion lente ou mode économie de données : un seul aperçu, pas de défilement automatique.
-    var cx = navigator.connection, lent = !!(cx && (cx.saveData || /(^|-)2g|3g/.test(cx.effectiveType || '')));
-    function charger(f) { if (f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src); }
-    // On ne précharge que l'aperçu suivant, quelques secondes après que l'actuel est affiché.
-    function prechargerSuivant() { clearTimeout(suivant); if (lent) return; suivant = setTimeout(function () { charger(frames[(i + 1) % frames.length]); }, 3500); }
-    function scrollInside(f) {
-      cancelAnimationFrame(scroller);
-      if (reduce) return;
-      var w; try { w = f.contentWindow; w.scrollTo(0, 0); } catch (e) { return; }
-      var t0 = null, dur = 5200, start = 900;
-      function step(ts) {
-        if (!t0) t0 = ts;
-        var k = (ts - t0 - start) / dur;
-        if (k > 0) {
-          var max; try { max = Math.max(0, w.document.documentElement.scrollHeight - w.innerHeight); } catch (e) { return; }
-          var e = k >= 1 ? 1 : 1 - Math.pow(1 - k, 3);
-          w.scrollTo(0, Math.min(max, 620) * e);
-        }
-        if (k < 1) scroller = requestAnimationFrame(step);
-      }
-      scroller = requestAnimationFrame(step);
-    }
-    function show(n, user) {
-      i = (n + data.length) % data.length;
-      frames.forEach(function (f, j) { f.classList.toggle('on', j === i); });
-      var d = data[i];
-      cap.innerHTML = '<b>' + d.n + '</b>, ' + d.k + '. Forfait ' + d.f + ', ' + d.p + ' par mois.';
-      cnt.textContent = (i + 1) + ' / ' + data.length;
-      cover.href = d.u; cover.setAttribute('aria-label', 'Ouvrir le site d\'exemple : ' + d.n);
-      var f = frames[i];
-      if (!pret) return;
-      charger(f);
-      if (f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentWindow.location.href !== 'about:blank') { scrollInside(f); prechargerSuivant(); }
-      else f.addEventListener('load', function () { if (frames[i] === f) { scrollInside(f); prechargerSuivant(); } }, { once: true });
-      if (user) evt('essai', 'Héros : ' + d.n, 'hero');
-    }
-    function play() { if (reduce || paused || lent) return; clearInterval(timer); timer = setInterval(function () { show(i + 1); }, 7000); }
-    $('#hero-prev').addEventListener('click', function () { show(i - 1, true); play(); });
-    $('#hero-next').addEventListener('click', function () { show(i + 1, true); play(); });
-    card.addEventListener('mouseenter', function () { paused = true; clearInterval(timer); });
-    card.addEventListener('mouseleave', function () { paused = false; play(); });
-    card.addEventListener('focusin', function () { paused = true; clearInterval(timer); });
-    // Le premier aperçu attend que la page elle-même soit chargée.
-    function demarrer() { pret = true; show(i); }
-    show(0);
-    if (document.readyState === 'complete') demarrer(); else window.addEventListener('load', demarrer, { once: true });
-    play();
-    document.addEventListener('visibilitychange', function () { if (document.hidden) clearInterval(timer); else play(); });
-  })();
-
-  /* Échelle des prix */
-  (function () {
-    var g = $('#gauge'); if (!g) return;
-    var items = $$('.g-item', g), panel = $('.g-panel', g), mobile = window.matchMedia('(max-width:980px)');
-    function sel(n, user) {
-      items.forEach(function (it, j) {
-        var on = j === n;
-        it.classList.toggle('on', on);
-        $('.g-head', it).setAttribute('aria-expanded', on ? 'true' : 'false');
+    var z = $('#stock'); if (!z) return;
+    /* ingrédient : quantité, plein, seuil d'alerte, unité, à commander */
+    var DEPART = { 'Patates': [46, 60, 12, 'kg', '4 sacs de patates'], 'Fromage en grains': [7.4, 12, 3, 'kg', '5 kg de fromage en grains'], 'Sauce brune': [9, 14, 3, 'L', '6 L de sauce brune'], 'Pains': [38, 60, 12, '', '4 paquets de pains'], 'Boulettes': [41, 60, 12, '', '1 boîte de boulettes'] };
+    var RECETTES = { poutine: { 'Patates': 0.4, 'Fromage en grains': 0.12, 'Sauce brune': 0.15 }, frite: { 'Patates': 0.35 }, burger: { 'Pains': 1, 'Boulettes': 1 } };
+    var liste = $('ul', z), avis = $('.stock-a', z), reste, ventes;
+    function vendre(k, n) { Object.keys(RECETTES[k]).forEach(function (i) { reste[i] = Math.max(0, reste[i] - RECETTES[k][i] * n); }); ventes += n; }
+    function montrer() {
+      liste.textContent = '';
+      var manque = Object.keys(DEPART).filter(function (i) {
+        var d = DEPART[i], bas = reste[i] < d[2], li = document.createElement('li'), n = document.createElement('span'), q = document.createElement('span'), j = document.createElement('i'), u = document.createElement('u');
+        n.textContent = i; q.textContent = (d[3] ? reste[i].toFixed(1).replace('.', ',') : Math.round(reste[i])) + (d[3] ? '\u00a0' + d[3] : ''); u.style.width = reste[i] / d[1] * 100 + '%'; j.style.setProperty('--s', d[2] / d[1] * 100 + '%');
+        if (bas) li.className = 'bas'; j.appendChild(u); li.appendChild(n); li.appendChild(j); li.appendChild(q); liste.appendChild(li);
+        return bas;
       });
-      panel.innerHTML = $('.g-body', items[n]).innerHTML;
-      if (user) evt('essai', 'Prix : ' + items[n].dataset.plan, 'echelle');
+      avis.textContent = !ventes ? 'Le trait blanc, c’est votre seuil : en dessous, le système vous avertit.' : manque.length ? 'À commander : ' + manque.map(function (i) { return DEPART[i][4]; }).join(', ') + '.' : ventes + (ventes > 1 ? ' ventes. ' : ' vente. ') + 'Rien à commander pour l’instant.';
     }
-    items.forEach(function (it, j) {
-      $('.g-head', it).addEventListener('click', function () {
-        if (mobile.matches && it.classList.contains('on')) { it.classList.remove('on'); return; }
-        sel(j, true);
-      });
+    function zero() { reste = {}; ventes = 0; Object.keys(DEPART).forEach(function (i) { reste[i] = DEPART[i][0]; }); montrer(); }
+    z.addEventListener('click', function (e) {
+      var k = e.target.dataset && e.target.dataset.vente; if (!k) return;
+      if (k === 'zero') return zero();
+      if (k === 'rush') { vendre('poutine', 18); vendre('frite', 12); vendre('burger', 14); } else vendre(k, 1);
+      montrer(); evt('essai', 'Inventaire essayé', 'inventaire');
     });
-    sel(+(g.dataset.start || 0));
+    zero(); z.hidden = false;
   })();
 
-  /* Réalisations : aperçu du site survolé */
+  /* Calculateur : les prix viennent du bloc de données de la page, lui-même tiré de la source unique des forfaits. */
   (function () {
-    var ix = $('#ix'); if (!ix) return;
-    var lis = $$('.ix-list li', ix), view = $('.ix-view', ix), cap = $('.ix-cap', ix), url = $('.ix-url', ix);
-    var frames = view ? $$('iframe', view) : [], vu = false, cur = 0;
-    function sel(n) {
-      cur = n;
-      lis.forEach(function (li, j) { li.classList.toggle('on', j === n); });
-      if (!view) return;
-      var li = lis[n];
-      frames.forEach(function (f, j) {
-        if (j === n && vu && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src);
-        f.classList.toggle('on', j === n);
-      });
-      cap.textContent = li.dataset.cap; url.textContent = li.dataset.url;
+    var f = $('#calcul'), P = donnees('prix'); if (!f || !P) return;
+    var touche = false;
+    function calculer() {
+      var k = f.elements.forfait.value, p = P.forfaits.filter(function (x) { return x.k === k; })[0] || P.forfaits[0];
+      var annuel = f.elements.paiement.value === 'annuel', admis = P.apercu.forfaits.indexOf(p.k) >= 0 && !annuel;
+      $('#l-apercu').hidden = !admis;
+      var apercu = admis && f.elements.apercu.checked, opt = 0, noms = [];
+      P.options.forEach(function (o) { if (f.elements['o-' + o.k].checked) { opt += o.m; noms.push(o.n); } });
+      var depart = annuel ? p.m * P.annuel : (apercu ? P.apercu.creation : p.c), mois = annuel ? opt : p.m + opt;
+      var an = annuel ? p.m * P.annuel + opt * 12 : depart + mois * 12;
+      $('#t-forfait').textContent = 'Forfait ' + p.n + (noms.length ? ' avec ' + noms.length + (noms.length > 1 ? ' options' : ' option') : '') + (annuel ? ', payé à l\'année' : '');
+      $('#t-depart-l').textContent = annuel ? 'À la signature, pour l\'année' : 'À la signature';
+      $('#t-depart').textContent = argent(depart);
+      $('#t-mois-l').textContent = annuel ? 'Ensuite, chaque mois (options)' : 'Ensuite, chaque mois';
+      $('#t-mois').textContent = argent(mois);
+      $('#t-an').textContent = argent(an);
+      $('#t-preuve').textContent = annuel
+        ? P.annuel + ' × ' + argent(p.m) + ' de forfait (12 mois pour le prix de ' + P.annuel + ', création offerte)' + (opt ? ' + 12 × ' + argent(opt) + ' d\'options' : '') + ' = ' + argent(an)
+        : (depart ? argent(depart) + ' de création + ' : '') + '12 × ' + argent(mois) + ' = ' + argent(an) + (apercu ? ' (création offerte : vous gardez l\'aperçu préparé)' : '');
+      $('#t-go').href = '/demande-apercu?forfait=' + encodeURIComponent(p.k);
+      f.dataset.depart = depart; f.dataset.mois = mois; f.dataset.an = an;
     }
-    lis.forEach(function (li, j) {
-      li.addEventListener('mouseenter', function () { sel(j); });
-      $('a', li).addEventListener('focus', function () { sel(j); });
-    });
-    if (view && 'IntersectionObserver' in window) {
-      // Seul l'aperçu choisi se charge (au survol), et seulement quand la liste est près de l'écran.
-      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { vu = true; sel(cur); io.disconnect(); } }, { rootMargin: '300px' });
-      io.observe(view);
-    }
-    sel(0);
+    f.addEventListener('change', function () { if (!touche) { touche = true; evt('essai', 'Calculateur utilisé', 'calculateur'); } calculer(); });
+    f.addEventListener('submit', function (e) { e.preventDefault(); });
+    var voulu = Q.get('forfait'); if (voulu) $$('[name=forfait]', f).forEach(function (r) { if (r.value === voulu) r.checked = true; });
+    calculer();
+    addEventListener('pageshow', calculer); /* le navigateur peut remettre d'anciens choix après le chargement */
   })();
 
-  /* Démo : un texto change le site */
+  /* Demande d'aperçu : ce que le visiteur a déjà dit (nom du commerce, secteur, forfait) le suit dans le formulaire. */
   (function () {
-    var st = $('#ls-stage'); if (!st) return;
-    var chat = $('.ls-chat'), page = $('.ls-page', st);
-    var base = page.innerHTML;
-    var tryBox = $('#ls-try');
-    var chips = tryBox ? $$('[data-k]', tryBox) : [];
-    var form = tryBox && $('.ls-form', tryBox);
-    var timers = [], auto = true, running = false, busy = false;
-    function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
-    function clear() { timers.forEach(clearTimeout); timers = []; }
-    function bubble(cls, text) {
-      var d = document.createElement('div'); d.className = 'ls-msg ' + cls; d.textContent = text;
-      chat.appendChild(d);
-      requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('in'); }); });
-      while (chat.children.length > 5) chat.removeChild(chat.firstChild);
-    }
-    function typing(on) {
-      var t = $('.ls-typing', chat);
-      if (on && !t) { t = document.createElement('div'); t.className = 'ls-typing'; t.innerHTML = '<i></i><i></i><i></i>'; chat.appendChild(t); }
-      if (!on && t) t.remove();
-    }
-    function q(s) { return page.querySelector(s); }
-    function banner(text, gold) { var b = q('.ls-banner'); b.textContent = text; b.classList.toggle('gold', !!gold); b.classList.add('in'); }
-    var S = {
-      ferme: { me: "Salut! On ferme à 15 h vendredi, c'est la fête du quartier.", label: 'Fermer à 15 h vendredi',
-        apply: function () { var f = q('.ls-fri'); f.classList.add('flash'); setTimeout(function () { f.classList.add('done'); }, 450); setTimeout(function () { f.classList.remove('flash'); }, 1600); banner('Vendredi : on ferme à 15 h (fête du quartier)'); } },
-      plat: { me: 'Plat du jour : chaudrée de palourdes, 18 $.',
-        apply: function () { var s = q('.ls-special'); s.innerHTML = '<div><small>Plat du jour</small><strong>Chaudrée de palourdes</strong></div><b>18 $</b>'; s.classList.add('on'); } },
-      promo: { me: 'Ce soir, 2 pour 1 sur les desserts!',
-        apply: function () { banner('Ce soir : 2 pour 1 sur les desserts', true); } },
-      lundi: { me: "On sera fermés lundi, congé pour l'équipe.",
-        apply: function () { var rows = q('.ls-hours'), first = rows.querySelector('div'); first.firstElementChild.textContent = 'Mardi au jeudi';
-          var r = document.createElement('div'); r.className = 'ls-new-row'; r.innerHTML = '<span>Lundi</span><span style="color:#B5452B;font-weight:700">Fermé</span>'; rows.insertBefore(r, first); banner('Lundi : fermé (congé)'); } }
-    };
-    function lock(on) { chips.forEach(function (b) { b.disabled = on && !auto; }); if (form) $('button', form).disabled = on && !auto; }
-    function run(sc, isAuto) {
-      clear(); busy = true; lock(true);
-      page.innerHTML = base; chat.innerHTML = '';
-      at(300, function () { bubble('me', sc.me); });
-      at(1300, function () { typing(true); });
-      at(2500, function () { typing(false); bubble('them', "Parfait, je m'en occupe."); });
-      at(3500, function () { sc.apply(); q('.ls-saved').classList.add('in'); });
-      at(4400, function () { bubble('them', isAuto ? "C'est en ligne. Bon vendredi!" : "C'est en ligne!"); busy = false; lock(false); });
-      if (isAuto) {
-        at(5900, function () { bubble('me', 'Wow, déjà? Merci!'); });
-        at(11000, function () { if (auto && running) run(S.ferme, true); });
-      }
-    }
-    function userRun(sc, key) {
-      if (busy && !auto) return;
-      auto = false; running = false;
-      chips.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
-      run(sc, false); evt('essai', 'Texto : ' + (sc.label || key), 'texto');
-    }
-    chips.forEach(function (b) { b.addEventListener('click', function () { userRun(S[b.dataset.k], b.dataset.k); }); });
-    if (form) form.addEventListener('submit', function (e) {
-      e.preventDefault(); var inp = $('input', form); var v = (inp.value || '').trim().slice(0, 70); if (!v) { inp.focus(); return; }
-      inp.value = '';
-      userRun({ me: v, label: 'personnalisé', apply: function () { banner(v); } }, 'perso');
+    var f = $('form[data-envoi="apercu"]'); if (!f) return;
+    [['commerce', 160], ['secteur', 60], ['forfait', 40]].forEach(function (c) {
+      var v = (Q.get(c[0]) || '').slice(0, c[1]), champ = f.elements[c[0]];
+      if (v && champ && !champ.value) { champ.value = v; if (champ.value !== v && champ.tagName === 'SELECT') champ.value = ''; }
     });
-    if (reduce) { S.ferme.apply(); bubble('me', S.ferme.me); bubble('them', "Parfait, je m'en occupe."); bubble('them', "C'est en ligne. Bon vendredi!"); $$('.ls-msg', chat).forEach(function (m) { m.classList.add('in'); }); q('.ls-saved').classList.add('in'); return; }
-    function start() { if (!auto || running) return; running = true; run(S.ferme, true); }
-    function stop() { if (!auto) return; running = false; clear(); }
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? start() : stop(); }); }, { threshold: .35 }).observe(st);
-    else start();
   })();
 
-  /* Calculateur de prix */
-  (function () {
-    var c = $('#calc'); if (!c) return;
-    var P = [
-      { k: 'essentiel', n: 'Essentiel', m: 30, c: 99 },
-      { k: 'rendez-vous', n: 'Rendez-vous', m: 45, c: 149 },
-      { k: 'professionnel', n: 'Professionnel', m: 60, c: 199 },
-      { k: 'entreprise', n: 'Entreprise', m: 75, c: 249 },
-      { k: 'boutique', n: 'Boutique', m: 89, c: 349 }
-    ];
-    var needs = $$('[data-need]', c), opts = $$('[data-opt]', c), pbtn = $$('.calc-plans button', c), annual = $('#calc-annual', c);
-    var manual = null, touched = false;
-    function money(v) { return (Math.round(v * 100) / 100).toLocaleString('fr-CA', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' $'; }
-    function rec() { var i = 0; needs.forEach(function (n) { if (n.checked) i = Math.max(i, +n.dataset.need); }); return i; }
-    function calc() {
-      var i = manual !== null ? manual : rec(), p = P[i];
-      pbtn.forEach(function (b, j) { b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-      var om = 0, names = [];
-      opts.forEach(function (o) { if (o.checked) { om += +o.dataset.m; names.push(o.dataset.name); } });
-      var monthly = p.m + om, yr = annual.checked;
-      $('.co-plan', c).textContent = 'Forfait ' + p.n + (manual === null ? ', conseillé pour vous' : '');
-      $('.co-price', c).innerHTML = money(monthly) + '<small>par mois</small>';
-      $('.co-day', c).textContent = 'Environ ' + money(Math.round(monthly / 30 * 20) / 20) + ' par jour.';
-      var dl = '<div><dt>Forfait ' + p.n + '</dt><dd>' + money(p.m) + ' / mois</dd></div>';
-      opts.forEach(function (o) { if (o.checked) dl += '<div><dt>' + o.dataset.name + '</dt><dd>' + (+o.dataset.m ? '+' + money(+o.dataset.m) + ' / mois' : '') + (+o.dataset.c ? (+o.dataset.m ? '<br>' : '') + money(+o.dataset.c) + ' une fois' : '') + '</dd></div>'; });
-      dl += '<div><dt>Création du site</dt><dd>' + (yr ? 'Offerte' : (p.k === 'essentiel' ? '99 $, ou 0 $ avec l\'aperçu' : money(p.c))) + '</dd></div>';
-      if (yr) dl += '<div><dt>Forfait payé à l\'année</dt><dd>' + money(p.m * 10) + ' pour 12 mois</dd></div>';
-      $('dl', c).innerHTML = dl;
-      var qs = 'forfait=' + encodeURIComponent(p.n) + (names.length ? '&options=' + encodeURIComponent(names.join(', ')) : '') + (yr ? '&annuel=1' : '');
-      $('.co-go', c).setAttribute('href', '/contact.html?' + qs + '#apercu');
+  /* Formulaire en étapes : une question à la fois sur un petit écran. Sans JavaScript, toutes les étapes sont visibles. */
+  $$('form[data-etapes]').forEach(function (f) {
+    var etapes = $$('.etape', f), nav = $('.etapes-nav', f), compte = $('.etape-compte', f), retour = $('[data-pas="-1"]', nav), suivant = $('[data-pas="1"]', nav), i = 0;
+    function montrer(n, focus) {
+      i = Math.max(0, Math.min(etapes.length - 1, n));
+      etapes.forEach(function (e, k) { e.hidden = k !== i; });
+      compte.textContent = 'Étape ' + (i + 1) + ' de ' + etapes.length;
+      retour.hidden = i === 0; suivant.hidden = i === etapes.length - 1;
+      if (focus) { var c = $('input:not([type=hidden]),select,textarea', etapes[i]); if (c) c.focus(); f.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); }
     }
-    function touch() { if (!touched) { touched = true; evt('essai', 'Calculateur utilisé', 'calculateur'); } calc(); }
-    needs.forEach(function (n) { n.addEventListener('change', function () { manual = null; touch(); }); });
-    opts.forEach(function (o) { o.addEventListener('change', touch); });
-    annual.addEventListener('change', touch);
-    pbtn.forEach(function (b, j) { b.addEventListener('click', function () { manual = j; touch(); }); });
-    calc();
-  })();
-
-  /* Formulaires de demande d'aperçu */
-  $$('form.contact-form').forEach(function (form) {
-    var box = $('.status', form), btn = $('button[type=submit]', form), T0 = Date.now();
-    function show(ok, msg) { box.hidden = false; box.className = 'status ' + (ok ? 'ok' : 'err'); box.textContent = msg; }
-    if (window.URLSearchParams) {
-      var q = new URLSearchParams(location.search);
-      if (q.get('envoye')) show(true, 'Merci! Votre message est bien envoyé. On vous répond en un jour ouvrable.');
-      if (q.get('erreur')) show(false, "Le message n'est pas parti. Vérifiez votre nom, votre courriel et votre message, ou écrivez à studioatlasrimouski@gmail.com.");
-      var plan = q.get('forfait'), m = $('textarea[name=message]', form);
-      if (plan && m && !m.value) m.value = 'Bonjour, le forfait ' + plan.slice(0, 40) + ' m\'intéresse' + (q.get('options') ? ', avec : ' + q.get('options').slice(0, 200) : '') + (q.get('annuel') ? ', payé à l\'année' : '') + '.\n\nMon commerce : ';
-      var ap = q.get('apercu'), met = q.get('metier'), ent = $('input[name=entreprise]', form);
-      if (ap && m && !m.value) m.value = 'Bonjour, j\'ai vu l\'aperçu préparé pour mon commerce et j\'aimerais le mettre en ligne.\n\n(Aperçu : ' + ap.slice(0, 60) + ')';
-      if (ap && ent && !ent.value && q.get('entreprise')) ent.value = q.get('entreprise').slice(0, 120);
-      if (met && m && !m.value) m.value = 'Bonjour, j\'aimerais recevoir un aperçu gratuit pour mon ' + met.slice(0, 40) + ', à Rimouski.\n\nMon commerce : ';
-    }
-    var started = false;
-    form.addEventListener('focusin', function () { if (!started) { started = true; evt('formulaire', 'Commencé', 'apercu'); } });
-    form.addEventListener('submit', function (e) {
-      if (form.duree) form.duree.value = Date.now() - T0;
-      if (!window.fetch) return;
-      e.preventDefault();
-      btn.disabled = true; var label = btn.textContent; btn.textContent = 'Envoi…';
-      fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
-        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-        .then(function (d) {
-          if (d.ok) { evt('formulaire', 'Envoyé', 'apercu'); form.reset(); show(true, 'Merci! Votre message est bien envoyé. On vous répond en un jour ouvrable.'); }
-          else show(false, d.error || "L'envoi n'a pas fonctionné. Écrivez à studioatlasrimouski@gmail.com.");
-        })
-        .catch(function () { show(false, 'Pas de connexion. Réessayez, ou écrivez à studioatlasrimouski@gmail.com.'); })
-        .then(function () { btn.disabled = false; btn.textContent = label; box.scrollIntoView({ block: 'nearest' }); });
+    function valide(e) { return $$('input,select,textarea', e).every(function (c) { return c.checkValidity() || (c.reportValidity(), false); }); }
+    f.dataset.actif = '1';
+    f.montrerInvalide = function () { for (var k = 0; k < etapes.length; k++) if ($(':invalid', etapes[k])) { montrer(k); return; } };
+    nav.addEventListener('click', function (e) {
+      var pas = +(e.target.dataset && e.target.dataset.pas); if (!pas) return;
+      if (pas > 0 && !valide(etapes[i])) return;
+      montrer(i + pas, true);
     });
+    /* Entrée dans un champ avance d'une étape au lieu d'envoyer un formulaire incomplet. */
+    f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit' && i < etapes.length - 1) { e.preventDefault(); suivant.click(); } });
+    /* Arrivé avec le nom du commerce déjà écrit : le visiteur continue où il en est, sans rien sauter d'obligatoire. */
+    montrer(0);
   });
 
-  /* Barre d'action sur cellulaire */
+  /* Page Nous écrire : un commerçant qui arrive de son aperçu (« Je veux ce site ») retrouve son commerce. */
   (function () {
-    var d = $('.dock'); if (!d) return;
-    var stops = $$('.ask, .ft, #apercu');
-    function blocked() { return stops.some(function (s) { var r = s.getBoundingClientRect(); return r.top < innerHeight - 60 && r.bottom > 0; }); }
-    function upd() { d.classList.toggle('on', scrollY > 420 && !blocked()); }
-    addEventListener('scroll', upd, { passive: true }); upd();
-    $('a', d).addEventListener('click', function () { evt('clic', 'Barre mobile : aperçu', 'dock'); });
+    var f = $('form[data-envoi="question"]'), rappel = $('#rappel'); if (!f) return;
+    var commerce = (Q.get('entreprise') || '').slice(0, 160), apercu = (Q.get('apercu') || '').replace(/[^a-z0-9-]/g, '').slice(0, 60);
+    if (commerce && !f.elements.entreprise.value) f.elements.entreprise.value = commerce;
+    if (apercu && rappel) {
+      rappel.textContent = 'Vous arrivez de votre aperçu. Dites-nous que vous le voulez, ou ce qu\'il faut y changer : on vous répond en un jour ouvrable.'; rappel.hidden = false;
+      f.elements.sujet.value = 'site';
+      if (!f.elements.message.value) f.elements.message.value = 'Bonjour, j\'ai vu l\'aperçu de mon site (' + apercu + ') et j\'aimerais aller de l\'avant.\n\n';
+    }
   })();
 
-  fit();
+  /* Envoi des formulaires : la réponse s'affiche dans la page. Sans JavaScript, le formulaire s'envoie quand même. */
+  $$('form[data-envoi]').forEach(function (f) {
+    var retour = $('.retour', f), debut = Date.now(), bouton = $('button[type=submit]', f), libelle = bouton.textContent, commence = false, apercu = f.dataset.envoi === 'apercu';
+    var ESSAI = 'Demande d\'essai reçue. Environnement d\'essai : elle est gardée dans la console, et aucun courriel n\'est parti. ';
+    var MERCI = f.dataset.merci || (apercu ? 'On vous répond en un jour ouvrable, par le moyen que vous avez donné, pour confirmer ce qu\'il nous faut et le moment où votre aperçu sera prêt. Il est préparé à la main : il n\'existe pas encore.' : 'On vous répond en un jour ouvrable.');
+    function dire(ok, t) { retour.textContent = t; retour.classList.toggle('rate', !ok); retour.hidden = false; retour.focus({ preventScroll: true }); retour.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' }); }
+    function fini(essai) {
+      $$('fieldset,.rang,.etapes-nav,.etape-compte,.petit,label,button', f).forEach(function (x) { x.hidden = true; });
+      dire(true, (essai ? ESSAI : 'C\'est reçu. ') + MERCI);
+    }
+    retour.tabIndex = -1;
+    if (Q.get('envoye')) fini(!!Q.get('essai'));
+    if (Q.get('erreur')) dire(false, apercu ? 'La demande n\'est pas partie. Il faut votre nom, le nom de votre commerce, et un téléphone ou un courriel. Vous pouvez aussi écrire à studioatlasrimouski@gmail.com.' : 'Le message n\'est pas parti. Vérifiez votre nom, votre courriel et votre message, ou écrivez à studioatlasrimouski@gmail.com.');
+    f.addEventListener('input', function () { if (!commence) { commence = true; evt('formulaire', 'Formulaire commencé', f.dataset.envoi); } });
+    f.addEventListener('submit', function (e) {
+      if (!window.fetch || !window.FormData) return;
+      e.preventDefault();
+      /* Demande d'aperçu : un téléphone ou un courriel, au choix. Le serveur vérifie la même règle. */
+      if (apercu) f.elements.telephone.setCustomValidity(f.elements.telephone.value.trim() || f.elements.courriel.value.trim() ? '' : 'Donnez un téléphone ou un courriel : il nous en faut un pour vous répondre.');
+      if (!f.checkValidity()) { if (f.montrerInvalide) f.montrerInvalide(); f.reportValidity(); return; }
+      f.elements.duree.value = Date.now() - debut;
+      bouton.disabled = true; bouton.textContent = 'Envoi en cours…'; retour.hidden = true;
+      fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), headers: { accept: 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, j: j, s: r.status }; }); })
+        .then(function (r) {
+          bouton.disabled = false; bouton.textContent = libelle;
+          if (!r.ok) return dire(false, r.s === 429 ? 'Trop d\'envois en peu de temps. Attendez une minute, puis réessayez.' : (r.j.error || 'L\'envoi n\'a pas fonctionné. Réessayez, ou écrivez à studioatlasrimouski@gmail.com.'));
+          evt('formulaire', 'Formulaire envoyé', f.dataset.envoi);
+          fini(!!r.j.essai);
+        })
+        .catch(function () { bouton.disabled = false; bouton.textContent = libelle; dire(false, 'Pas de connexion pour l\'instant. Ce que vous avez écrit est toujours là : réessayez dans un moment.'); });
+    });
+    if (apercu) $$('[name=telephone],[name=courriel]', f).forEach(function (c) { c.addEventListener('input', function () { f.elements.telephone.setCustomValidity(''); }); });
+  });
 })();

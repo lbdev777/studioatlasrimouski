@@ -1,6 +1,10 @@
-import { genererVoix, voixBody } from "./voix.js";
-import { portailAdmin, compterChangements } from "./console-portail.js";
-import { sitesAdmin, apercusRecents } from "./sites.js";
+import * as D from "./dossiers.js";
+import { portailAdmin } from "./console-portail.js";
+import { demandesAdmin, compterTout, demandesApercu, depuisMessage, clientsEnLigne, blocCommerce } from "./console-demandes.js";
+import { FORFAITS as LISTE_FORFAITS } from "./forfaits.js";
+import { secret } from "./courriel.js";
+import { equipeAdmin } from "./equipe.js";
+import { sitesAdmin } from "./sites.js";
 // Tableau de bord privé de Studio Atlas Rimouski : /admin
 // Visites, messages du formulaire et clients. Protégé par le mot de passe ADMIN_PASSWORD (secret Cloudflare).
 
@@ -17,7 +21,7 @@ const money = (n) => new Intl.NumberFormat("fr-CA", { style: "currency", currenc
 const num = (n) => new Intl.NumberFormat("fr-CA").format(n || 0);
 const dateHeure = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(ts));
 
-async function hmac(key, data) {
+export async function hmac(key, data) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -26,24 +30,28 @@ export async function sha(data) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-function safeEqual(a, b) {
+export function safeEqual(a, b) {
   if (a.length !== b.length) return false;
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
-function getCookie(request, name) {
+export function getCookie(request, name) {
   const c = request.headers.get("cookie") || "";
   const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return m ? m[1] : "";
 }
-async function isLogged(request, env) {
+// Le bureau (/employee) est hors du chemin /admin : il reçoit la même session dans un second témoin, limité à son chemin.
+// Quand les employés auront leurs propres comptes, c'est ce témoin-là qui portera leur session.
+export const COOKIE_BUREAU = "atlas_bureau";
+const temoin = (nom, val, chemin, duree) => `${nom}=${val}; Path=${chemin}; Max-Age=${duree}; HttpOnly; Secure; SameSite=Strict`;
+export async function isLogged(request, env, nom = COOKIE) {
   if (!env.ADMIN_PASSWORD) return false;
-  const v = getCookie(request, COOKIE);
+  const v = getCookie(request, nom);
   const [ts, sig] = v.split(".");
   if (!ts || !sig) return false;
   if (Date.now() - Number(ts) > SESSION_DAYS * 864e5) return false;
-  return safeEqual(sig, await hmac(env.ADMIN_PASSWORD + ":session", ts));
+  return safeEqual(sig, await hmac(secret(env, "CLE_SESSIONS") + ":session", ts));
 }
 const SECURITY = {
   "x-frame-options": "DENY",
@@ -56,90 +64,105 @@ const html = (body, status = 200, headers = {}) =>
 const redirect = (to, headers = {}) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store", ...headers } });
 
 // ---------- gabarit ----------
-const CSS = `
-*{box-sizing:border-box}body{margin:0;font-family:"Atlas Sans",system-ui,sans-serif;background:#F0F6F9;color:#0B1B33;font-size:15px;line-height:1.5}
-a{color:inherit}h1,h2{font-family:"Atlas Serif",Georgia,serif;letter-spacing:-.02em;margin:0}
-.top{background:#0B1B33;color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px}
-.top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700}
-.top .right{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px}.top .right a{color:#C2DCE8;text-decoration:none}.top .right a:hover{color:#A9D9EC}
-.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 56px)}
-nav.side{background:#fff;border-right:1px solid #D2E5EE;padding:16px 10px;display:flex;flex-direction:column;gap:2px}
-nav.side a{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600}
-nav.side a:hover{background:#F0F6F9}nav.side a[aria-current]{background:#E1EFF6;color:#123A6B}
-.badge{background:#123A6B;color:#fff;border-radius:999px;font-size:12px;padding:1px 8px;font-weight:700}
-main{padding:24px clamp(16px,3vw,40px);max-width:1180px;width:100%}
-.hd{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}.hd h1{font-size:24px}.hd .sub{color:#475B70}
-.live{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #D2E5EE;border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px}
-.live i{width:9px;height:9px;border-radius:50%;background:#1FAF5A;box-shadow:0 0 0 3px #1FAF5A33}
-.card{background:#fff;border:1px solid #D2E5EE;border-radius:16px;padding:18px 20px;margin-bottom:16px}
-.card h2{font-size:15px;margin-bottom:12px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0}
-.kpi{padding:16px 20px;border-right:1px solid #E9F2F7}.kpi:last-child{border:0}
-.kpi .l{color:#475B70;font-size:13px;font-weight:600}.kpi .v{font-family:"Atlas Serif",Georgia;font-size:26px;margin-top:4px}.kpi .s{font-size:13px;color:#475B70}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}
-.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
-.bar b{display:block;width:100%;max-width:46px;background:#123A6B;border-radius:8px 8px 3px 3px;min-height:3px}
-.bar span{font-size:12px;color:#475B70}.bar em{font-style:normal;font-size:12px;font-weight:700}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #E9F2F7;vertical-align:top}
-th{font-size:12px;color:#475B70;font-weight:700}td.n{text-align:right;font-variant-numeric:tabular-nums}
-.empty{color:#475B70;padding:8px 0}
-.msg{border-bottom:1px solid #E9F2F7;padding:14px 0}.msg:last-child{border:0}.msg .who{font-weight:700}.msg .meta{color:#475B70;font-size:13px}
-.msg p{white-space:pre-wrap;margin:8px 0}.msg.done{opacity:.55}
-.muted{color:#475B70}.tag.bot{background:#E6E8EC;color:#4B5563;border:1px solid #C9CED6}.tag.maybe{background:#fff;color:#6B7280;border:1px dashed #9CA3AF}
-tr.row-bot td,tr.row-maybe td{color:#7A8594;background:#F7F8FA}tr.row-bot td{opacity:.8}
-.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:#475B70;margin:0 0 12px}
-body.hide-bots tr.row-bot,body.hide-bots tr.row-maybe{display:none}
-.tag.ret{background:#E3F6E8;color:#14532D}.tag.new{background:#FFF1B8;color:#6B5200}.btn.sm{padding:6px 12px;font-size:13px}
-.tl{list-style:none;margin:0;padding:0;border-left:3px solid #D2E5EE}.tl li{position:relative;padding:8px 0 12px 18px}.tl li::before{content:"";position:absolute;left:-8px;top:13px;width:13px;height:13px;border-radius:50%;background:#123A6B;border:3px solid #fff}.tl li.ev::before{background:#A9D9EC}.tl .h{color:#475B70;font-size:13px;font-variant-numeric:tabular-nums}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 24px}.facts div span{display:block;font-size:12px;color:#475B70;font-weight:700}
-@media(max-width:860px){.facts{grid-template-columns:1fr 1fr}}.tag.you{background:#0B1B33;color:#A9D9EC}.tag.vis{background:#E1EFF6;color:#123A6B}
-.card{overflow-x:auto}
-.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#FFF1B8;color:#6B5200}.tag.ok{background:#E3F6E8;color:#14532D}
-button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#0B1B33;color:#fff;text-decoration:none;display:inline-block}
-button.light{background:#E9F2F7;color:#0B1B33}button.danger{background:#FDE8E8;color:#7F1D1D}
-form.inline{display:inline}
-.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
-input,select,textarea{font:inherit;font-weight:400;padding:9px 11px;border:1.5px solid #C2DCE8;border-radius:10px;background:#fff}
-.money{font-family:"Atlas Serif",Georgia;font-size:30px}
-.login{min-height:100vh;display:grid;place-items:center;background:#123A6B}
-.login form{background:#fff;border-radius:20px;padding:30px;width:min(360px,92vw);display:flex;flex-direction:column;gap:14px}
-.err{background:#FDE8E8;color:#7F1D1D;border-radius:10px;padding:10px 12px;font-weight:600}
-@media(max-width:860px){.layout{grid-template-columns:1fr}nav.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #D2E5EE}.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.grid2,.fgrid{grid-template-columns:1fr}}
+export const CSS = `
+*,*::before,*::after{box-sizing:border-box}
+:root{--encre:#0B1B33;--marine:#123A6B;--glacier:#A9D9EC;--givre:#DDF0F7;--brume:#F3F8FA;--gris:#4E5F76;--trait:#D9E4EB;--signal:#C63D24;--vert:#17633A;--ambre:#9A4A00}
+html{scroll-padding-top:20px;-webkit-text-size-adjust:100%}body{margin:0;font:400 16px/1.5 Overpass,system-ui,sans-serif;background:#fff;color:var(--encre)}
+a{color:var(--marine);text-underline-offset:3px;text-decoration-thickness:1px}h1,h2,h3{font-weight:900;letter-spacing:-.015em;line-height:1.15;margin:0;text-wrap:balance}
+:focus-visible{outline:3px solid #2F7FB5;outline-offset:2px}.muted,.empty{color:var(--gris)}.empty{padding:6px 0;margin:0}
+/* Ossature : un rail Encre à gauche, la page en blanc. Au cellulaire, le rail devient la barre du bas. */
+.layout{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+nav.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--encre);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{display:block;color:#fff;text-decoration:none;font-weight:900;font-size:21px;letter-spacing:-.02em;line-height:1.1;padding:4px 12px 18px}.brand span{display:block;font-weight:400;font-size:14px;letter-spacing:0;color:var(--glacier);margin-top:3px}
+nav.side a.l,nav.side button.l{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:3px 12px 0;border:0;border-radius:8px;background:none;color:#D5E6F0;font:700 16px/1.2 Overpass,sans-serif;text-decoration:none;text-align:left;cursor:pointer}
+nav.side a.l:hover,nav.side button.l:hover{background:#142A4A;color:#fff}nav.side a.l[aria-current]{background:#fff;color:var(--encre)}nav.side svg{flex:none;width:21px;height:21px;margin-top:-3px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.badge{margin-left:auto;background:var(--signal);color:#fff;border-radius:7px;font-size:14px;line-height:1;padding:6px 7px 3px;font-weight:700;font-variant-numeric:tabular-nums}
+nav.side .reste{display:flex;flex-direction:column;gap:2px;margin-top:14px;padding-top:14px;border-top:1px solid #2A4163}nav.side .l.plus{display:none}
+.apps{margin-top:auto;padding-top:18px}.apps summary{cursor:pointer;list-style:none;color:#D5E6F0;font-weight:700;padding:11px 12px 7px;border-radius:8px}.apps summary::-webkit-details-marker{display:none}.apps summary::after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 3px 10px}.apps summary:hover{background:#142A4A}
+.apps div a{display:block;padding:8px 12px 5px;border-radius:8px;color:#B9CFDD;font-size:14px;line-height:1.3;text-decoration:none}.apps div a b{display:block;color:#fff;font-size:15px}.apps div a:hover{background:#142A4A}.sortir{color:#B9CFDD;padding:10px 12px 6px;font-size:15px}
+main{padding:34px clamp(16px,4vw,56px) 80px;max-width:1200px;width:100%;min-width:0}
+/* La barre du haut du bureau, qui partage cet habillage. */
+.top{background:var(--encre);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px}.top .brand{display:flex;align-items:center;gap:10px;padding:0;font-size:18px}.top .brand span{display:inline;font:inherit;color:#fff;margin:0}.top .right{margin-left:auto;display:flex;gap:18px;font-size:15px}.top a{color:#D5E6F0}
+/* Titres, sections : des traits et du blanc, pas des boîtes. */
+.hd{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:22px}.hd h1{font-size:clamp(28px,3.2vw,38px)}.hd h2{font-size:26px}.hd .sub{color:var(--gris)}.hd .btn{align-self:center}
+.card{border-top:1px solid var(--trait);padding:22px 0 26px;overflow-x:auto}.card h2,main>h2{font-size:20px;margin-bottom:12px}.card h3{font-size:16px!important}.card>p:first-of-type{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
+.kpis{display:flex;flex-wrap:wrap;gap:18px 52px;padding:20px 0 22px}.kpi .l{color:var(--gris);font-size:15px}.kpi .v{font-weight:900;font-size:30px;line-height:1.15;font-variant-numeric:tabular-nums}.kpi .s{font-size:15px;color:var(--gris)}
+.live{display:inline-flex;align-items:center;gap:9px;font-weight:700}.live i{width:10px;height:10px;border-radius:50%;background:#1D9A53}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 14px 9px 0;border-bottom:1px solid var(--trait);vertical-align:top}th{font-size:14px;color:var(--gris);font-weight:400;padding-top:4px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}tr:last-child td{border-bottom:0}
+tr.groupe th{font-size:16px;font-weight:900;color:var(--encre);padding-top:26px;border-bottom:2px solid var(--encre)}tr.groupe th span{font-weight:400;color:var(--gris);margin-left:6px}
+/* États : une pastille et un mot. */
+.tag{display:inline-flex;align-items:baseline;gap:7px;font-size:15px;font-weight:700;color:var(--ambre)}.tag::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:currentColor}
+.tag.ok{color:var(--vert)}.tag.hot{color:var(--signal)}.tag.gris,.tag.bot,.tag.maybe{color:var(--gris)}.tag.vis,.tag.ret{color:var(--marine)}.tag.new{color:var(--ambre)}.tag.you{color:var(--encre)}.tag.maybe::before{background:none;box-shadow:inset 0 0 0 2px currentColor}
+/* Boutons et champs. */
+button,.btn{font:700 16px/1.2 Overpass,sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 18px 0;border:1.5px solid var(--marine);border-radius:8px;background:var(--marine);color:#fff;text-decoration:none;cursor:pointer}button:hover,.btn:hover{background:#0B2A52;border-color:#0B2A52}button:disabled{opacity:.45;cursor:default}
+.btn.sm{min-height:38px;padding:3px 13px 0;font-size:15px}button.light,.btn.light{background:#fff;color:var(--marine)}button.light:hover,.btn.light:hover{background:var(--givre);border-color:var(--marine)}button.danger{background:#fff;color:#A3271A;border-color:#A3271A}button.danger:hover{background:#A3271A;color:#fff}form.inline{display:inline}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:15px}
+input,select,textarea{font:400 16px/1.35 Overpass,system-ui,sans-serif;color:inherit;padding:11px 12px 8px;min-height:44px;border:1.5px solid #8CA0B3;border-radius:8px;background:#fff}input:hover,select:hover,textarea:hover{border-color:var(--marine)}input[type=checkbox],input[type=radio]{min-height:0;accent-color:var(--marine)}
+.coche{flex-direction:row;align-items:flex-start;gap:10px;margin:0 0 10px;font-weight:400;font-size:16px;break-inside:avoid}.coche input{flex:none;width:20px;height:20px;margin:1px 0 0;padding:0}
+.err{background:#FDEBE9;color:#A3271A;border-radius:8px;padding:12px 14px 9px;font-weight:700}
+details>summary{cursor:pointer}main details>summary{font-weight:700;padding:4px 0}
+.msg{border-bottom:1px solid var(--trait);padding:16px 0}.msg:last-child{border:0}.msg .who{font-weight:900;font-size:18px}.msg .meta{color:var(--gris);font-size:15px}.msg p{white-space:pre-wrap;margin:8px 0;max-width:70ch}.msg.done{opacity:.6}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px}.facts div{overflow-wrap:anywhere}.facts div span{display:block;font-size:14px;color:var(--gris)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}.bar b{display:block;width:100%;max-width:64px;background:var(--marine);min-height:3px}.bar span{font-size:14px;color:var(--gris)}.bar em{font-style:normal;font-size:15px;font-weight:700}
+tr.row-bot td,tr.row-maybe td{color:var(--gris)}.legend{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;font-size:15px;color:var(--gris);margin:0 0 12px}body.hide-bots tr.row-bot,body.hide-bots tr.row-maybe{display:none}
+.tl{list-style:none;margin:0;padding:0;border-left:3px solid var(--trait)}.tl li{position:relative;padding:8px 0 12px 20px}.tl li::before{content:"";position:absolute;left:-8px;top:13px;width:13px;height:13px;border-radius:50%;background:var(--marine);border:3px solid #fff}.tl li.ev::before{background:var(--glacier)}.tl .h{color:var(--gris);font-size:15px;font-variant-numeric:tabular-nums}
+/* Aujourd'hui : une seule liste, la plus pressante en haut. */
+.auj{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:clamp(28px,5vw,72px);align-items:start}.afaire{list-style:none;margin:0;padding:0;border-top:2px solid var(--encre)}
+.afaire a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center;min-height:76px;padding:15px 12px 11px 16px;border-bottom:1px solid var(--trait);border-left:5px solid transparent;color:inherit;text-decoration:none}.afaire a:hover{background:var(--brume)}
+.afaire b{display:block;font-size:18px;line-height:1.25}.afaire span span{color:var(--gris);overflow-wrap:anywhere}.afaire .t{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.afaire .retard{border-left-color:var(--signal)}.afaire .retard .t{color:var(--signal)}.afaire .proche{border-left-color:#E0912F}.afaire .proche .t{color:var(--ambre)}
+.bref{display:grid;gap:22px}.bref dl{margin:0}.bref dl div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:10px 0 7px;border-bottom:1px solid var(--trait)}.bref dt a{color:inherit}.bref dd{margin:0;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}.bref .faire{display:grid;gap:10px}.vide{border-top:2px solid var(--encre);padding:26px 0}.vide b{display:block;font-size:22px;font-weight:900;margin-bottom:4px}
+/* Demandes : la liste et la fiche partagées avec le bureau. */
+main .ds-compteurs{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0 0 20px}main .ds-compteurs li{display:block;border:0;padding:0;background:none;color:var(--gris);font-weight:400;font-size:15px}main .ds-compteurs b{display:block;font-size:30px;line-height:1.15}main .ds-compteurs .rouge,main .ds-compteurs .rouge b{background:none;color:var(--signal)}main .ds-compteurs .orange,main .ds-compteurs .orange b{background:none;color:var(--ambre)}
+main .ds-liste a{padding:16px 10px 12px 0}main .ds-liste b{font-size:18px}main .ds-meta{font-size:15px;gap:4px 14px}main .ds-meta i,main .ds-meta .vif,main .ds-meta .doux{background:none;padding:0;color:var(--encre)}main .ds-meta .vif{color:var(--signal)}main .ds-meta .doux{color:var(--ambre)}main .ds-fiche h2{font-size:18px}main .ech{border-radius:8px}main .ech-temps{white-space:nowrap}main .ds-fiche .card{overflow:visible}
+.login{min-height:100vh;display:grid;place-items:center;background:var(--encre)}.login form{background:#fff;border-radius:12px;padding:32px 28px;width:min(380px,92vw);display:flex;flex-direction:column;gap:16px}.login .brand{color:var(--encre);padding:0}.login .brand span{color:var(--gris)}
+@media(max-width:1000px){.auj{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+.layout{display:block}main{padding:18px 16px calc(104px + env(safe-area-inset-bottom,0px))}.grid2,.fgrid{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:1fr 1fr}
+nav.side{position:fixed;inset:auto 0 0;top:auto;height:auto;overflow:visible;z-index:30;flex-direction:row;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}nav.side>.brand{display:none}
+nav.side>a.l,nav.side>button.l{flex:1 1 0;width:auto;flex-direction:column;justify-content:center;gap:4px;min-height:54px;padding:6px 2px 2px;font-size:13px;line-height:1.1;position:relative}nav.side>.l svg{width:23px;height:23px;margin:0}nav.side>.l .badge{position:absolute;top:2px;left:calc(50% + 7px);margin:0;font-size:13px;padding:4px 5px 2px}
+nav.side .l.plus{display:flex}nav.side .reste{display:none;position:absolute;right:8px;left:8px;bottom:calc(100% + 8px);margin:0;padding:10px;border:0;border-radius:12px;background:var(--encre);box-shadow:0 0 0 1px #2A4163,0 -14px 40px rgba(11,27,51,.35)}nav.side.ouvert .reste{display:flex}.apps{margin:8px 0 0;padding:8px 0 0;border-top:1px solid #2A4163}
+.afaire a{grid-template-columns:minmax(0,1fr);padding-left:12px;min-height:72px}.afaire .t{text-align:left}.kpis{gap:16px 34px}.hd .btn{margin-left:0!important}main button,main .btn{min-height:46px}
+main table[data-pile],[data-pile] tbody{display:block}[data-pile] tr.tetes{display:none}[data-pile] tr{display:block;padding:12px 0;border-bottom:1px solid var(--trait)}[data-pile] tr:last-child{border:0}[data-pile] td{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;border:0;padding:4px 0 2px;text-align:left!important;white-space:normal!important}[data-pile] td:empty{display:none}[data-pile] td::before{content:attr(data-l);color:var(--gris);font-size:15px;flex:none}[data-pile] td:first-child{display:block}[data-pile] td:first-child::before{content:none}
+}
 `;
-// Polices hébergées sur le site (aucun appel à Google Fonts).
-const FONTS = '<style>@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-regular.woff) format("woff");font-weight:400;font-display:swap}@font-face{font-family:"Atlas Sans";src:url(/fonts/atlas-sans-bold.woff) format("woff");font-weight:600 800;font-display:swap}@font-face{font-family:"Atlas Serif";src:url(/fonts/atlas-serif-bold.woff) format("woff");font-weight:600 800;font-display:swap}</style>';
-const LOGO = '<svg width="34" height="30" viewBox="0 0 46 40" aria-hidden="true"><path d="M6 6h32a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H20l-8 7v-7H6a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="#A9D9EC"/><text x="22" y="25" text-anchor="middle" font-family="Georgia" font-weight="800" font-size="17" fill="#0B1B33">a</text></svg>';
+// Polices hébergées sur le site (aucun appel à Google Fonts). Le point médian vient de la police du système : celui d'Overpass colle au mot suivant.
+export const FONTS = '<style>' + [400, 700, 900].map((g) => `@font-face{font-family:Overpass;src:url(/fonts/overpass-${g}.woff2) format("woff2");font-weight:${g};font-display:swap;unicode-range:U+0-B6,U+B8-10FFFF}`).join("") + '</style>';
+const MARQUE = (sous) => `Studio Atlas<span>${sous}</span>`;
+// Icônes du rail, tracées à la main sur une grille de 24.
+const ICONES = { home: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8.5 15l2.4 2.4 4.6-4.6", demandes: "M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5", prospects: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M13 20h7", clients: "M4 10l1.6-5h12.8L20 10M5 10v10h14V10M4 10c0 2.6 4 2.6 4 0 0 2.6 4 2.6 4 0 0 2.6 4 2.6 4 0 0 2.6 4 2.6 4 0M10 20v-5h4v5", visites: "M4 20V11M9.3 20V5M14.6 20v-7M20 20V8", remboursements: "M4 9h12a4 4 0 0 1 0 8H8M7 5.5L3.5 9 7 12.5", equipe: "M9 11a3.4 3.4 0 1 0 0-6.8A3.4 3.4 0 0 0 9 11zM3 20c0-4 2.6-6 6-6s6 2 6 6M16 4.6a3.2 3.2 0 0 1 0 6M18 14.6c2 .8 3 2.7 3 5.4", journal: "M6 3h12v18H6zM9.5 8h5M9.5 12h5M9.5 16h3", plus: "M5 12h.01M12 12h.01M19 12h.01" };
 
 function page(title, current, body, counts = {}) {
+  const icone = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"${k === "plus" ? ' style="stroke-width:4"' : ""}><path d="${ICONES[k]}"/></svg>`;
   const item = (href, label, key, badge) =>
-    `<a href="${href}"${current === key ? ' aria-current="page"' : ""}>${label}${badge ? `<span class="badge">${badge}</span>` : ""}</a>`;
-  return html(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${esc(title)} · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
-<header class="top"><a class="brand" href="/admin">${LOGO}<span>Studio Atlas · Admin</span></a>
-<div class="right"><a href="/" target="_blank" rel="noopener">Voir le site</a><a href="/admin/logout">Se déconnecter</a></div></header>
-<div class="layout"><nav class="side">${item("/admin", "Accueil", "home")}${item("/admin/messages", "Messages", "messages", counts.nouveaux)}${item("/admin/sites", "Sites", "sites")}${item("/admin/clients", "Clients", "clients")}${item("/admin/portail", "Portail", "portail", counts.changements)}${item("/admin/voix", "Voix", "voix")}</nav>
-<main>${body}</main></div></body></html>`);
+    `<a class="l" href="${href}"${current === key ? ' aria-current="page"' : ""}>${icone(key)}${label}${badge ? `<span class="badge">${badge}</span>` : ""}</a>`;
+  return html(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0B1B33">
+<title>${esc(title)} · Console Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body>
+<div class="layout"><nav class="side" aria-label="Console"><a class="brand" href="/admin">${MARQUE("Console")}</a>${item("/admin", "Aujourd'hui", "home")}${item("/admin/demandes", "Demandes", "demandes", counts.demandes)}${item("/admin/prospects", "Prospects", "prospects", counts.nouveaux)}${item("/admin/clients", "Clients", "clients")}
+<button class="l plus" type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.parentNode.classList.toggle('ouvert'))">${icone("plus")}Plus${counts.remboursements ? `<span class="badge">${counts.remboursements}</span>` : ""}</button>
+<div class="reste">${item("/admin/visites", "Visites du site", "visites")}${item("/admin/remboursements", "Remboursements", "remboursements", counts.remboursements)}${item("/admin/equipe", "Équipe", "equipe")}${item("/admin/journal", "Journal", "journal")}
+<details class="apps"><summary>Changer d'application</summary><div><a href="/admin" aria-current="true"><b>Atlas Console</b>Diriger : prospects, clients, demandes</a><a href="/admin/bureau"><b>Atlas Employee</b>Le bureau : les sites, les alertes, l'édition</a><a href="/" target="_blank" rel="noopener"><b>Site public</b>Ce que voient les commerçants</a></div></details><a class="sortir" href="/admin/logout">Se déconnecter</a></div></nav>
+<main>${body}</main></div>
+<script>
+// Au cellulaire, un tableau devient une pile de lignes : chaque case reprend le nom de sa colonne.
+(function(){var m=document.querySelector('main');function pile(){m.querySelectorAll('table:not(.sites-t):not(.hrs):not([data-pile])').forEach(function(t){var r=t.rows[0];if(!r||!r.querySelector('th'))return;r.className='tetes';t.dataset.pile='';[].forEach.call(t.rows,function(l){[].forEach.call(l.cells,function(c,i){if(r.cells[i])c.dataset.l=r.cells[i].textContent})})})}pile();new MutationObserver(pile).observe(m,{childList:true,subtree:true})})();
+</script></body></html>`);
 }
 
-function loginPage(error = "", status) {
+function loginPage(error = "", status, suite = "") {
   return html(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Connexion · Admin Studio Atlas</title><link rel="icon" href="/favicon.svg">${FONTS}<style>${CSS}</style></head><body class="login">
-<form method="post" action="/admin/login">${LOGO}<h1 style="font-size:22px">Admin Studio Atlas</h1>
+<form method="post" action="/admin/login">${suite ? `<input type="hidden" name="suite" value="${esc(suite)}">` : ""}<h1 class="brand">${MARQUE(suite ? "Bureau de l'équipe" : "Console du propriétaire")}</h1>
 ${error ? `<div class="err">${esc(error)}</div>` : ""}
 <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required autofocus></label>
 <button type="submit">Se connecter</button></form></body></html>`, status || (error ? 401 : 200));
 }
 
 // ---------- pages ----------
-const PAGE_NAMES = { "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/exemples": "Exemples", "/exemples/essentiel": "Exemple Essentiel (garage)", "/exemples/rendez-vous": "Exemple Rendez-vous (salon)", "/exemples/professionnel": "Exemple Professionnel (bistro)", "/exemples/entreprise": "Exemple Entreprise", "/exemples/boutique": "Exemple Boutique", "/site-web-restaurant-rimouski": "Page Restaurants", "/site-web-salon-coiffure-rimouski": "Page Salons", "/site-web-garage-rimouski": "Page Garages", "/site-web-entrepreneur-construction-rimouski": "Page Construction", "/site-web-boutique-rimouski": "Page Boutiques", "/confidentialite": "Confidentialité", "/composer": "Composer mon site" };
+const PAGE_NAMES = { "/engagements": "Engagements", "/notre-service": "Notre service", "/demande-apercu": "Demande d'aperçu", "/partenaires": "Partenaires", "/": "Accueil", "/forfaits": "Forfaits", "/a-propos": "À propos", "/contact": "Contact", "/site-web-restaurant-rimouski": "Page Restaurants", "/site-web-salon-coiffure-rimouski": "Page Salons", "/site-web-garage-rimouski": "Page Garages", "/site-web-entrepreneur-construction-rimouski": "Page Construction", "/site-web-boutique-rimouski": "Page Boutiques", "/confidentialite": "Confidentialité", "/composer": "Composer mon site" };
 const pageName = (p) => PAGE_NAMES[p] || p;
 
-async function counts(env) {
-  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE traite = 0 AND spam = 0").first();
-  return { nouveaux: r?.n || 0, changements: await compterChangements(env) };
-}
+const counts = (env) => compterTout(env);
 
 const dureeTxt = (ms) => { const m = Math.floor(ms / 60e3), sec = Math.floor((ms % 60e3) / 1e3); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m ? m + " min " + String(sec).padStart(2, "0") + " s" : sec + " s"; };
 const lieu = (r) => [r.ville, r.region].filter(Boolean).join(", ") + (r.pays && r.pays !== "CA" ? (r.ville || r.region ? " · " : "") + r.pays : "") || "Inconnu";
@@ -180,21 +203,49 @@ async function liveData(env) {
   return { others, mine, label, todayV: t?.v || 0, todayP: t?.p || 0, todayMine: t?.mp || 0, todayBots: t?.rb || 0, liveHtml, recentHtml, at: now };
 }
 
-async function home(env) {
+// L'accueil : ce qui attend le propriétaire, dans une seule liste, la plus pressante en haut.
+async function accueil(env) {
+  await D.verifier(env);
+  const now = Date.now(), DB = env.DB, jour = jourLocal(now), tous = async (q) => { try { return (await q.all()).results || []; } catch { return []; } };
+  const [ouverts, msgs, remb, sites, live, c] = await Promise.all([D.lister(env, { limite: 60 }).catch(() => []), tous(DB.prepare("SELECT id, ts, nom, entreprise, details FROM messages WHERE traite = 0 AND spam = 0 ORDER BY ts LIMIT 40")),
+    tous(DB.prepare("SELECT r.montant, r.cree, s.nom AS site FROM remboursements r JOIN sites s ON s.id = r.site_id WHERE r.statut = 'a_verifier' ORDER BY r.cree LIMIT 20")),
+    tous(DB.prepare("SELECT id, nom, statut, data, derniere_vue FROM sites WHERE statut != 'archive'")), liveData(env), counts(env)]);
+  const enLigne = await clientsEnLigne(env), prospects = sites.filter((s) => s.statut === "apercu"), age = (ts) => { const h = Math.floor((now - ts) / 36e5); return h < 1 ? "à l'instant" : h < 24 ? `depuis ${h} h` : `depuis ${Math.floor(h / 24)} j`; };
+  const L = [];   // [rang, classe, lien, titre, détail, temps]
+  for (const x of ouverts) {
+    const n = x.ech.niveau, r = { depasse: 0, critique: 1, proche: 3, normal: 5, pause: 8, sans: 6 }[n] ?? 7;
+    L.push([r, r === 0 ? "retard" : r < 4 ? "proche" : "", `/admin/demandes/${x.id}`, String(x.texte).split("\n")[0].slice(0, 90), `${x.site}${x.non_lus ? ", message non lu" : !x.pris ? ", personne ne s'en occupe" : ""}`,
+      n === "pause" ? "attend sa réponse" : n === "sans" ? "hors forfait" : n === "depasse" ? `en retard de ${D.duree(x.ech.ms)}` : `reste ${D.duree(x.ech.ms)}`]);
+  }
+  for (const r of remb) L.push([2, "retard", "/admin/remboursements", `Remboursement à vérifier : ${money(r.montant)}`, r.site, age(r.cree)]);
+  for (const m of msgs) { const ap = /"type":"apercu"/.test(m.details || ""); L.push([now - m.ts > 864e5 ? 2 : 4, now - m.ts > 864e5 ? "retard" : "proche", ap ? `/admin/prospects#m${m.id}` : "/admin/messages", ap ? `${m.entreprise || m.nom} demande un aperçu` : `Message de ${m.nom}`, ap ? "Le site promet une réponse en un jour ouvrable" : m.entreprise || "Reçu par le site public", age(m.ts)]); }
+  for (const s of prospects) {
+    let d = {}; try { d = JSON.parse(s.data || "{}"); } catch {}
+    if (s.derniere_vue && now - s.derniere_vue < 72 * 36e5) L.push([4, "proche", `/admin/sites/${s.id}`, `${s.nom} a ouvert son aperçu`, "C'est le bon moment pour l'appeler", age(s.derniere_vue)]);
+    else if (d.relance && d.relance <= jour) L.push([5, "", `/admin/sites/${s.id}`, `Relancer ${s.nom}`, "Vous l'aviez noté dans sa fiche", d.relance === jour ? "aujourd'hui" : `prévu le ${new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(d.relance + "T12:00:00Z"))}`]);
+  }
+  L.sort((a, b) => a[0] - b[0]);
+  const retard = L.filter((x) => x[1] === "retard").length, date = new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(now));
+  return page("Aujourd'hui", "home", `<div class="hd"><h1>${esc(date[0].toUpperCase() + date.slice(1))}</h1><span class="sub">${L.length ? `${L.length} chose${L.length > 1 ? "s" : ""} à faire${retard ? `, dont ${retard} en retard` : ""}` : "rien en attente"}</span></div>
+<div class="auj"><div>${L.length ? `<ul class="afaire">${L.map(([, k, u, t, s, q]) => `<li><a href="${u}"${k ? ` class="${k}"` : ""}><span><b>${esc(t)}</b><span>${esc(s)}</span></span><span class="t">${esc(q)}</span></a></li>`).join("")}</ul>`
+    : `<div class="vide"><b>Tout est fait.</b><p class="muted" style="margin:0">Une demande d'aperçu, un changement à faire ou un prospect à rappeler s'affichera ici, le plus pressant en haut.</p></div>`}</div>
+<aside class="bref"><div class="faire"><a class="btn" href="/admin/sites/nouveau">Créer un aperçu</a><a class="btn light" href="/admin/demandes#inscrire">Inscrire une demande</a></div>
+<dl><div><dt><a href="/admin/clients">Commerces en ligne</a></dt><dd>${num(enLigne.n)}</dd></div><div><dt><a href="/admin/clients">Revenu par mois</a></dt><dd>${money(enLigne.mrr)}</dd></div><div><dt><a href="/admin/prospects">Aperçus en cours</a></dt><dd>${num(prospects.length)}</dd></div><div><dt><a href="/admin/visites">Visiteurs aujourd'hui</a></dt><dd>${num(live.todayV)}</dd></div></dl></aside></div>`, c);
+}
+
+async function visitesPage(env) {
   const now = Date.now();
   const days = [];
   for (let i = 6; i >= 0; i--) days.push(jourLocal(now - i * 864e5));
   const since7 = days[0];
   const DB = env.DB;
-  const [live, perDay, topPages, sources, devices, villes, clientsRow, msgs, v7row, actions, moy] = await Promise.all([
+  const [live, perDay, topPages, sources, devices, villes, v7row, actions, moy] = await Promise.all([
     liveData(env),
     DB.prepare("SELECT jour, COUNT(DISTINCT visiteur) AS v, COUNT(*) AS p FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0 GROUP BY jour").bind(since7).all(),
     DB.prepare("SELECT page, COUNT(*) AS p, COUNT(DISTINCT visiteur) AS v FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0 GROUP BY page ORDER BY p DESC LIMIT 8").bind(since7).all(),
     DB.prepare("SELECT source, COUNT(DISTINCT visiteur) AS v FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0 GROUP BY source ORDER BY v DESC LIMIT 8").bind(since7).all(),
     DB.prepare("SELECT appareil, COUNT(DISTINCT visiteur) AS v FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0 GROUP BY appareil ORDER BY v DESC").bind(since7).all(),
     DB.prepare("SELECT ville, region, pays, COUNT(DISTINCT visiteur) AS v FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0 GROUP BY ville, region, pays ORDER BY v DESC LIMIT 8").bind(since7).all(),
-    DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(prix_mois),0) AS mrr FROM clients WHERE actif = 1").first(),
-    DB.prepare("SELECT * FROM messages WHERE spam = 0 ORDER BY ts DESC LIMIT 4").all(),
     DB.prepare("SELECT COUNT(DISTINCT visiteur) AS v FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0").bind(since7).first(),
     DB.prepare("SELECT type, label, COUNT(*) AS n, COUNT(DISTINCT visiteur) AS v FROM evenements WHERE jour >= ? AND moi = 0 AND robot = 0 GROUP BY type, label ORDER BY n DESC LIMIT 12").bind(since7).all(),
     DB.prepare("SELECT AVG(duree_ms) AS d, AVG(scroll) AS sc FROM visites WHERE jour >= ? AND moi = 0 AND robot = 0 AND duree_ms > 0").bind(since7).first(),
@@ -209,14 +260,11 @@ async function home(env) {
     : `<p class="empty">Pas encore de données.</p>`;
 
   const body = `
-<div class="hd"><h1>Accueil</h1><span class="live"><i></i><span id="live-label">${esc(live.label)}</span></span><span class="sub" id="live-upd">Mis à jour en direct</span></div>
+<div class="hd"><h1>Visites du site</h1><span class="live"><i></i><span id="live-label">${esc(live.label)}</span></span><span class="sub" id="live-upd">Mis à jour en direct</span></div>
 <section class="card kpis">
   <div class="kpi"><div class="l">Visiteurs aujourd'hui</div><div class="v" id="k-today">${num(live.todayV)}</div><div class="s" id="k-today-s">${num(live.todayP)} pages vues${live.todayMine ? ` · sans vos ${num(live.todayMine)}` : ""}</div></div>
   <div class="kpi"><div class="l">Visiteurs (7 jours)</div><div class="v">${num(v7row?.v)}</div><div class="s">personnes différentes</div></div>
-  <div class="kpi"><div class="l">Messages à traiter</div><div class="v">${num(c.nouveaux)}</div><div class="s"><a href="/admin/messages">Voir les messages</a></div></div>
-  <div class="kpi"><div class="l">Revenu mensuel</div><div class="v">${money(clientsRow?.mrr)}</div><div class="s">${num(clientsRow?.n)} client${(clientsRow?.n || 0) > 1 ? "s" : ""} actif${(clientsRow?.n || 0) > 1 ? "s" : ""}</div></div>
 </section>
-${await apercusRecents(env)}
 <section class="card"><h2>En direct sur le site</h2><div id="live-table">${live.liveHtml}</div></section>
 <section class="card"><h2>Ce que les visiteurs font (7 jours)</h2>
 <p class="muted" style="margin:-4px 0 10px">Temps moyen par page : <strong>${dureeCourte(moy?.d)}</strong> · défilement moyen : <strong>${moy?.sc != null ? Math.round(moy.sc) + " %" : "—"}</strong></p>
@@ -226,13 +274,12 @@ ${(actions.results || []).length ? `<table><tr><th>Action</th><th>Type</th><th s
 <section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Dernières visites</h2>
 <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px"><input type="checkbox" id="hide-bots" style="width:18px;height:18px;padding:0"> Cacher les robots</label></div>
 <p class="legend"><span class="tag vis">Visiteur</span> une vraie personne <span class="tag maybe">Robot probable</span> 0 à 2 s, aucun défilement <span class="tag bot">Robot</span> vient d'un serveur (Amazon, Cisco, hébergeur…) <span class="tag you">Vous</span> vos visites</p>
-<div id="recent-table">${live.recentHtml}</div><p class="muted" style="font-size:13px;margin:10px 0 0">Les robots et vos visites ne sont pas comptés dans les chiffres.${live.todayBots ? ` Aujourd'hui : ${num(live.todayBots)} robot${live.todayBots > 1 ? "s" : ""} filtré${live.todayBots > 1 ? "s" : ""}.` : ""}</p></section>
+<div id="recent-table">${live.recentHtml}</div><p class="muted" style="font-size:15px;margin:10px 0 0">Les robots et vos visites ne sont pas comptés dans les chiffres.${live.todayBots ? ` Aujourd'hui : ${num(live.todayBots)} robot${live.todayBots > 1 ? "s" : ""} filtré${live.todayBots > 1 ? "s" : ""}.` : ""}</p></section>
 <div class="grid2">
 <section class="card"><h2>Pages les plus vues (7 jours)</h2>${topPages.results?.length ? `<table><tr><th>Page</th><th style="text-align:right">Vues</th></tr>${topPages.results.map((r) => `<tr><td>${esc(pageName(r.page))}</td><td class="n">${num(r.p)}</td></tr>`).join("")}</table>` : `<p class="empty">Pas encore de données.</p>`}</section>
 <section class="card"><h2>D'où viennent les visiteurs (7 jours)</h2>${list(sources.results || [], "Source", (r) => r.source || "Accès direct")}</section>
 <section class="card"><h2>Villes (7 jours)</h2>${list(villes.results || [], "Lieu", (r) => lieu(r))}</section>
 <section class="card"><h2>Appareils (7 jours)</h2>${list(devices.results || [], "Appareil", (r) => r.appareil || "Inconnu")}</section>
-<section class="card" style="grid-column:1/-1"><h2>Derniers messages</h2>${(msgs.results || []).length ? (msgs.results || []).map((m) => `<div class="msg${m.traite ? " done" : ""}"><span class="who">${esc(m.nom)}</span>${m.entreprise ? ` · ${esc(m.entreprise)}` : ""} ${m.traite ? '<span class="tag ok">Traité</span>' : '<span class="tag">Nouveau</span>'}<div class="meta">${esc(dateHeure(m.ts))}</div></div>`).join("") + `<p><a href="/admin/messages">Tous les messages</a></p>` : `<p class="empty">Aucun message pour l'instant.</p>`}</section>
 </div>
 <section class="card"><h2>Nettoyer les statistiques</h2>
 <p class="muted" style="margin:-4px 0 12px">Efface les visites, les parcours et les actions. Les messages et les clients ne sont jamais touchés. Impossible d'annuler.</p>
@@ -282,7 +329,7 @@ ${(actions.results || []).length ? `<table><tr><th>Action</th><th>Type</th><th s
 })();
 </script>
 
-<p class="muted" style="font-size:13px">Vos visites sont marquées « Vous » (reconnues par ce navigateur ou votre adresse IP) et ne sont pas comptées dans les chiffres. Les adresses IP ne sont jamais conservées, seulement une empreinte chiffrée. La ville est estimée par Cloudflare.</p>
+<p class="muted" style="font-size:15px">Vos visites sont marquées « Vous » (reconnues par ce navigateur ou votre adresse IP) et ne sont pas comptées dans les chiffres. Les adresses IP ne sont jamais conservées, seulement une empreinte chiffrée. La ville est estimée par Cloudflare.</p>
 <script>
 (function(){
   var last=Date.now();
@@ -305,7 +352,7 @@ ${(actions.results || []).length ? `<table><tr><th>Action</th><th>Type</th><th s
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') tick(); });
 })();
 </script>`;
-  return page("Accueil", "home", body, c);
+  return page("Visites", "visites", body, c);
 }
 
 async function messagesPage(env) {
@@ -324,13 +371,13 @@ async function messagesPage(env) {
   <form class="inline" method="post" action="/admin/messages/${m.id}/spam"><button class="light" type="submit">C'est du pourriel</button></form>`}
   <form class="inline" method="post" action="/admin/messages/${m.id}/supprimer" onsubmit="return confirm('Supprimer ce message?')"><button class="danger" type="submit">Supprimer</button></form>
 </div>`;
-  const body = `<div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par le formulaire de contact</span></div>
+  const body = `<p><a href="/admin/prospects">← Prospects</a></p><div class="hd"><h1>Messages</h1><span class="sub">${num(c.nouveaux)} à traiter · reçus par les formulaires du site public</span></div>
 <section class="card">${rows.length ? rows.map(one).join("") : `<p class="empty">Aucun message pour l'instant. Ceux envoyés par le formulaire apparaîtront ici (et dans votre Gmail).</p>`}</section>
 <section class="card"><details><summary><strong>Pourriel filtré (${num(spam.length)})</strong></summary>
-<p class="muted" style="font-size:13px">Messages publicitaires envoyés par des robots. Ils ne vous sont pas envoyés par courriel. Si un vrai client s'y trouve, cliquez « Ce n'est pas du pourriel ».</p>
+<p class="muted" style="font-size:15px">Messages publicitaires envoyés par des robots. Ils ne vous sont pas envoyés par courriel. Si un vrai client s'y trouve, cliquez « Ce n'est pas du pourriel ».</p>
 ${spam.length ? spam.map(one).join("") + `<form method="post" action="/admin/messages/pourriel/vider" onsubmit="return confirm('Supprimer tout le pourriel?')"><button class="danger" type="submit">Supprimer tout le pourriel</button></form>` : `<p class="empty">Rien pour l'instant.</p>`}
 </details></section>`;
-  return page("Messages", "messages", body, c);
+  return page("Messages", "prospects", body, c);
 }
 
 
@@ -340,7 +387,7 @@ async function parcoursPage(env, session) {
   const evs = (await DB.prepare("SELECT * FROM evenements WHERE session = ? ORDER BY ts").bind(session).all()).results || [];
   const pres = await DB.prepare("SELECT * FROM presence WHERE session = ?").bind(session).first();
   const c = await counts(env);
-  if (!pages.length && !pres) return page("Parcours", "home", `<div class="hd"><h1>Parcours introuvable</h1></div><p><a href="/admin">Retour à l'accueil</a></p>`, c);
+  if (!pages.length && !pres) return page("Parcours", "visites", `<div class="hd"><h1>Parcours introuvable</h1></div><p><a href="/admin/visites">Retour aux visites</a></p>`, c);
   const f = pres || pages[0];
   const first = pages[0] || f;
   const enDirect = pres && pres.dernier > Date.now() - LIVE_MS;
@@ -349,7 +396,7 @@ async function parcoursPage(env, session) {
     ...evs.map((e) => ({ ts: e.ts, html: `<li class="ev"><span class="h">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, timeStyle: "medium" }).format(new Date(e.ts)))}</span><br>${esc({ clic: "A cliqué sur", formulaire: "Formulaire :", test: "" }[e.type] ?? e.type)} <strong>${esc(e.label || "(sans nom)")}</strong>${e.cible && e.type === "clic" && e.cible !== e.label ? ` <span class="muted">→ ${esc(e.cible)}</span>` : ""}<br><span class="muted">sur ${esc(pageName(e.page))}</span></li>` })),
   ].sort((a, b) => a.ts - b.ts);
   const map = f.lat && f.lon ? ` · <a href="https://www.openstreetmap.org/?mlat=${f.lat}&mlon=${f.lon}#map=11/${f.lat}/${f.lon}" target="_blank" rel="noopener">Voir la zone sur la carte</a>` : "";
-  const body = `<p><a href="/admin">← Accueil</a></p>
+  const body = `<p><a href="/admin/visites">← Visites</a></p>
 <div class="hd"><h1>Parcours du ${f.moi ? "vôtre" : "visiteur " + esc(String(f.visiteur || "").slice(0, 4).toUpperCase())}</h1>${enDirect ? '<span class="live"><i></i>Sur le site en ce moment</span>' : ""}${qui(f)} ${retour(f)}</div>
 ${kind(f) === "bot" ? `<p class="legend"><span class="tag bot">Robot</span> Ce visiteur vient d\u2019un serveur (${esc(f.fai || "")}) : c\u2019est un programme automatique, pas une personne. Il n\u2019est pas compté dans vos chiffres.</p>` : kind(f) === "maybe" ? `<p class="legend"><span class="tag maybe">Robot probable</span> Visite de 0 à 2 secondes sans défilement : souvent un robot, parfois une personne partie très vite.</p>` : ""}<section class="card"><div class="facts">
 <div><span>Arrivé</span>${esc(dateHeure(first.ts))}</div>
@@ -362,25 +409,26 @@ ${kind(f) === "bot" ? `<p class="legend"><span class="tag bot">Robot</span> Ce v
 <section class="card"><h2>Ce qu'il a fait, dans l'ordre</h2>${items.length ? `<ul class="tl">${items.map((i) => i.html).join("")}</ul>` : `<p class="empty">Rien d'enregistré.</p>`}</section>
 <form method="post" action="/admin/visite/${esc(session)}/supprimer" onsubmit="return confirm('Supprimer ce visiteur et tout son parcours?')" style="margin-bottom:10px"><button class="danger" type="submit">Supprimer ce visiteur</button></form>
 ${f.moi ? "" : `<form method="post" action="/admin/visite/${esc(session)}/moi"><button class="light" type="submit">C'est moi : marquer ce visiteur comme « Vous »</button></form>
-<p class="muted" style="font-size:13px">Marque cet appareil et sa connexion Internet comme les vôtres. Ses visites ne compteront plus dans vos chiffres.</p>`}
-<p class="muted" style="font-size:13px">La position vient de l'adresse du réseau, pas du GPS : elle indique la ville ou le quartier du fournisseur, parfois à quelques kilomètres près.</p>`;
-  return page("Parcours", "home", body, c);
+<p class="muted" style="font-size:15px">Marque cet appareil et sa connexion Internet comme les vôtres. Ses visites ne compteront plus dans vos chiffres.</p>`}
+<p class="muted" style="font-size:15px">La position vient de l'adresse du réseau, pas du GPS : elle indique la ville ou le quartier du fournisseur, parfois à quelques kilomètres près.</p>`;
+  return page("Parcours", "visites", body, c);
 }
 
-const FORFAITS = [["Essentiel", 30], ["Rendez-vous", 45], ["Professionnel", 60], ["Entreprise", 75], ["Boutique", 89], ["Autre", 0]];
+// Les forfaits de la liste tenue à la main viennent de la même source que le site public et le portail.
+const FORFAITS = [...LISTE_FORFAITS.map((f) => [f.nom, f.mois || 0]), ["Autre", 0]];
 
 async function clientsPage(env) {
   const rows = (await env.DB.prepare("SELECT * FROM clients ORDER BY actif DESC, nom COLLATE NOCASE").all()).results || [];
   const actifs = rows.filter((r) => r.actif);
   const mrr = actifs.reduce((s, r) => s + (r.prix_mois || 0), 0);
-  const c = await counts(env);
-  const body = `<div class="hd"><h1>Clients</h1><span class="sub">${num(actifs.length)} actif${actifs.length > 1 ? "s" : ""}</span></div>
-<section class="card kpis" style="grid-template-columns:repeat(3,1fr)">
+  const c = await counts(env), enLigne = await clientsEnLigne(env);
+  const body = `<div class="hd"><h1>Clients</h1><span class="sub">${num(enLigne.n)} en ligne · ${num(actifs.length)} à la liste</span></div>${enLigne.html}
+<section class="card kpis">
  <div class="kpi"><div class="l">Revenu mensuel récurrent</div><div class="v">${money(mrr)}</div></div>
  <div class="kpi"><div class="l">Sur 12 mois</div><div class="v">${money(mrr * 12)}</div></div>
  <div class="kpi"><div class="l">Clients actifs</div><div class="v">${num(actifs.length)}</div></div>
 </section>
-<section class="card"><h2>Liste</h2>${rows.length ? `<table><tr><th>Client</th><th>Forfait</th><th style="text-align:right">Par mois</th><th>Depuis</th><th>Statut</th><th></th></tr>${rows.map((r) => `<tr>
+<section class="card"><h2>Liste des clients</h2><p class="muted">Un prospect y entre par « Inscrire comme client », dans sa fiche. Le revenu ci-dessus se calcule sur cette liste.</p>${rows.length ? `<table><tr><th>Client</th><th>Forfait</th><th style="text-align:right">Par mois</th><th>Depuis</th><th>Statut</th><th></th></tr>${rows.map((r) => `<tr>
 <td><strong>${esc(r.nom)}</strong>${r.site ? `<br><a href="${esc(/^https?:\/\//.test(r.site) ? r.site : "https://" + r.site)}" target="_blank" rel="noopener">${esc(r.site)}</a>` : ""}${r.telephone ? `<br>${esc(r.telephone)}` : ""}${r.notes ? `<br><span style="color:#475B70">${esc(r.notes)}</span>` : ""}</td>
 <td>${esc(r.forfait)}</td><td class="n">${money(r.prix_mois)}</td><td>${esc(r.debut)}</td>
 <td>${r.actif ? '<span class="tag ok">Actif</span>' : '<span class="tag">Annulé</span>'}</td>
@@ -411,35 +459,41 @@ export async function handleAdmin(request, env, url) {
     const fails = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_echecs WHERE ip_h = ? AND ts > ?").bind(ip_h, now - 15 * 60e3).first();
     if ((fails?.n || 0) >= 5) return loginPage("Trop d'essais ratés. Réessayez dans 15 minutes.", 429);
     const fd = await request.formData();
-    const pw = String(fd.get("password") || "").slice(0, 200);
+    const pw = String(fd.get("password") || "").slice(0, 200), suite = fd.get("suite") === "/employee" ? "/employee" : "";
     if (!env.ADMIN_PASSWORD || !safeEqual(await sha(pw), await sha(env.ADMIN_PASSWORD))) {
       await env.DB.prepare("INSERT INTO login_echecs (ip_h, ts) VALUES (?, ?)").bind(ip_h, now).run();
       if (Math.random() < 0.1) await env.DB.prepare("DELETE FROM login_echecs WHERE ts < ?").bind(now - 864e5).run();
       await new Promise((r) => setTimeout(r, 800));
       const left = 4 - (fails?.n || 0);
-      return loginPage(left > 0 ? `Mot de passe incorrect. Encore ${left} essai${left > 1 ? "s" : ""} avant un blocage de 15 minutes.` : "Trop d'essais ratés. Réessayez dans 15 minutes.", left > 0 ? 401 : 429);
+      return loginPage(left > 0 ? `Mot de passe incorrect. Encore ${left} essai${left > 1 ? "s" : ""} avant un blocage de 15 minutes.` : "Trop d'essais ratés. Réessayez dans 15 minutes.", left > 0 ? 401 : 429, suite);
     }
     await env.DB.prepare("DELETE FROM login_echecs WHERE ip_h = ?").bind(ip_h).run();
     const ts = String(Date.now());
-    const val = ts + "." + (await hmac(env.ADMIN_PASSWORD + ":session", ts));
-    const h = new Headers({ location: "/admin", "cache-control": "no-store" });
-    h.append("set-cookie", `${COOKIE}=${val}; Path=/admin; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Strict`);
+    const val = ts + "." + (await hmac(secret(env, "CLE_SESSIONS") + ":session", ts));
+    const h = new Headers({ location: suite || "/admin", "cache-control": "no-store" });
+    h.append("set-cookie", temoin(COOKIE, val, "/admin", SESSION_DAYS * 86400));
+    h.append("set-cookie", temoin(COOKIE_BUREAU, val, "/employee", SESSION_DAYS * 86400));
     h.append("set-cookie", `atlas_moi=1; Path=/; Max-Age=${365 * 86400}; Secure; SameSite=Lax`);
     return new Response(null, { status: 303, headers: h });
   }
   if (p === "/admin/logout") {
-    return redirect("/admin", { "set-cookie": `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+    const h = new Headers({ location: "/admin", "cache-control": "no-store" });
+    h.append("set-cookie", temoin(COOKIE, "", "/admin", 0)); h.append("set-cookie", temoin(COOKIE_BUREAU, "", "/employee", 0));
+    return new Response(null, { status: 303, headers: h });
   }
-  if (!(await isLogged(request, env))) return p === "/admin/api/live" ? new Response("{}", { status: 401 }) : loginPage();
+  if (!(await isLogged(request, env))) return p === "/admin/api/live" ? new Response("{}", { status: 401 }) : loginPage("", undefined, p === "/admin/bureau" ? "/employee" : "");
+  // Passage vers le bureau : une session de la console ouverte avant l'arrivée du bureau y gagne son témoin.
+  if (p === "/admin/bureau") return redirect("/employee", { "set-cookie": temoin(COOKIE_BUREAU, getCookie(request, COOKIE), "/employee", SESSION_DAYS * 86400) });
   try { await env.DB.prepare("INSERT INTO admin_ips (ip_h, dernier) VALUES (?, ?) ON CONFLICT(ip_h) DO UPDATE SET dernier = excluded.dernier").bind(await ipHash(request, env), Date.now()).run(); } catch {}
   if (p === "/admin/api/live") {
     return new Response(JSON.stringify(await liveData(env)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }
 
-  if (p === "/admin/voix/generer" && request.method === "POST") return genererVoix(request, env);
-  if (p === "/admin/voix") return page("Voix", "voix", voixBody(esc));
-  { const rs = await sitesAdmin(request, env, p, { page, redirect, counts }); if (rs) return rs; }
+  // Le module Voix est retiré (phase 3) : il ne correspond pas à la vocation du studio, et plus rien ne peut dépenser de crédits de synthèse.
+  { const rd = await demandesAdmin(request, env, p, { page, redirect, counts }, url); if (rd) return rd; }
+  { const rs = await sitesAdmin(request, env, p, { page, redirect, counts, blocCommerce, depuisMessage, demandesApercu }); if (rs) return rs; }
   { const rp = await portailAdmin(request, env, p, { page, redirect, counts }, url); if (rp) return rp; }
+  { const re = await equipeAdmin(request, env, p, { page, redirect, counts }, url); if (re) return re; }
 
   if (request.method === "POST") {
     let m;
@@ -455,7 +509,8 @@ export async function handleAdmin(request, env, url) {
       const id = Number(m[1]);
       if (m[2] === "supprimer") await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(id).run();
       else await env.DB.prepare("UPDATE messages SET traite = ? WHERE id = ?").bind(m[2] === "traite" ? 1 : 0, id).run();
-      return redirect("/admin/messages");
+      const fd = await request.formData().catch(() => null);
+      return redirect(fd && fd.get("suite") === "/admin/prospects" ? "/admin/prospects" : "/admin/messages");
     }
     if (p === "/admin/clients") {
       const fd = await request.formData();
@@ -475,7 +530,7 @@ export async function handleAdmin(request, env, url) {
     }
     if ((m = p.match(/^\/admin\/nettoyer\/(moi|aujourdhui|7jours|tout)$/))) {
       const need = { aujourdhui: "2", "7jours": "3", tout: "5" }[m[1]];
-      if (need) { const fd = await request.formData(); if (String(fd.get("ok") || "") !== need) return redirect("/admin"); }
+      if (need) { const fd = await request.formData(); if (String(fd.get("ok") || "") !== need) return redirect("/admin/visites"); }
       const now = Date.now();
       const since = m[1] === "aujourdhui" ? jourLocal(now) : jourLocal(now - 6 * 864e5);
       const run = (sql, ...a) => env.DB.prepare(sql).bind(...a).run();
@@ -487,11 +542,11 @@ export async function handleAdmin(request, env, url) {
         await run("DELETE FROM presence WHERE session IN (SELECT session FROM visites WHERE jour >= ?)", since);
         await run("DELETE FROM visites WHERE jour >= ?", since); await run("DELETE FROM evenements WHERE jour >= ?", since);
       }
-      return redirect("/admin");
+      return redirect("/admin/visites");
     }
     if ((m = p.match(/^\/admin\/visite\/([a-z0-9]{1,40})\/supprimer$/i))) {
       for (const t of ["visites", "evenements", "presence"]) await env.DB.prepare(`DELETE FROM ${t} WHERE session = ?`).bind(m[1]).run();
-      return redirect("/admin");
+      return redirect("/admin/visites");
     }
     if ((m = p.match(/^\/admin\/visite\/([a-z0-9]{1,40})\/moi$/i))) {
       const row = await env.DB.prepare("SELECT ip_h, visiteur FROM presence WHERE session = ? UNION SELECT ip_h, visiteur FROM visites WHERE session = ? LIMIT 1").bind(m[1], m[1]).first();
@@ -507,7 +562,8 @@ export async function handleAdmin(request, env, url) {
     return redirect("/admin");
   }
 
-  if (p === "/admin") return home(env);
+  if (p === "/admin") return accueil(env);
+  if (p === "/admin/visites") return visitesPage(env);
   { const mv = p.match(/^\/admin\/visite\/([a-z0-9]{1,40})$/i); if (mv) return parcoursPage(env, mv[1]); }
   if (p === "/admin/messages") return messagesPage(env);
   if (p === "/admin/clients") return clientsPage(env);
@@ -516,7 +572,7 @@ export async function handleAdmin(request, env, url) {
 
 // ---------- comptage des visites (appelé par /api/v, depuis /stats.js) ----------
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|curl|wget|python|monitor/i;
-const LIVE_MS = 45e3; // une page est « en direct » si elle a donné signe de vie dans les 45 dernières secondes
+const LIVE_MS = 150e3; // une page est « en direct » si elle a donné signe de vie dans les 150 dernières secondes (un signal par minute)
 
 function parseUA(ua) {
   const nav = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox\//.test(ua) ? "Firefox" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Autre";
@@ -538,7 +594,7 @@ function sourceOf(d) {
   return source || null;
 }
 export async function ipHash(request, env) {
-  return (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (env.ADMIN_PASSWORD || "atlas"))).slice(0, 16);
+  return (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (secret(env, "CLE_SESSIONS") || "atlas"))).slice(0, 16);
 }
 
 // Fournisseurs de serveurs et de robots (pas des gens chez eux ou sur leur cellulaire).

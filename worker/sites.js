@@ -9,6 +9,8 @@ import { PHOTOS } from "./photos.js";
 import { blocAcces } from "./console-portail.js";
 import { portailDuSite } from "./portail.js";
 import { noter, fermerOrphelins } from "./acces.js";
+import { FORFAITS } from "./forfaits.js";
+import { postier, secret } from "./courriel.js";
 import { THEMES, POLICES_TITRE, POLICES_TEXTE, design, nettoyerDesign, nettoyerSections, SECTIONS_LIBRES, SECTIONS_MESURE } from "./design.js";
 
 const TZ = "America/Toronto";
@@ -64,6 +66,7 @@ export function lireData(row) {
   d.services = Array.isArray(d.services) ? d.services : [];
   d.photos = Array.isArray(d.photos) ? d.photos : [];
   d.horaire = d.horaire && typeof d.horaire === "object" ? d.horaire : {};
+  d.horaireSpecial = Array.isArray(d.horaireSpecial) ? d.horaireSpecial.filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.du)) : [];
   d.faq = Array.isArray(d.faq) ? d.faq.filter((x) => x && x.q) : [];
   d.embauche = d.embauche && typeof d.embauche === "object" && d.embauche.poste ? d.embauche : null;
   d.infos = Array.isArray(d.infos) ? d.infos.filter(Boolean) : [];
@@ -113,7 +116,9 @@ export const ORDRE_DEFAUT = ["apropos", "services", "rdv", "soumission", "galeri
 // ---------- rendu d'un site ----------
 // mode : « apercu » (lien privé envoyé au commerce), « composer » (outil public Composer mon site, rien n'est enregistré)
 // ou « enligne » (site d'un client, sur son domaine).
-export function renderSite(row, { mode = "apercu", origine = ORIGINE } = {}) {
+// suivi : false pour le bureau du studio. La page ne compte alors aucune ouverture et ses formulaires n'envoient rien :
+// un employé qui regarde un site ne doit ni fausser « ouvert par le commerce », ni créer une fausse demande.
+export function renderSite(row, { mode = "apercu", origine = ORIGINE, suivi = true } = {}) {
   const d = lireData(row);
   const theme = THEMES[row.theme] ? row.theme : "cabinet";
   const D = design(theme, d);
@@ -233,8 +238,12 @@ ${avisL.length ? `<p class="avis-moy"><span class="etoiles" aria-hidden="true">$
 <label class="hp" aria-hidden="true">Ne pas remplir<input name="site_web" tabindex="-1" autocomplete="off"></label>
 <button class="btn" type="submit">Envoyer mon avis</button><p class="frm-note" role="status">Votre avis est publié après vérification par le commerce.</p></form></div></section>` : "";
 
-  const horaire = ouvertsJours.length || d.horaireNote ? `<div class="hours"><h2 id="horaire">Horaire</h2>
+  // Horaires spéciaux (Fêtes, vacances) : ceux qui ne sont pas passés, affichés sous l'horaire et pris en compte par « Ouvert maintenant ».
+  const jourMois = (iso) => new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(iso + "T12:00:00Z"));
+  const speciaux = d.horaireSpecial.filter((x) => (x.au || x.du) >= auj).sort((a, b) => a.du.localeCompare(b.du)).slice(0, 6);
+  const horaire = ouvertsJours.length || d.horaireNote || speciaux.length ? `<div class="hours"><h2 id="horaire">Horaire</h2>
 <table>${JOURS.map(([k, l]) => { const h = d.horaire[k]; return `<tr data-j="${k}"><td>${l}</td><td>${h ? `${heure(h[0])} à ${heure(h[1])}` : "Fermé"}</td></tr>`; }).join("")}</table>
+${speciaux.length ? `<ul class="special">${speciaux.map((x) => `<li><b>${x.au && x.au !== x.du ? `Du ${jourMois(x.du)} au ${jourMois(x.au)}` : `Le ${jourMois(x.du)}`}</b> : ${Array.isArray(x.h) ? `${heure(x.h[0])} à ${heure(x.h[1])}` : "fermé"}${x.note ? ` <span>${esc(x.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}
 ${d.horaireNote ? `<p class="note">${esc(d.horaireNote)}</p>` : ""}${infos}</div>` : "";
 
   const adresse = [d.adresse, [ville, d.codepostal].filter(Boolean).join(" ")].filter(Boolean);
@@ -277,8 +286,8 @@ ${L.titre ? `<h2 id="h-${k}">${esc(L.titre)}</h2>` : ""}${L.intro ? `<p class="i
   const lienSlug = encodeURIComponent(row.slug || "");
   const bandeau = mode === "demo" ? `<div class="apercu" role="note"><div class="w"><p><strong>Site de démonstration.</strong> Ce commerce est inventé, et ses photos sont générées par IA.</p></div></div>`
     : apercu ? `<div class="apercu" role="note"><div class="w"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${esc(nom)}.</strong> Ce n'est pas un site officiel.${exemples ? " Les photos sont des exemples générés par IA." : ""}</p><a href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a></div></div>` : "";
-  const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre cette semaine.</h2>
-<p>30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+  const finApercu = apercu ? `<section class="fin"><div class="w"><h2>Ce site peut être le vôtre.</h2>
+<p>À partir de ${FORFAITS[0].mois} $ par mois : hébergement, entretien, et vos modifications faites pour vous en 48 heures, ou votre mois est remboursé. On ajuste les textes, les photos ou les couleurs avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="btn" href="${origine}/contact.html?apercu=${lienSlug}&amp;entreprise=${encodeURIComponent(nom)}#contact">Je veux ce site</a> <a class="btn ghost" href="${origine}/forfaits.html">Voir les prix</a></p>
 <p class="petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
 
@@ -294,9 +303,9 @@ ${L.titre ? `<h2 id="h-${k}">${esc(L.titre)}</h2>` : ""}${L.intro ? `<p class="i
   }).replace(/</g, "\\u003c")}</script>` : "";
 
   const heures = Object.fromEntries(ouvertsJours.map(([k]) => [k, d.horaire[k]]));
-  const beacon = apercu ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${lienSlug}/v',b)))fetch('/apercu/${lienSlug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
+  const beacon = apercu && suivi ? `setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${lienSlug}/v',b)))fetch('/apercu/${lienSlug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);` : "";
   // Formulaires : vrais envois en ligne ; dans un aperçu ou dans Composer, un message explique qu'ils ne partent pas.
-  const formsJs = d.formRdv || d.formSoumission || d.formContact || d.avis ? (enligne
+  const formsJs = d.formRdv || d.formSoumission || d.formContact || d.avis ? (enligne && suivi
     ? `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note'),b=f.querySelector('button');b.disabled=true;n.textContent='Envoi…';var o={};new FormData(f).forEach(function(v,k){o[k]=v});o.duree=Date.now()-T0;fetch(f.getAttribute('action'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.reset();n.textContent=f.dataset.frm==='avis'?'Merci! Votre avis sera publié après vérification.':'Merci! Votre demande est envoyée. On vous répond rapidement.';n.className='frm-note ok';}else{n.textContent=j.error||'L\\'envoi n\\'a pas fonctionné. Appelez-nous.';}b.disabled=false;}).catch(function(){n.textContent='L\\'envoi n\\'a pas fonctionné. Appelez-nous.';b.disabled=false;});});});`
     : `document.querySelectorAll('form.frm').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('.frm-note');n.textContent=f.dataset.frm==='avis'?'Ceci est un aperçu : les avis ne s\\'envoient pas encore. Une fois le site en ligne, chaque avis est vérifié avant d\\'être publié.':'Ceci est un aperçu : le formulaire ne s\\'envoie pas encore. Une fois le site en ligne, chaque demande arrive par courriel.';n.className='frm-note ok';});});`) : "";
   // Composer : la page parente reçoit la position de chaque section (glisser-déposer, barre d'outils) et la sélection.
@@ -330,14 +339,15 @@ ${corps}
 ${finApercu}</main>
 <footer><div class="w"><p><strong>${esc(nom)}</strong>${adresse.length ? "<br>" + adresse.map(esc).join(", ") : ""}${d.telephone ? `<br><a href="${tel}">${esc(d.telephone)}</a>` : ""}</p><p>${enligne && exemples ? "Certaines photos sont des illustrations.<br>" : ""}${credit}${enligne ? `${credit ? " · " : ""}<a href="/admin" rel="nofollow">Gestion</a>` : ""}</p></div></footer>
 ${tel || iti || resa || cmd ? `<div class="bar">${resa || cmd ? (resa || cmd).replace('class="btn"', 'class="btn full"') + (tel ? `<a class="btn ghost full" href="${tel}">Appeler</a>` : "") : boutons(" full")}</div>` : ""}
-<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures)};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
+<script>(function(){var T0=Date.now();var H=${JSON.stringify(heures).replace(/</g, "\\u003c")};var S=${JSON.stringify(speciaux.map((x) => [x.du, x.au || x.du, Array.isArray(x.h) ? x.h : 0])).replace(/</g, "\\u003c")};var J=['dim','lun','mar','mer','jeu','ven','sam'],N={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
 function mn(t){var a=t.split(':');return +a[0]*60+(+a[1]);}function f(t){var a=t.split(':'),h=+a[0],m=+a[1];return h+' h'+(m?' '+(m<10?'0':'')+m:'');}
 try{var p={};new Intl.DateTimeFormat('en-CA',{timeZone:'${TZ}',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
 var di={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],m=(+p.hour%24)*60+(+p.minute),k=J[di];
+var A0=new Intl.DateTimeFormat('en-CA',{timeZone:'${TZ}',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());function sp(i){var t=new Date(A0+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+i);var s=t.toISOString().slice(0,10);for(var q=0;q<S.length;q++)if(s>=S[q][0]&&s<=S[q][1])return S[q];}function hj(i,j){var x=sp(i);return x?x[2]||null:H[j];}
 var tr=document.querySelector('tr[data-j="'+k+'"]');if(tr)tr.className='auj';
-var el=document.querySelector('[data-etat]'),r=H[k],txt='',o=false;
-if(el&&Object.keys(H).length){if(r&&m>=mn(r[0])&&m<(mn(r[1])||1440)){o=true;txt='Ouvert maintenant, jusqu’à '+f(r[1]);}
-else{for(var i=0;i<8;i++){var dd=J[(di+i)%7],rr=H[dd];if(!rr)continue;if(i===0&&m>=mn(rr[0]))continue;txt='Fermé en ce moment. Ouvre '+(i===0?'aujourd’hui':i===1?'demain':N[dd])+' à '+f(rr[0])+'.';break;}}
+var el=document.querySelector('[data-etat]'),r=hj(0,k),txt='',o=false;
+if(el&&(Object.keys(H).length||S.length)){if(r&&m>=mn(r[0])&&m<(mn(r[1])||1440)){o=true;txt='Ouvert maintenant, jusqu’à '+f(r[1]);}
+else{for(var i=0;i<8;i++){var dd=J[(di+i)%7],rr=hj(i,dd);if(!rr)continue;if(i===0&&m>=mn(rr[0]))continue;txt='Fermé en ce moment. Ouvre '+(i===0?'aujourd’hui':i===1?'demain':N[dd])+' à '+f(rr[0])+'.';break;}}
 if(txt){el.querySelector('span').textContent=txt;if(o)el.className='etat ouvert';el.hidden=false;}}}catch(e){}
 ${formsJs}${composerJs}${beacon}})();</script>
 </body></html>`;
@@ -419,6 +429,7 @@ a{color:inherit}p{margin:0}
 .info .w{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,88px);align-items:start}@media(max-width:860px){.info .w{grid-template-columns:1fr}}
 .hours table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:18px}
 .hours td{padding:12px 0;border-bottom:1px solid var(--line)}.hours td+td{text-align:right}
+.hours .special{list-style:none;margin:14px 0 0;padding:0;font-size:17px}.hours .special li{padding:9px 0;border-bottom:1px solid var(--line)}.hours .special span{color:var(--muted)}
 .hours tr.auj td{font-weight:700}.hours tr.auj td:first-child::after{content:" (aujourd’hui)";font-weight:400;color:var(--muted)}
 address{font-style:normal;font-size:20px;line-height:1.5}.contact p{margin-top:12px}.contact .big{font-size:24px;font-weight:700}.contact .big a{text-decoration:none}
 .soc{display:flex;gap:20px;font-weight:700}.rbq{color:var(--muted)}
@@ -526,7 +537,7 @@ export const PUBLIC_HEADERS = {
 async function isMe(request, env) {
   if (/(?:^|;\s*)atlas_moi=/.test(request.headers.get("cookie") || "")) return true;
   try {
-    const ip_h = (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (env.ADMIN_PASSWORD || "atlas"))).slice(0, 16);
+    const ip_h = (await sha("ip|" + (request.headers.get("cf-connecting-ip") || "") + "|" + (secret(env, "CLE_SESSIONS") || "atlas"))).slice(0, 16);
     const r = await env.DB.prepare("SELECT 1 AS x FROM admin_ips WHERE ip_h = ? AND dernier > ?").bind(ip_h, Date.now() - 60 * 864e5).first();
     return !!r;
   } catch { return false; }
@@ -562,22 +573,48 @@ export async function handleApercu(request, env, ctx, url) {
 
 // Page conçue sur mesure par Studio Atlas (dossier sur-mesure/ du dépôt) : servie à la place du gabarit.
 // Elle porte trois repères que le Worker remplit : {{BANDEAU}} et {{FIN}} (aperçu seulement) et {{SCRIPT}}.
-async function pageSurMesure(env, url, row, mode) {
+// Les champs qu'une page sur mesure laisse modifier : [{ cle, nom, defaut, max, long }]. null si le site n'est pas sur mesure.
+export async function champsMesure(env, origine, d) {
+  if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
+  try {
+    const r = await env.ASSETS.fetch(new Request(origine + "/" + d.surMesure.replace("index.html", "champs.json")));
+    const l = r.ok ? await r.json() : [];
+    return (Array.isArray(l) ? l : []).filter((f) => f && /^[a-z0-9-]{1,40}$/.test(f.cle) && typeof f.nom === "string").slice(0, 40)
+      .map((f) => ({ cle: f.cle, nom: f.nom.slice(0, 60), defaut: String(f.defaut ?? "").slice(0, 2000), max: Math.min(2000, +f.max || 200), long: !!f.long,
+        // Pour le portail du commerçant : la tuile où ranger le champ, les colonnes d'une liste « a | b | c », et les champs qui sont une image.
+        section: ["horaire", "prix", "annonce", "coordonnees", "photos"].includes(f.section) ? f.section : "textes", image: f.type === "image",
+        colonnes: Array.isArray(f.colonnes) ? f.colonnes.slice(0, 5).map((c) => String(c).slice(0, 30)) : null }));
+  } catch { return []; }
+}
+export async function pageSurMesure(env, url, row, mode, suivi = true) {
   const d = lireData(row);
   if (!env.ASSETS || !/^sur-mesure\/[a-z0-9-]+\/index\.html$/.test(d.surMesure || "")) return null;
   const r = await env.ASSETS.fetch(new Request(url.origin + "/" + d.surMesure));
   if (!r.ok) return null;
   const html = await r.text();
+  // Champs modifiables : « {{champ:cle}} » dans la page, décrits dans champs.json à côté d'elle. La valeur du site, sinon celle par défaut.
+  // Listes : « {{lignes:cle}}gabarit{{/lignes}} » répète le gabarit pour chaque ligne « a | b | c » du champ ({1}, {2}… = colonnes, {n} = rang,
+  // {?3}…{/3} = seulement si la colonne 3 est remplie). Un menu ou une liste de prix se modifie donc comme un texte, depuis le bureau.
+  // Tout est posé en une seule passe, après les repères du gabarit : une valeur qui contiendrait « {{FIN}} » ou « {{champ:x}} » reste du texte.
+  const liste = /\{\{(champ|lignes):/.test(html) ? (await champsMesure(env, url.origin, d)) || [] : [], valeurs = d.mesure && typeof d.mesure === "object" ? d.mesure : {};
+  const valeur = (k) => { const f = liste.find((x) => x.cle === k); return f ? String(Object.hasOwn(valeurs, k) ? valeurs[k] : f.defaut) : ""; };
+  const champsPoses = (h) => h.replace(/\{\{lignes:([a-z0-9-]{1,40})\}\}([\s\S]*?)\{\{\/lignes\}\}|\{\{champ:([a-z0-9-]{1,40})\}\}/g, (_, kl, gab, kc) => {
+    if (kc) return esc(valeur(kc)).replace(/\n/g, "<br>");
+    return valeur(kl).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 80).map((l, i) => {
+      const c = l.split("|").map((x) => x.trim());
+      return gab.replace(/\{\?([1-9])\}([\s\S]*?)\{\/\1\}/g, (_, n, dedans) => (c[n - 1] ? dedans : "")).replace(/\{([1-9n])\}/g, (_, n) => (n === "n" ? String(i + 1) : esc(c[n - 1] || "")));
+    }).join("");
+  });
   const apercu = mode === "apercu", slug = encodeURIComponent(row.slug || ""), nom = esc(row.nom);
   const lien = `${ORIGINE}/contact.html?apercu=${slug}&amp;entreprise=${encodeURIComponent(row.nom)}#contact`;
   const bandeau = apercu ? `<div class="sa-apercu" role="note"><p><strong>Aperçu préparé par Studio Atlas Rimouski pour ${nom}.</strong> Ce n'est pas un site officiel.</p><a href="${lien}">Je veux ce site</a></div>` : "";
-  const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre cette semaine.</h2>
-<p>À partir de 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto en 48 heures, ou votre mois est remboursé. On change les textes, les photos ou les couleurs gratuitement avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
+  const fin = apercu ? `<section class="sa-fin"><div class="sa-in"><h2>Ce site peut être le vôtre.</h2>
+<p>À partir de ${FORFAITS[0].mois} $ par mois : hébergement, entretien, et vos modifications faites pour vous en 48 heures, ou votre mois est remboursé. On ajuste les textes, les photos ou les couleurs avant la mise en ligne. Vous n'avez rien à payer tant que vous n'avez pas dit oui.</p>
 <p><a class="sa-btn" href="${lien}">Je veux ce site</a> <a class="sa-btn sa-ghost" href="${ORIGINE}/forfaits.html">Voir les prix</a></p>
 <p class="sa-petit">Pas intéressé ? Aucun souci : répondez « Non merci » à notre message et on efface cet aperçu.</p></div></section>` : "";
-  const script = apercu ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
-  return html.replace("{{BANDEAU}}", bandeau).replace("{{FIN}}", fin).replace("{{SCRIPT}}", script)
-    .replace("{{ROBOTS}}", apercu ? '<meta name="robots" content="noindex, nofollow">' : "");
+  const script = apercu && suivi ? `<script>setTimeout(function(){try{var b=JSON.stringify({w:innerWidth});if(!(navigator.sendBeacon&&navigator.sendBeacon('/apercu/${slug}/v',b)))fetch('/apercu/${slug}/v',{method:'POST',body:b,keepalive:true})}catch(e){}},1500);</script>` : "";
+  return champsPoses(html.replace("{{BANDEAU}}", bandeau).replace("{{FIN}}", fin).replace("{{SCRIPT}}", script)
+    .replace("{{ROBOTS}}", apercu ? '<meta name="robots" content="noindex, nofollow">' : ""));
 }
 
 const PAGE_INTROUVABLE = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Aperçu introuvable</title>
@@ -600,10 +637,10 @@ async function compterOuverture(request, env, row, corps) {
       env.DB.prepare("UPDATE sites SET vues = vues + 1, derniere_vue = ?, premiere_vue = COALESCE(premiere_vue, ?) WHERE id = ?").bind(now, now, row.id),
     ]);
     // Courriel à Studio Atlas : à la première ouverture, puis au plus une fois aux 6 heures.
-    if (env.EMAIL && row.statut === "apercu" && (!row.notifie || now - row.notifie > 6 * 3600e3)) {
+    if (postier(env) && row.statut === "apercu" && (!row.notifie || now - row.notifie > 6 * 3600e3)) {
       await env.DB.prepare("UPDATE sites SET notifie = ? WHERE id = ?").bind(now, row.id).run();
       const premiere = !row.vues;
-      await env.EMAIL.send({
+      await postier(env)?.send({
         to: "studioatlasrimouski@gmail.com",
         from: { email: "site@studioatlasrimouski.ca", name: "Aperçus Studio Atlas" },
         subject: (premiere ? "Aperçu ouvert pour la première fois : " : "Aperçu ouvert de nouveau : ") + row.nom,
@@ -629,7 +666,7 @@ export async function handleClientDomain(request, env, ctx, url, host) {
   if (!row) return new Response("Ce site n'est pas en ligne.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (host !== nu) return Response.redirect("https://" + nu + url.pathname + url.search, 301);
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return portailDuSite(request, env, ctx, url, row, "/admin", ORIGINE);
-  if (["/client.css", "/client.js", "/favicon.svg"].includes(url.pathname)) return env.ASSETS.fetch(request);   // les fichiers du portail
+  if (["/client.css", "/client.js", "/suivi.css", "/suivi.js", "/favicon.svg"].includes(url.pathname)) return env.ASSETS.fetch(request);   // les fichiers du portail
   if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://${nu}/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${nu}/</loc><lastmod>${new Date(row.modifie).toISOString().slice(0, 10)}</lastmod></url></urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });
   if (url.pathname === "/api/site-demande") return siteDemande(request, env, row);
@@ -742,29 +779,29 @@ function lireFormulaire(fd, ancien = {}) {
 }
 
 const ADMIN_CSS = `<style>
-.sf .card h2{font-size:16px}.sf label{margin-bottom:10px}.sf .fgrid label{margin-bottom:0}.sf textarea{min-height:44px}
-.hrs{max-width:560px}.hrs td{padding:6px 6px;border:0;vertical-align:middle}.hrs input[type=time]{width:118px}.hrs label{flex-direction:row;align-items:center;gap:6px;margin:0;font-weight:400}
-.chk{flex-direction:row!important;align-items:center;gap:8px;font-weight:600}.chk input{width:18px;height:18px}
-.savebar{position:sticky;bottom:0;background:#F0F6F9;padding:12px 0;display:flex;gap:16px;align-items:center;z-index:5}
-.ok{background:#E3F6E8;color:#14532D;border-radius:10px;padding:10px 14px;font-weight:600;margin-bottom:14px}
-.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}.ph-grid figure{margin:0}.ph-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
-.ph-grid figcaption{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px}.ph-grid .first{font-weight:700;color:#123A6B}
+.sf label{margin-bottom:14px}.sf .fgrid label{margin-bottom:0}.sf .fgrid{margin-bottom:14px}.sf textarea{min-height:48px}.sf .fgrid>*{min-width:0}.sf input:not([type=checkbox]),.sf select,.sf textarea{width:100%;min-width:0}
+/* Une fiche : le nom de la section à gauche, ses champs à droite. */
+@media(min-width:1001px){.sf .card{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 40px}.sf .card>h2{grid-column:1;grid-row:1/span 30;position:sticky;top:24px;align-self:start}.sf .card>:not(h2){grid-column:2}}
+.hrs{max-width:600px}.hrs td{padding:6px 8px 6px 0;border:0;vertical-align:middle}.sf .hrs input[type=time]{width:128px}.hrs label{flex-direction:row;align-items:center;gap:8px;margin:0!important;font-weight:400}.hrs input[type=checkbox]{width:20px;height:20px}
+.chk{flex-direction:row!important;align-items:center;gap:10px;font-weight:700}.chk input{width:20px;height:20px}
+.savebar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--trait);padding:14px 0;display:flex;gap:18px;align-items:center;z-index:5}
+.ok:not(.tag){background:#E4F4EA;color:var(--vert);border-radius:8px;padding:12px 14px 9px;font-weight:700;margin-bottom:16px}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-bottom:16px}.ph-grid figure{margin:0}.ph-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}
+.ph-grid figcaption{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:14px}.ph-grid .first{font-weight:700;color:var(--marine)}button.sm{min-height:38px;padding:3px 12px 0;font-size:15px}
 .lib fieldset{border:0;padding:0;margin:0 0 14px}.lib legend{font-weight:700;margin-bottom:6px}.lib .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .lib label{position:relative;display:block;margin:0}.lib img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}.lib input{position:absolute;top:6px;left:6px;width:20px;height:20px}
-.tpl{margin:14px 0}.tpl h3{font-size:14px;margin:0 0 6px}.tpl textarea{width:100%;font-size:14px}
-.linkbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.linkbox input{flex:1 1 280px;font-size:14px}
-.hot{background:#FFE3D6;color:#8A2A0C}.tag.gris{background:#E6E8EC;color:#4B5563}
-td .sm{white-space:nowrap}
-main{min-width:0}.layout>*{min-width:0}.sf .fgrid>*{min-width:0}.sf input:not([type=checkbox]),.sf select,.sf textarea{width:100%;min-width:0}.hrs input[type=time]{width:118px}
-.hrs .court{display:none}
+.tpl{margin:18px 0}.tpl h3{margin:0 0 6px}.tpl textarea{width:100%;font-size:15px}.linkbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.linkbox input{flex:1 1 280px}
+td .sm{white-space:nowrap}.hrs .court{display:none}
+@media(max-width:860px){.savebar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:700px){
- .hrs td{padding:4px 3px}.hrs td:nth-child(3){display:none}.hrs input[type=time]{width:92px;padding:8px 5px}.hrs .long{display:none}.hrs .court{display:inline}.hrs label{font-size:12px;gap:3px}
- .sites-t tr:first-child{display:none}.sites-t tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid #E9F2F7}
- .sites-t td{border:0;padding:0}.sites-t td:nth-child(1){grid-column:1/-1}.sites-t td:nth-child(4){grid-column:1/-1}
+ .hrs td:nth-child(3){display:none}.sf .hrs input[type=time]{width:100px;padding:9px 5px 7px}.hrs .long{display:none}.hrs .court{display:inline}.hrs label{font-size:15px;gap:5px}
+ .sites-t tr.tetes{display:none}.sites-t,.sites-t tbody{display:block}.sites-t tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:15px 0;border-bottom:1px solid var(--trait)}.sites-t tr.groupe{display:block;padding:20px 0 0;border:0}.sites-t tr.groupe th{display:block;padding-top:0}
+ .sites-t td{border:0;padding:0}.sites-t td:nth-child(1){grid-column:1/-1}.sites-t td:nth-child(4){display:none}.sites-t td:nth-child(5){grid-column:1/-1}
 }
 </style>`;
 
-function formulaire(row, d, { msg = "" } = {}) {
+// defauts : nom et notes proposés pour un nouvel aperçu préparé à partir d'une demande reçue.
+function formulaire(row, d, { msg = "", defauts = {} } = {}) {
   const v = (k) => esc(d[k] || "");
   const id = row ? row.id : null;
   const action = id ? `/admin/sites/${id}` : "/admin/sites/nouveau";
@@ -777,20 +814,20 @@ function formulaire(row, d, { msg = "" } = {}) {
   const photos = d.photos || [];
   const exemple = photos.some(estExemple);
   const messages = row ? messagesTypes(row, d) : "";
-  return `${ADMIN_CSS}<p><a href="/admin/sites">← Tous les sites</a></p>
+  return `${ADMIN_CSS}<p><a href="${row && row.statut === "enligne" ? "/admin/clients" : "/admin/prospects"}">← ${row && row.statut === "enligne" ? "Clients" : "Prospects"}</a></p>
 <div class="hd"><h1>${row ? esc(row.nom) : "Créer un aperçu"}</h1>${row ? `<span class="tag ${row.statut === "enligne" ? "ok" : row.statut === "archive" ? "gris" : ""}">${esc(Object.fromEntries(STATUTS)[row.statut] || "")}</span><span class="sub">${row.vues ? `Ouvert ${row.vues} fois, dernière fois ${ilYa(row.derniere_vue)}` : "Pas encore ouvert par le commerce"}</span>` : `<span class="sub">Environ 10 minutes. Les photos s'ajoutent à l'étape suivante.</span>`}</div>
 ${msg ? `<div class="ok">${esc(msg)}</div>` : ""}
-${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><input readonly value="${esc(lien)}" aria-label="Lien de l'aperçu"><button type="button" data-copy="${esc(lien)}">Copier le lien</button><a class="btn" style="background:#E9F2F7;color:#0B1B33" href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a></div>
-<p class="muted" style="font-size:13px;margin:8px 0 0">Vos propres ouvertures ne sont pas comptées. Vous recevez un courriel quand le commerce l'ouvre.</p></section>` : ""}
+${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><input readonly value="${esc(lien)}" aria-label="Lien de l'aperçu"><button type="button" data-copy="${esc(lien)}">Copier le lien</button><a class="btn light" href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a></div>
+<p class="muted" style="margin:10px 0 0">Vos propres ouvertures ne sont pas comptées. Quand le commerce l'ouvre, c'est écrit dans « Aujourd'hui ».</p></section>` : ""}
 <form method="post" action="${action}" class="sf">${row ? `<input type="hidden" name="m" value="${row.modifie}">` : ""}
 <section class="card"><h2>Le commerce</h2>
-<div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || "")}"></label>
+<div class="fgrid"><label>Nom du commerce<input name="nom" required maxlength="80" value="${esc(row?.nom || defauts.nom || "")}"></label>
 <label>Métier<input name="metier" id="metier" maxlength="60" value="${v("metier")}" placeholder="Garage, salon de coiffure, café…"></label>
 <label>Style<select name="theme" id="theme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}"${k === theme ? " selected" : ""}>${t.nom} : ${esc(t.pour)}</option>`).join("")}</select></label></div>
 <label style="margin-top:12px">Phrase d'accroche<input name="accroche" maxlength="170" value="${v("accroche")}" placeholder="Ex. Mécanique générale et pneus, avec ou sans rendez-vous."></label>
 <div class="fgrid"><label>Titre de la section « À propos »<input name="apropos_titre" maxlength="60" value="${v("aproposTitre")}" placeholder="À propos"></label></div>
 <label style="margin-top:12px">À propos (facultatif, une ligne vide entre les paragraphes)<textarea name="apropos" rows="4" maxlength="1400">${v("apropos")}</textarea></label>
-<p class="muted" style="font-size:13px;margin:0">Seulement des faits vrais, tirés du commerce lui-même (son site, sa page Facebook, ce qu'il vous a dit). Rien d'inventé : pas d'avis, pas d'années d'expérience, pas de promesses.</p></section>
+<p class="muted" style="font-size:15px;margin:0">Seulement des faits vrais, tirés du commerce lui-même (son site, sa page Facebook, ce qu'il vous a dit). Rien d'inventé : pas d'avis, pas d'années d'expérience, pas de promesses.</p></section>
 <section class="card"><h2>Coordonnées</h2><div class="fgrid">
 <label>Téléphone<input name="telephone" maxlength="30" value="${v("telephone")}" inputmode="tel" placeholder="418 555-0123"></label>
 <label>Courriel affiché<input name="courriel" maxlength="120" value="${v("courriel")}" inputmode="email"></label>
@@ -800,11 +837,11 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label>Licence RBQ (construction)<input name="rbq" maxlength="24" value="${v("rbq")}" placeholder="0000-0000-00"></label>
 <label>Page Facebook (https://…)<input name="facebook" maxlength="300" value="${v("facebook")}" inputmode="url"></label>
 <label>Instagram (https://…)<input name="instagram" maxlength="300" value="${v("instagram")}" inputmode="url"></label>
-</div><p class="muted" style="font-size:13px;margin:10px 0 0">La carte se place toute seule à partir de l'adresse, à l'enregistrement.</p></section>
+</div><p class="muted" style="font-size:15px;margin:10px 0 0">La carte se place toute seule à partir de l'adresse, à l'enregistrement.</p></section>
 <section class="card"><h2>Horaire</h2><table class="hrs">${heures}</table>
 <p style="margin:10px 0"><button type="button" class="light" id="copie-h">Mettre l'horaire du lundi du mardi au vendredi</button></p>
 <label>Note sous l'horaire (facultatif)<input name="horaire_note" maxlength="160" value="${v("horaireNote")}" placeholder="Ex. Fermé les jours fériés."></label>
-<p class="muted" style="font-size:13px;margin:0">Fermeture après minuit : inscrivez 23 h 59.</p></section>
+<p class="muted" style="font-size:15px;margin:0">Fermeture après minuit : inscrivez 23 h 59.</p></section>
 <section class="card"><h2>Services ou menu</h2>
 <label>Un par ligne, sous la forme : nom | détail | prix (le détail et le prix sont facultatifs)<textarea name="services" rows="8" maxlength="6000" placeholder="Changement d'huile | Huile et filtre, inspection en 20 points | 69,95 $&#10;Pose de pneus | 4 pneus, balancement compris | 80 $&#10;Freins | Plaquettes et disques">${esc(servicesTexte(d.services))}</textarea></label>
 <label>Note sous les services (facultatif)<input name="services_note" maxlength="200" value="${v("servicesNote")}" placeholder="Ex. Prix avant taxes. Pièces en sus."></label></section>
@@ -824,21 +861,21 @@ ${row ? `<section class="card"><h2>Lien de l'aperçu</h2><div class="linkbox"><i
 <label>Offre spéciale : jusqu'au (masquée ensuite)<input type="date" name="promo_fin" value="${esc(d.promo?.fin || "")}"></label></div>
 <label style="margin-top:10px">Questions fréquentes, une par ligne : question | réponse<textarea name="faq" rows="4" maxlength="6000" placeholder="Faut-il prendre rendez-vous? | Non, on vous prend avec ou sans rendez-vous.">${esc((d.faq || []).map((x) => x.q + " | " + x.a).join("\n"))}</textarea></label>
 <label style="margin-top:10px">Ordre des sections, séparées par des virgules (vide = ordre habituel)<input name="ordre" maxlength="300" value="${esc((Array.isArray(d.ordre) ? d.ordre : []).map((k) => NOMS_BLOCS[k] || k).join(", "))}" placeholder="Services, Galerie, Offre spéciale, Horaire et coordonnées"></label>
-<p class="muted" style="font-size:13px;margin:4px 0 12px">Noms possibles : ${Object.values(NOMS_BLOCS).join(", ")}. Une section sans contenu n'apparaît pas ; une section absente de la liste se place après les autres.</p>
-<p class="muted" style="font-size:13px;margin:0">Les demandes envoyées par les formulaires d'un site en ligne arrivent par courriel à Studio Atlas et dans la fiche du site, plus bas.</p></section>
+<p class="muted" style="font-size:15px;margin:4px 0 12px">Noms possibles : ${Object.values(NOMS_BLOCS).join(", ")}. Une section sans contenu n'apparaît pas ; une section absente de la liste se place après les autres.</p>
+<p class="muted" style="font-size:15px;margin:0">Les demandes envoyées par les formulaires d'un site en ligne arrivent par courriel à Studio Atlas et dans la fiche du site, plus bas.</p></section>
 <section class="card"><h2>Suivi et publication</h2><div class="fgrid">
 <label>Étape de vente<select name="etape">${ETAPES.map(([k, l]) => `<option value="${k}"${(d.etape || "envoyer") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 <label>Relancer le<input type="date" name="relance" value="${v("relance")}"></label>
 <label>Statut du site<select name="statut">${STATUTS.map(([k, l]) => `<option value="${k}"${(row?.statut || "apercu") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 <label>Domaine (seulement quand le site est en ligne)<input name="domaine" maxlength="100" value="${esc(row?.domaine || "")}" placeholder="garagedupont.ca"></label>
 <label class="chk" style="align-self:end"><input type="checkbox" name="mention"${d.mention === false ? "" : " checked"}> Mention « Site par Studio Atlas » en bas de page</label></div>
-<label style="margin-top:12px">Notes privées (jamais affichées)<textarea name="notes" rows="3" maxlength="2000" placeholder="Qui vous avez rencontré, ce qu'il a dit, le forfait qui l'intéresse…">${esc(row?.notes || "")}</textarea></label></section>
+<label style="margin-top:12px">Notes privées (jamais affichées)<textarea name="notes" rows="3" maxlength="2000" placeholder="Qui vous avez rencontré, ce qu'il a dit, le forfait qui l'intéresse…">${esc(row?.notes || defauts.notes || "")}</textarea></label></section>
 <div class="savebar"><button type="submit">${row ? "Enregistrer" : "Créer l'aperçu"}</button>${row ? `<a href="${esc(lien)}" target="_blank" rel="noopener">Voir l'aperçu</a>` : ""}</div>
 </form>
 ${row ? `<section class="card" id="photos"><h2>Photos</h2>
 <p class="muted" style="margin:-4px 0 12px">La première photo est la grande photo du haut ; les autres forment la galerie (10 au total). Pour un vrai client, utilisez ses photos. Pour un aperçu, les photos de sa page Facebook ou de son site peuvent servir, puisque l'aperçu est privé ; demandez-lui la permission avant la mise en ligne.</p>
 ${photos.length ? `<div class="ph-grid">${photos.map((k, i) => `<figure><img src="${img(k, 480)}" alt="" loading="lazy"><figcaption>${i === 0 ? '<span class="first">Grande photo</span>' : `<form class="inline" method="post" action="/admin/sites/${id}/photos/premier"><input type="hidden" name="k" value="${esc(k)}"><button class="light sm" type="submit">Mettre en premier</button></form>`}<form class="inline" method="post" action="/admin/sites/${id}/photos/retirer"><input type="hidden" name="k" value="${esc(k)}"><button class="danger sm" type="submit">Retirer</button></form>${estExemple(k) ? '<span class="muted">Exemple IA</span>' : ""}</figcaption></figure>`).join("")}</div>` : `<p class="empty">Aucune photo pour l'instant : le site s'affiche quand même, avec un grand titre.</p>`}
-${exemple ? `<p class="muted" style="font-size:13px">L'aperçu indique que les photos sont des exemples générés par IA. Remplacez-les par les vraies photos avant la mise en ligne.</p>` : ""}
+${exemple ? `<p class="muted" style="font-size:15px">L'aperçu indique que les photos sont des exemples générés par IA. Remplacez-les par les vraies photos avant la mise en ligne.</p>` : ""}
 <form method="post" action="/admin/sites/${id}/photos" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 14px">
 <label style="margin:0">Ajouter des photos (JPEG, PNG ou WebP, plusieurs à la fois)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple required></label><button type="submit">Téléverser</button></form>
 <details><summary><strong>Photos d'exemple</strong> (générées par IA, pour un aperçu seulement)</summary>
@@ -872,17 +909,17 @@ function messagesTypes(row, d) {
 
 Ici Studio Atlas, à Rimouski. On a préparé gratuitement un aperçu de site web pour ${row.nom}, avec votre horaire${d.services?.length ? " et vos services" : ""} : ${lien}
 
-Si vous l'aimez, il peut être en ligne en quelques jours pour 30 $ par mois, tout compris : hébergement, sécurité, Google et vos changements par texto. On ajuste les textes, les photos ou les couleurs gratuitement avant. Vous n'avez rien à payer tant que vous n'avez pas dit oui.
+Si vous l'aimez, on le met en ligne avec vous, à partir de ${FORFAITS[0].mois} $ par mois : hébergement, entretien et vos modifications faites pour vous. On ajuste les textes, les photos ou les couleurs gratuitement avant. Vous n'avez rien à payer tant que vous n'avez pas dit oui.
 
 Studio Atlas Rimouski
 studioatlasrimouski.ca
 Pour ne plus recevoir de message de notre part, répondez simplement « Non merci ».`;
-  const texto = `Bonjour! Ici Studio Atlas (Rimouski). On a préparé un aperçu gratuit de site web pour ${row.nom} : ${lien} — 30 $/mois tout compris si vous l'aimez. Répondez « Non merci » pour ne plus être contacté.`;
+  const texto = `Bonjour! Ici Studio Atlas (Rimouski). On a préparé un aperçu gratuit de site web pour ${row.nom} : ${lien} — à partir de ${FORFAITS[0].mois} $ par mois si vous l'aimez. Répondez « Non merci » pour ne plus être contacté.`;
   const relance = `Bonjour,
 
 Petit suivi pour l'aperçu de site web de ${row.nom} : ${lien}
 
-Voulez-vous qu'on change quelque chose (photos, textes, couleurs) ? C'est gratuit. Si le site vous convient, on peut le mettre en ligne cette semaine.
+Voulez-vous qu'on change quelque chose (photos, textes, couleurs) ? C'est gratuit. Si le site vous convient, on prépare sa mise en ligne avec vous.
 
 Studio Atlas Rimouski
 Pour ne plus recevoir de message de notre part, répondez « Non merci ».`;
@@ -890,11 +927,12 @@ Pour ne plus recevoir de message de notre part, répondez « Non merci ».`;
   return `<section class="card" id="envoyer"><h2>Envoyer l'aperçu</h2>
 <p class="muted" style="margin:-4px 0 6px">Le mieux : y aller en personne et montrer le site sur votre cellulaire. Sinon, un de ces messages, sur la page Facebook ou à l'adresse publiée par le commerce.</p>
 ${tpl("Premier message (Messenger ou courriel)", premier, 12)}${tpl("Texto (seulement à un numéro d'affaires publié)", texto, 4)}${tpl("Relance, 3 ou 4 jours plus tard, une seule fois", relance, 8)}
-<p class="muted" style="font-size:13px;margin:0">Loi anti-pourriel (LCAP) : écrivez seulement à une adresse ou une page publiée par le commerce lui-même, à propos de son commerce, avec votre nom d'entreprise et un moyen de refuser. Dès qu'on vous répond « Non merci », arrêtez et archivez l'aperçu.</p></section>`;
+<p class="muted" style="font-size:15px;margin:0">Loi anti-pourriel (LCAP) : écrivez seulement à une adresse ou une page publiée par le commerce lui-même, à propos de son commerce, avec votre nom d'entreprise et un moyen de refuser. Dès qu'on vous répond « Non merci », arrêtez et archivez l'aperçu.</p></section>`;
 }
 
-async function listePage(env) {
-  const rows = (await env.DB.prepare("SELECT id, slug, nom, theme, statut, domaine, data, vues, derniere_vue, modifie FROM sites ORDER BY CASE statut WHEN 'enligne' THEN 0 WHEN 'apercu' THEN 1 ELSE 2 END, COALESCE(derniere_vue, 0) DESC, modifie DESC").all()).results || [];
+// statut : « apercu » pour la page Prospects ; rien pour la vue technique de tous les sites.
+async function listePage(env, statut = "") {
+  const rows = (await env.DB.prepare("SELECT id, slug, nom, theme, statut, domaine, data, vues, derniere_vue, modifie FROM sites WHERE ?1 = '' OR statut = ?1 ORDER BY CASE statut WHEN 'enligne' THEN 0 WHEN 'apercu' THEN 1 ELSE 2 END, COALESCE(derniere_vue, 0) DESC, modifie DESC").bind(statut).all()).results || [];
   const now = Date.now();
   const aujourdhui = new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const etapes = Object.fromEntries(ETAPES);
@@ -904,48 +942,44 @@ async function listePage(env) {
   let parSite = null;
   try { parSite = new Map(((await env.DB.prepare("SELECT site_id, SUM(minutes) AS m FROM temps_vente GROUP BY site_id").all()).results || []).map((x) => [x.site_id, x.m])); } catch {}   // table absente : pas de sommaire
   const vifs = rows.filter((r) => r.statut !== "archive"), etapeDe = (r) => (r.statut === "enligne" ? "signe" : lireData(r).etape || "envoyer");
-  const signes = vifs.filter((r) => etapeDe(r) === "signe").length, aRelancer = vifs.filter((r) => { const d = lireData(r); return r.statut === "apercu" && d.relance && d.relance <= aujourdhui; }).length;
+  const aRelancer = vifs.filter((r) => { const d = lireData(r); return r.statut === "apercu" && d.relance && d.relance <= aujourdhui; }).length;
   const minutes = parSite ? vifs.reduce((t, r) => t + (parSite.get(r.id) || 0), 0) : 0;
-  const ventesHtml = !parSite || !vifs.length ? "" : `<section class="card" id="ventes"><h2>Ventes</h2><div class="kpis">
+  const signes = vifs.filter((r) => etapeDe(r) === "signe").length;
+  // Prospects : une ligne. La vue de tous les sites garde le sommaire complet des ventes.
+  const ventesHtml = !parSite || !vifs.length ? "" : statut === "apercu" ? `<p class="muted" id="ventes" style="margin:0 0 8px">${aRelancer ? `<b class="tag hot">${aRelancer} à relancer aujourd'hui</b> ` : ""}${minutes ? `Temps de vente noté : ${duree(minutes)}.` : ""}</p>` : `<section class="card" id="ventes"><h2>Ventes</h2><div class="kpis">
 <div class="kpi"><div class="l">Prospects</div><div class="v">${vifs.length - signes}</div><div class="s">${ETAPES.filter(([k]) => k !== "signe").map(([k, l]) => [l, vifs.filter((r) => etapeDe(r) === k).length]).filter((x) => x[1]).map(([l, n]) => `${n} ${l.toLowerCase()}`).join(", ") || "aucun"}</div></div>
 <div class="kpi"><div class="l">Clients signés</div><div class="v">${signes}</div><div class="s">${aRelancer ? `${aRelancer} à relancer aujourd'hui` : "aucune relance due"}</div></div>
 <div class="kpi"><div class="l">Temps de vente noté</div><div class="v">${duree(minutes)}</div><div class="s">sur ${vifs.filter((r) => parSite.get(r.id)).length} commerce${vifs.filter((r) => parSite.get(r.id)).length > 1 ? "s" : ""}</div></div>
 <div class="kpi"><div class="l">Heures par client signé</div><div class="v">${signes && minutes ? (minutes / 60 / signes).toFixed(1).replace(".", ",") + " h" : "—"}</div><div class="s">${signes && minutes ? "tout le temps de vente, divisé par les clients signés" : "se calcule dès le premier client signé"}</div></div></div>
-<p class="muted" style="margin:10px 0 0">Le simulateur financier suppose 6 heures de vente par client signé. Remplacez cette hypothèse par le vrai chiffre dès qu'il existe.</p></section>`;
+</section>`;
   const ligne = (r) => {
     const d = lireData(r);
     const chaud = r.statut === "apercu" && r.derniere_vue && now - r.derniere_vue < 72 * 3600e3;
     const relancer = d.relance && d.relance <= aujourdhui && r.statut === "apercu";
     return `<tr><td><a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a><br><span class="muted">${esc(d.metier || THEMES[r.theme]?.nom || "")}</span></td>
-<td>${r.statut === "enligne" ? `<span class="tag ok">En ligne</span>${r.domaine ? `<br><span class="muted">${esc(r.domaine)}</span>` : ""}` : r.statut === "archive" ? '<span class="tag gris">Archivé</span>' : `<span class="tag">${esc(etapes[d.etape] || "À envoyer")}</span>`}${relancer ? '<br><span class="tag hot">Relancer</span>' : ""}</td>
-<td>${r.vues ? `${chaud ? '<span class="tag hot">Vient de l\'ouvrir</span><br>' : ""}${r.vues} fois<br><span class="muted">${ilYa(r.derniere_vue)}</span>` : '<span class="muted">Jamais</span>'}</td>
+<td>${r.statut === "enligne" ? `<span class="tag ok">En ligne</span>${r.domaine ? `<br><span class="muted">${esc(r.domaine)}</span>` : ""}` : r.statut === "archive" ? '<span class="tag gris">Archivé</span>' : statut ? "" : `<span class="tag">${esc(etapes[d.etape] || "À envoyer")}</span> `}${relancer ? '<span class="tag hot">Relancer</span>' : ""}</td>
+<td>${r.vues ? `${chaud ? '<span class="tag hot">Vient de l\'ouvrir</span><br>' : ""}${r.vues} fois<br><span class="muted">${ilYa(r.derniere_vue)}</span>` : '<span class="muted">Jamais ouvert</span>'}</td>
 <td style="white-space:nowrap">${parSite?.get(r.id) ? duree(parSite.get(r.id)) : '<span class="muted">—</span>'}</td>
-<td style="white-space:nowrap"><a class="btn sm" href="/admin/sites/${r.id}">Ouvrir</a> <a class="btn sm" style="background:#E9F2F7;color:#0B1B33" href="${r.statut === "enligne" && r.domaine ? "https://" + esc(r.domaine) : "/apercu/" + esc(r.slug)}" target="_blank" rel="noopener">Voir</a></td></tr>`;
+<td style="white-space:nowrap"><a class="btn sm" href="/admin/sites/${r.id}">Ouvrir</a> <a class="btn sm light" href="${r.statut === "enligne" && r.domaine ? "https://" + esc(r.domaine) : "/apercu/" + esc(r.slug)}" target="_blank" rel="noopener">Voir</a></td></tr>`;
   };
-  return `${ADMIN_CSS}<div class="hd"><h1>Sites</h1><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}, ${enligne} en ligne</span><a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
-${chauds.length ? `<section class="card" style="border-color:#F3B59B"><h2>À appeler aujourd'hui</h2><p style="margin:0">${chauds.map((r) => `<a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a> a ouvert son aperçu ${ilYa(r.derniere_vue)}`).join("<br>")}.</p></section>` : ""}
-${ventesHtml}
-<section class="card">${rows.length ? `<table class="sites-t"><tr><th>Commerce</th><th>Étape</th><th>Ouvert par le commerce</th><th>Temps de vente</th><th></th></tr>${rows.map(ligne).join("")}</table>` : `<p class="empty">Aucun site pour l'instant. Créez un premier aperçu : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
-<section class="card"><h2>La méthode</h2><ol style="margin:0;padding-left:20px;line-height:1.7">
+  const TETES = `<tr class="tetes"><th>Commerce</th><th>${statut ? "À faire" : "Étape"}</th><th>Ouvert par le commerce</th><th>Temps de vente</th><th></th></tr>`, groupe = (nom, l) => (l.length ? `<tr class="groupe"><th colspan="5">${esc(nom)}<span>${l.length}</span></th></tr>${l.map(ligne).join("")}` : "");
+  const corps = statut ? ETAPES.map(([k, nom]) => groupe(nom, vifs.filter((r) => etapeDe(r) === k))).join("") : groupe("En ligne", vifs.filter((r) => r.statut === "enligne")) + groupe("Aperçus", vifs.filter((r) => r.statut !== "enligne"));
+  const archives = rows.filter((r) => r.statut === "archive");
+  return `${ADMIN_CSS}<div class="hd"><${statut ? "h2>Aperçus en cours</h2" : "h1>Tous les sites</h1"}><span class="sub">${apercus} aperçu${apercus > 1 ? "s" : ""}${statut ? "" : `, ${enligne} en ligne`}</span>${statut ? '<a href="/admin/sites">Tous les sites</a>' : ""}<a class="btn" href="/admin/sites/nouveau" style="margin-left:auto">Créer un aperçu</a></div>
+${chauds.length ? `<p class="tag hot" style="display:block">À appeler aujourd'hui : ${chauds.map((r) => `<a href="/admin/sites/${r.id}">${esc(r.nom)}</a> a ouvert son aperçu ${ilYa(r.derniere_vue)}`).join(", ")}.</p>` : ""}${ventesHtml}
+<section class="card">${corps ? `<table class="sites-t">${TETES}${corps}</table>` : `<p class="empty">Aucun aperçu en cours. Créez-en un : nom, horaire, services, quelques photos. Le lien privé est prêt tout de suite.</p>`}</section>
+${!statut && archives.length ? `<section class="card"><details><summary>Archives (${archives.length})</summary><p class="muted">Hors ligne : leurs liens ne répondent plus. Une fiche se remet en aperçu, ou se supprime pour de bon, depuis sa page.</p><table class="sites-t">${TETES}${archives.map(ligne).join("")}</table></details></section>` : ""}
+${statut ? `<section class="card"><details><summary>La méthode, en cinq étapes</summary><ol style="padding-left:22px;line-height:1.7;max-width:70ch">
 <li>Choisir un commerce sans site (ou avec un vieux site) et noter ses vraies infos : horaire, services, adresse.</li>
 <li>Créer l'aperçu ici (10 minutes) et ajouter quelques photos.</li>
 <li>Le montrer en personne sur votre cellulaire, ou envoyer le lien avec le message prêt à copier.</li>
-<li>Quand le commerce ouvre le lien, vous recevez un courriel : c'est le moment d'appeler.</li>
-<li>Il dit oui : vous changez le statut à « En ligne », vous branchez son domaine et vous l'ajoutez dans Clients.</li></ol></section>`;
-}
-
-// Petit encadré pour l'accueil de l'admin : les aperçus ouverts dans les 7 derniers jours.
-export async function apercusRecents(env) {
-  try {
-    const rows = (await env.DB.prepare("SELECT id, nom, vues, derniere_vue FROM sites WHERE statut = 'apercu' AND derniere_vue > ? ORDER BY derniere_vue DESC LIMIT 8").bind(Date.now() - 7 * 864e5).all()).results || [];
-    if (!rows.length) return "";
-    return `<section class="card" style="border-color:#F3B59B"><h2>Aperçus ouverts cette semaine</h2><table><tr><th>Commerce</th><th>Ouvert</th><th>Dernière fois</th></tr>${rows.map((r) => `<tr><td><a href="/admin/sites/${r.id}"><strong>${esc(r.nom)}</strong></a></td><td>${r.vues} fois</td><td>${ilYa(r.derniere_vue)}</td></tr>`).join("")}</table><p class="muted" style="font-size:13px;margin:10px 0 0">Un commerce qui revient sur son aperçu y pense : c'est le moment d'appeler ou de passer.</p></section>`;
-  } catch { return ""; }
+<li>Quand le commerce ouvre le lien, vous le voyez dans « Aujourd'hui » : c'est le moment d'appeler.</li>
+<li>Il dit oui : il remplit « Mise en route » dans son portail, vous l'inscrivez comme client depuis sa fiche, puis vous branchez son domaine et passez le statut à « En ligne ».</li></ol></details></section>` : ""}`;
 }
 
 // Retourne une Response, ou null si la route n'est pas une route de sites.
 export async function sitesAdmin(request, env, p, ui) {
-  if (!(p === "/admin/sites" || p.startsWith("/admin/sites/"))) return null;
+  if (!(p === "/admin/sites" || p.startsWith("/admin/sites/") || p === "/admin/prospects")) return null;
   const { page, redirect, counts } = ui;
   const now = Date.now();
   const DB = env.DB;
@@ -1084,7 +1118,8 @@ export async function sitesAdmin(request, env, p, ui) {
         const k = String(fd.get("k") || "");
         if (d.photos.includes(k)) {
           d.photos = d.photos.filter((x) => x !== k);
-          if (m[2] === "photos/premier") d.photos.unshift(k); else await supprimerPhoto(env, k);
+          // Une photo retirée reste dans le stockage : revenir à un état d'avant doit pouvoir la remontrer. Elle part avec le site, s'il est supprimé.
+          if (m[2] === "photos/premier") d.photos.unshift(k);
           await savePhotos(d.photos);
         }
         return redirect(`/admin/sites/${id}#photos`);
@@ -1102,8 +1137,13 @@ export async function sitesAdmin(request, env, p, ui) {
     return redirect("/admin/sites");
   }
   const c = await counts(env);
-  if (p === "/admin/sites") return page("Sites", "sites", await listePage(env), c);
-  if (p === "/admin/sites/nouveau") return page("Créer un aperçu", "sites", formulaire(null, { ville: "Rimouski", mention: true, horaire: {} }), c);
+  // Prospects : les demandes d'aperçu reçues, puis les aperçus préparés. « Tous les sites » reste la vue technique, hors du menu.
+  if (p === "/admin/prospects") return page("Prospects", "prospects", (ui.demandesApercu ? await ui.demandesApercu(env) : "") + await listePage(env, "apercu"), c);
+  if (p === "/admin/sites") return page("Tous les sites", "", await listePage(env), c);
+  if (p === "/admin/sites/nouveau") {
+    const dm = ui.depuisMessage ? await ui.depuisMessage(env, +new URL(request.url).searchParams.get("message") || 0) : null;
+    return page("Créer un aperçu", "prospects", formulaire(null, { ville: "Rimouski", mention: true, horaire: {}, ...(dm ? dm.d : {}) }, { defauts: dm || {} }), c);
+  }
   if ((m = p.match(/^\/admin\/sites\/(\d+)$/))) {
     const row = await DB.prepare("SELECT * FROM sites WHERE id = ?").bind(+m[1]).first();
     if (!row) return redirect("/admin/sites");
@@ -1117,7 +1157,7 @@ export async function sitesAdmin(request, env, p, ui) {
     let avisT = [];
     try { avisT = (await DB.prepare("SELECT * FROM site_avis WHERE site_id = ? ORDER BY CASE statut WHEN 'attente' THEN 0 ELSE 1 END, ts DESC LIMIT 100").bind(row.id).all()).results || []; } catch {}
     const statLab = { attente: "En attente", publie: "Publié", refuse: "Refusé" };
-    const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:13px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
+    const avisHtml = avisT.length ? `<section class="card" id="avis"><h2>Avis (${avisT.filter((a) => a.statut === "attente").length} en attente)</h2>${avisT.map((a) => `<div class="msg"><div><span class="who">${esc(a.nom)}</span> <span class="etoiles" style="color:#D99A00">${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</span> <span class="tag${a.statut === "publie" ? " ok" : a.statut === "refuse" ? " gris" : ""}">${statLab[a.statut] || a.statut}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(a.ts)))}</div>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}${a.statut !== "publie" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/publier"><button class="sm" type="submit">Publier</button></form>` : ""}${a.statut !== "refuse" ? `<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/refuser"><button class="light sm" type="submit">Refuser</button></form>` : ""}<form class="inline" method="post" action="/admin/sites/${row.id}/avis/${a.id}/supprimer"><button class="danger sm" type="submit">Supprimer</button></form></div>`).join("")}<p class="muted" style="font-size:15px">Publiez seulement les avis qui semblent venir de vrais clients. Un avis négatif honnête se publie aussi : il rend les autres crédibles.</p></section>` : "";
     const typeLab = { rdv: "Rendez-vous", soumission: "Soumission", contact: "Message" };
     const portailHtml = await blocAcces(env, row);
     let temps = null;
@@ -1128,14 +1168,16 @@ export async function sitesAdmin(request, env, p, ui) {
 <label>Quoi (facultatif)<input name="note" maxlength="200" placeholder="Visite en personne, aperçu montré"></label><div><button type="submit">Ajouter</button></div></form>
 ${temps.length ? `<table style="margin-top:12px"><tr><th>Quand</th><th>Durée</th><th>Quoi</th><th></th></tr>${temps.map((x) => `<tr><td style="white-space:nowrap">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}</td><td style="white-space:nowrap">${duree(x.minutes)}</td><td>${esc(x.note || "")}</td><td><form class="inline" method="post" action="/admin/sites/${row.id}/temps/${x.id}/retirer"><button class="light" type="submit">Retirer</button></form></td></tr>`).join("")}</table>` : ""}</section>`;
     const demHtml = dem.length ? `<section class="card"><h2>Demandes reçues par le site (${dem.length})</h2>${dem.map((x) => { let k = {}; try { k = JSON.parse(x.contenu || "{}"); } catch {} return `<div class="msg"><div><span class="who">${esc(x.nom)}</span> <span class="tag">${esc(typeLab[x.type] || x.type)}</span></div><div class="meta">${esc(new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(x.ts)))}${x.telephone ? " · " + esc(x.telephone) : ""}${x.courriel ? " · " + esc(x.courriel) : ""}</div><p>${[k.service && "Service : " + k.service, k.moment && "Moment : " + k.moment, k.adresse && "Adresse : " + k.adresse, k.message].filter(Boolean).map(esc).join("<br>")}</p></div>`; }).join("")}</section>` : "";
-    return page(row.nom, "sites", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => tempsHtml + avisHtml + demHtml + portailHtml), c);
+    const commerceHtml = ui.blocCommerce ? await ui.blocCommerce(env, row) : "";
+    return page(row.nom, row.statut === "enligne" ? "clients" : "prospects", formulaire(row, lireData(row), { msg }).replace("{{VUES}}", () => vuesHtml).replace("{{DEMANDES}}", () => commerceHtml + tempsHtml + avisHtml + demHtml + portailHtml), c);
   }
   return redirect("/admin/sites");
 }
 
 // ---------- Composer mon site (outil public) ----------
 // Prix : les mêmes que sur la page Prix. La page composer.js fait le même calcul, pour l'affichage en direct.
-const PLANS_PRIX = { "Essentiel": [30, 99], "Rendez-vous": [45, 149] };
+// shortcut: reste de l'ancien outil public « Composer » (les compositions déjà reçues) ; prix lus dans la source commune, à retirer avec lui.
+const PLANS_PRIX = { "Essentiel": [FORFAITS[0].mois, FORFAITS[0].creation], "Rendez-vous": [FORFAITS[1].mois, FORFAITS[1].creation] };
 export function prixComposition(c) {
   c = c || {};
   const lignes = [];
@@ -1185,7 +1227,7 @@ export async function siteDemande(request, env, row) {
   } catch (e) { console.error("Demande non enregistrée", String(e && e.message || e).slice(0, 200)); }
   const titre = { rdv: "Demande de rendez-vous", soumission: "Demande de soumission", contact: "Message" }[type];
   try {
-    await env.EMAIL.send({
+    await postier(env)?.send({
       to: "studioatlasrimouski@gmail.com",
       from: { email: "site@studioatlasrimouski.ca", name: row.nom },
       ...(courriel ? { replyTo: { email: courriel, name: nom } } : {}),
@@ -1219,7 +1261,7 @@ export async function siteAvis(request, env, row) {
   try { await env.DB.prepare("INSERT INTO site_avis (site_id, ts, nom, note, texte, statut) VALUES (?,?,?,?,?,'attente')").bind(row.id, Date.now(), nom, note, texte).run(); }
   catch (e) { console.error("Avis non enregistré", String(e && e.message || e).slice(0, 200)); }
   try {
-    await env.EMAIL.send({ to: "studioatlasrimouski@gmail.com", from: { email: "site@studioatlasrimouski.ca", name: row.nom },
+    await postier(env)?.send({ to: "studioatlasrimouski@gmail.com", from: { email: "site@studioatlasrimouski.ca", name: row.nom },
       subject: `Avis à vérifier sur le site de ${row.nom} : ${note} sur 5`,
       text: `Nouvel avis sur ${row.domaine || row.nom}, en attente de vérification.\n\n${nom} : ${note} sur 5\n${texte || "(sans commentaire)"}\n\nPour le publier ou le refuser : ${ORIGINE}/admin/sites/${row.id}#avis` });
   } catch (e) { console.error("Courriel d'avis non envoyé", String(e && e.message || e).slice(0, 200)); }

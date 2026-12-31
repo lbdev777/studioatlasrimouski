@@ -1,10 +1,9 @@
-// Console (/admin) : accès au portail client, changements demandés (l'horloge de la garantie 48 heures) et journal.
+// Console (/admin) : les accès des commerçants à leur portail, gérés dans la fiche de chaque commerce.
 // Ce module n'est appelé que par l'admin, donc après la connexion du propriétaire.
 
 import * as A from "./acces.js";
 
 const TZ = "America/Toronto";
-const GARANTIE = 48 * 36e5;
 const ROLES = Object.assign(Object.create(null), { proprietaire: "Propriétaire", employe: "Employé" });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const quand = (ts) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(ts));
@@ -37,7 +36,7 @@ export async function blocAcces(env, row) {
   return `<section class="card" id="portail"><h2>Portail client</h2>
 <p class="muted">Les personnes qui peuvent gérer ce site elles-mêmes : horaire, prix, annonces et demandes reçues. Chacune entre par un lien à usage unique, puis par l'empreinte ou le visage de son appareil.</p>
 ${gens.length ? `<table><tr><th>Personne</th><th>Rôle</th><th>État</th><th></th></tr>${gens.map((g) => `<tr><td><strong>${esc(g.nom)}</strong>${g.telephone ? `<br>${esc(g.telephone)}` : ""}</td><td>${ROLES[g.role] || esc(g.role)}</td><td>${etat(g)}</td><td>${actions(g)}</td></tr>`).join("")}</table>` : `<p class="empty">Personne n'a encore accès au portail de ce site.</p>`}
-<h3 style="font-size:14px;margin:18px 0 8px">Donner un accès</h3>
+<h3 style="margin:20px 0 8px">Donner un accès</h3>
 <form method="post" action="/admin/portail/acces" class="fgrid"><input type="hidden" name="site_id" value="${row.id}">
 <label>Nom de la personne<input name="nom" required maxlength="80" placeholder="Prénom et nom"></label>
 <label>Son cellulaire (pour le texto, et pour entrer)<input name="telephone" type="tel" maxlength="30" placeholder="418 555-1234" required></label>
@@ -62,10 +61,6 @@ ${g.appareils || g.cles ? `<div style="background:#FFF4E5;border:1px solid #E8B4
 <button class="light" type="button" onclick="navigator.clipboard.writeText(document.getElementById('msg').value).then(()=>{this.textContent='Copié'})">Copier le message</button></p>
 <p class="muted">Si le code est perdu ou expiré, créez-en un nouveau : l'ancien cesse aussitôt de fonctionner.</p>
 <p><a href="/admin/sites/${g.site_id}#portail">Revenir à la fiche du site</a></p></section>`;
-}
-
-export async function compterChangements(env) {
-  try { return (await env.DB.prepare("SELECT COUNT(*) AS n FROM changements WHERE statut = 'recue'").first())?.n || 0; } catch { return 0; }
 }
 
 export async function portailAdmin(request, env, p, ui, url) {
@@ -120,27 +115,6 @@ export async function portailAdmin(request, env, p, ui, url) {
     await A.noter(env, "studio", "acces.retire", { compte: +m[1], site: +m[2] });
     return redirect(`/admin/sites/${+m[2]}#portail`);
   }
-  if (post && (m = p.match(/^\/admin\/portail\/changements\/(\d+)\/(faite|refusee)$/))) {
-    const fd = await request.formData();
-    await DB.prepare("UPDATE changements SET statut = ?, reponse = ?, regle = ? WHERE id = ? AND statut = 'recue'").bind(m[2], texte(fd.get("reponse"), 600), now, +m[1]).run();
-    await A.noter(env, "studio", "changement." + m[2], { detail: `changement ${+m[1]}` });
-    return redirect("/admin/portail");
-  }
-  if (post) return redirect("/admin/portail");
-
-  const ch = (await DB.prepare("SELECT x.*, s.nom AS site, c.nom AS qui FROM changements x JOIN sites s ON s.id = x.site_id LEFT JOIN comptes c ON c.id = x.compte_id ORDER BY (x.statut = 'recue') DESC, x.ts DESC LIMIT 60").all()).results || [];
-  const gens = (await DB.prepare(`${GENS} ORDER BY s.nom, c.nom`).bind(now).all()).results || [];
-  const jr = (await DB.prepare("SELECT j.*, c.nom AS qui, s.nom AS site FROM journal j LEFT JOIN comptes c ON c.id = j.compte_id LEFT JOIN sites s ON s.id = j.site_id ORDER BY j.ts DESC LIMIT 120").all()).results || [];
-  const horloge = (x) => { const reste = x.ts + GARANTIE - now, h = Math.floor(Math.abs(reste) / 36e5); return reste > 0 ? `<span class="tag${h < 12 ? " hot" : ""}">Reste ${h} h</span>` : `<span class="tag hot">Garantie dépassée de ${h} h : mois à rembourser</span>`; };
-  const attente = ch.filter((x) => x.statut === "recue");
-  const body = `<div class="hd"><h1>Portail client</h1><span class="sub">${attente.length} changement${attente.length > 1 ? "s" : ""} à faire</span></div>
-<section class="card"><h2>Changements demandés par les clients</h2>
-<p class="muted">Garantie : fait en 48 heures, ou le mois est remboursé. L'horloge part à l'envoi de la demande.</p>
-${ch.length ? ch.map((x) => `<div class="msg${x.statut === "recue" ? "" : " done"}"><div><span class="who">${esc(x.site)}</span> ${x.statut === "recue" ? horloge(x) : `<span class="tag ${x.statut === "faite" ? "ok" : "gris"}">${x.statut === "faite" ? "Fait" : "Pas possible"}${x.regle ? ` en ${Math.max(1, Math.round((x.regle - x.ts) / 36e5))} h` : ""}</span>`}</div>
-<div class="meta">${esc(x.qui || "")}, le ${esc(quand(x.ts))}</div><p>${esc(x.texte)}</p>${x.reponse ? `<p class="muted">Réponse : ${esc(x.reponse)}</p>` : ""}
-${x.statut === "recue" ? `<form method="post" action="/admin/portail/changements/${x.id}/faite" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="reponse" maxlength="600" placeholder="Mot pour le client (facultatif)" style="flex:1 1 260px"><button type="submit">C'est fait</button><button class="light" type="submit" formaction="/admin/portail/changements/${x.id}/refusee">Pas possible</button></form>` : ""}</div>`).join("") : `<p class="empty">Aucune demande de changement pour l'instant.</p>`}</section>
-<section class="card"><h2>Personnes qui ont un accès</h2>${gens.length ? `<table><tr><th>Personne</th><th>Site</th><th>Rôle</th><th>État</th></tr>${gens.map((g) => `<tr><td><strong>${esc(g.nom)}</strong></td><td><a href="/admin/sites/${g.site_id}#portail">${esc(g.site)}</a></td><td>${ROLES[g.role] || esc(g.role)}</td><td>${etat(g)}</td></tr>`).join("")}</table>` : `<p class="empty">Aucun accès pour l'instant. Ouvrez la fiche d'un site, section « Portail client », pour en créer un.</p>`}</section>
-<section class="card"><h2>Journal</h2><p class="muted">Les 120 dernières actions : connexions, changements, accès. On n'y efface rien.</p>
-${jr.length ? `<table><tr><th>Quand</th><th>Qui</th><th>Action</th><th>Détail</th></tr>${jr.map((j) => `<tr><td style="white-space:nowrap">${esc(quand(j.ts))}</td><td>${j.acteur === "studio" ? "Studio Atlas" : j.acteur === "systeme" ? "Système" : esc(j.qui || "Client")}${j.site ? `<br><span class="muted">${esc(j.site)}</span>` : ""}</td><td>${esc(j.action)}</td><td>${esc(j.detail || "")}</td></tr>`).join("")}</table>` : `<p class="empty">Rien pour l'instant.</p>`}</section>`;
-  return page("Portail client", "portail", body, await counts(env));
+  // Les demandes de changement vivent au centre de demandes, le journal dans sa propre page : cette adresse y mène.
+  return redirect("/admin/demandes");
 }

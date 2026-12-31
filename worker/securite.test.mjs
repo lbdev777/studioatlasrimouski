@@ -37,7 +37,7 @@ for (const f of pages) for (const [, js] of readFileSync(racine + f, "utf8").mat
   assert.ok(SCRIPTS_PERMIS.includes("sha256-" + createHash("sha256").update(js).digest("base64")), "script non permis dans " + f);
 const envHtml = { ...env, ASSETS: { fetch: async () => new Response("<p>x</p>", { headers: { "content-type": "text/html" } }) } };
 r = await worker.fetch(new Request("https://studioatlasrimouski.ca/forfaits.html"), envHtml, ctx);
-assert.match(r.headers.get("content-security-policy"), /script-src 'self' 'sha256-/);
+assert.match(r.headers.get("content-security-policy"), /script-src 'self';/); // phase 2 : aucun script en ligne, donc aucune empreinte
 r = await worker.fetch(new Request("https://studioatlasrimouski.ca/api/contact", { method: "OPTIONS", headers: { origin: "https://lbdev777.github.io" } }), env, ctx);
 assert.equal(r.headers.get("access-control-allow-origin"), null);
 console.log("ok : CSP stricte sur", pages.length, "pages, CORS limité au domaine");
@@ -59,22 +59,12 @@ r = await worker.fetch(new Request("https://autre.studioatlasrimouski.ca/admin")
 assert.ok(!(await r.text()).includes("Admin Studio Atlas") && r.status !== 200, "un sous-domaine inconnu ne doit pas servir l'admin");
 console.log("ok : limite d'envoi insensible à la barre oblique finale, sous-domaine inconnu refusé");
 
-// Démonstration publique : aucune base n'est branchée dans cet essai, donc rien n'est lu ni écrit ;
-// et un lien fabriqué ailleurs ne peut pas faire afficher son texte sur notre domaine.
-r = await get("/demo/portail?m=garage");
-assert.equal(r.status, 200);
-assert.equal(r.headers.get("x-frame-options"), "SAMEORIGIN");
-assert.match(r.headers.get("content-security-policy"), /frame-ancestors 'self'/);
-assert.match(r.headers.get("content-security-policy"), /script-src 'self';/);
-const demoQ = "/demo/site?m=restaurant&n=Hamburger+du+Havre&p=16.99&d=";
-assert.ok(!(await (await get(demoQ, { headers: { "sec-fetch-site": "cross-site" } })).text()).includes("16,99 $"));
-assert.ok(!(await (await get(demoQ)).text()).includes("16,99 $"));
-assert.ok((await (await get(demoQ, { headers: { "sec-fetch-site": "same-origin" } })).text()).includes("16,99 $"));
-r = await get("/demo/site?m=restaurant&n=%3Cscript%3Ealert(1)%3C%2Fscript%3E&p=1&d=&annonce=%3Cimg+src%3Dx+onerror%3D1%3E", { headers: { "sec-fetch-site": "same-origin" } });
-const demoHtml = await r.text();
-assert.ok(!demoHtml.includes("<script>alert(1)") && !demoHtml.includes("<img src=x"));
-assert.equal(r.headers.get("cache-control"), "no-store");
-console.log("ok : démonstration sans base, valeurs prises seulement depuis notre page, texte échappé");
+// Phase 3 : les démonstrations publiques (commerces inventés) sont retirées. Leurs anciennes adresses mènent à « Notre service ».
+for (const ancienne of ["/demo/portail?m=garage", "/demo", "/exemples/bistro-du-havre", "/exemples/"]) {
+  r = await get(ancienne);
+  assert.equal(r.status, 301, ancienne); assert.match(r.headers.get("location"), /\/notre-service/, ancienne);
+}
+console.log("ok : anciennes démonstrations redirigées, plus aucune page de commerce inventé");
 
 // Un envoi public trop gros est refusé avant d'être lu, que sa longueur soit annoncée ou non. Un envoi normal passe.
 const gros = "x".repeat(70000);

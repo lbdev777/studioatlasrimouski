@@ -13,3 +13,5 @@ essais/
 .gitignore
 .dev.vars*
 .github/
+sauvegardes/
+maquettes/
