@@ -250,7 +250,7 @@ def comparaison():
     assert TOURS["prix"] == [nous, plate, bas_, haut_], "les tours de l'image ne correspondent plus aux prix : refaire le rendu (outils/ville)"
     rangs = [("nous", argent(nous), "Studio Atlas", "Le forfait %s : %s de création, puis %s par mois. On bâtit le site, on l’héberge et on le tient à jour." % (PREMIER["nom"], argent(PREMIER["creation"]), argent(PREMIER["mois"]))),
              ("plate", argent(plate), "Une plateforme de boutique", "Par abonnement, %s par mois, plus des frais sur chaque vente par carte. Le site, c’est vous qui le montez, et vous qui l’entretenez." % argent(A.MARCHE["plateforme"])),
-             ("haut", "%s à %s" % (argent(bas_), argent(haut_)), "Un site acheté", "Payé avant de commencer. Ensuite, l’hébergement et chaque changement s’ajoutent souvent à la facture.")]
+             ("haut", "%s à %s" % (argent(bas_), argent(haut_)), "Un site acheté", "Payé avant de commencer, du modèle tout fait au site sur mesure. Ensuite, le domaine, l’hébergement et chaque changement s’ajoutent souvent à la facture.")]
     xy = lambda c: "--x:%s%%;--y:%s%%;--xm:%s%%;--ym:%s%%" % (*TOURS["l"][c], *TOURS["m"][c])
     return ("".join('<li class="prix-%s" style="%s"><b>%s</b><span>%s</span></li>' % (c, xy(c), prix, nom) for c, prix, nom, _ in rangs),
             "".join('<li class="%s"><h3>%s</h3><p class="prix">%s</p><p>%s</p></li>' % (c, nom, prix, texte) for c, prix, nom, texte in rangs))

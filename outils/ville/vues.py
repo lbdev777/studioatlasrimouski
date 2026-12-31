@@ -11,8 +11,8 @@ def vignette(u, v, accent, d, h):
 
 # Les prix en tours : (u, v, côté, bas, haut, matière). 3 cm de haut par dollar, donc 5 000 $ = 150 m.
 P = .03
-T = [(-548, 398, 30, 0, 459 * P, "nous"), (-392, 398, 30, 0, 588 * P, "autre"), (-243, 398, 30, 0, 1500 * P, "autre"), (-243, 398, 30, 1500 * P, 5000 * P, "verre")]
-REP = {"nous": (-548, 398, 459 * P), "plate": (-392, 398, 588 * P), "bas": (-243, 398, 1500 * P), "haut": (-243, 398, 5000 * P)}
+T = [(-548, 398, 30, 0, 459 * P, "nous"), (-392, 398, 30, 0, 588 * P, "autre"), (-243, 398, 30, 0, 500 * P, "autre"), (-243, 398, 30, 500 * P, 5000 * P, "verre")]
+REP = {"nous": (-548, 398, 459 * P), "plate": (-392, 398, 588 * P), "bas": (-243, 398, 500 * P), "haut": (-243, 398, 5000 * P)}
 TOURS = B | dict(tours=T, rep=REP, azel=(205, 36))
 
 VUES = {

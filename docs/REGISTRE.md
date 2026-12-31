@@ -42,6 +42,17 @@ sont donc faites.
 - **Aucune promesse de première position** : le site est neuf, Google met des jours ou des semaines à l'indexer, et le rang dépend aussi de ce
   que le studio n'a pas encore (fiche d'entreprise Google, liens d'autres sites d'ici, avis de clients).
 
+**Comparaison des prix corrigée, 30 décembre 2026, 23 h.** Le propriétaire a montré deux annonces payées qui sortent à Rimouski pour
+« création de site web » : une page autour de 500 $ (domaine et hébergement en sus) et des modèles à 790 $. L'accueil disait « Un site acheté :
+1 500 $ à 5 000 $ » : le bas de la fourchette était trop haut. Il devient **500 $ à 5 000 $** (`MARCHE` dans `outils/argumentaire.py`), la tour de
+l'image est refaite à cette hauteur (`outils/ville/vues.py`), et le texte dit ce qui s'ajoute (domaine, hébergement, changements). Le titre « Moins
+cher qu'un site acheté » reste vrai pour la première année (459 $ contre 500 $ et plus) ; au-delà, un site payé une fois peut revenir moins cher.
+Fait sur sa consigne du même soir : carte blanche, sans dépense, pendant qu'il dort.
+
+**Ce qui attend que son ordinateur soit ouvert** (Chrome n'était plus joignable à 23 h 08, et la production n'est pas joignable d'ici) : la demande
+d'aperçu d'essai sur le vrai site, la publication de lancement sur la page Facebook, la fiche d'entreprise Google. Les trois textes de la
+publication sont prêts dans la conversation.
+
 **Chemin d'une demande en production, regardé le 30 décembre 2026 sans rien envoyer.** La liaison d'envoi de courriel du Worker existe, le routage des
 courriels du domaine est actif et l'adresse du studio est vérifiée : une demande d'aperçu doit donc arriver dans la console et dans la boîte du studio.
 **Aucune vraie demande n'a encore été envoyée en production** (la table des messages était vide avant la mise en ligne) : le propriétaire doit en faire

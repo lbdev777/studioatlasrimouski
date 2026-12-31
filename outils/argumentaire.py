@@ -1,5 +1,5 @@
 # L'argumentaire de l'accueil : les questions par métier, tout ce qu'on sait bâtir, et la comparaison de la première année.
-# Marché relevé le 30 décembre 2026 (site vitrine au Québec, 1 500 $ à 5 000 $ ; plateforme de boutique connue, 49 $ par mois plus 2,8 % et
+# Marché relevé le 30 décembre 2026 (site vitrine au Québec, 500 $ à 5 000 $ ; plateforme de boutique connue, 49 $ par mois plus 2,8 % et
 # 30 ¢ par vente) : à revérifier avant de changer la date affichée. Aucun compétiteur nommé, aucun résultat promis.
 N = "\u00a0"
 import re
@@ -54,4 +54,6 @@ CAPACITES = [(nom, d(quoi), [(d(a), b) for a, b in L]) for nom, quoi, L in [
  ("Protéger", "sans que vous ayez à y penser", [("Hébergement et cadenas de sécurité", 1), ("Connexion par Face ID, empreinte ou mot de passe", 1), ("Un accès séparé pour chaque employé", 1), ("Filtre contre les robots et les pourriels", 1), ("Retour en arrière après une erreur", 1)]),
 ]]
 
-MARCHE = dict(jour="30 décembre 2026", site=(1500, 5000), plateforme=49)
+# Bas de la fourchette corrigé le 30 décembre 2026 au soir : des annonces vues à Rimouski offrent une page autour de 500 $ (domaine et
+# hébergement en sus) et des modèles à 790 $. Le haut (5 000 $) reste celui des sites faits sur mesure.
+MARCHE = dict(jour="30 décembre 2026", site=(500, 5000), plateforme=49)

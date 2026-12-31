@@ -9,4 +9,4 @@ for a, b in (("jour-l", "rimouski-l"), ("jour-m", "rimouski-m"), ("nuit-l", "nui
 if os.path.exists(os.path.join(R, "nuit-l.png")): ecrire(im("nuit-l").crop((0, 620, 2560, 1217)).resize((2400, 560), Image.LANCZOS), "nuit-pied", 60)
 if os.path.exists(os.path.join(R, "prix-m.json")):
     pos = lambda f: {k: [round(v[0] * 100, 2), round((1 - v[1]) * 100, 2)] for k, v in json.load(open(os.path.join(R, f + ".json")))["rep"].items()}
-    json.dump({"prix": [459, 588, 1500, 5000], "l": pos("prix-l"), "m": pos("prix-m")}, open(os.environ.get("TOURS") or os.path.join(ICI, "tours.json"), "w"), indent=1)
+    json.dump({"prix": [459, 588, 500, 5000], "l": pos("prix-l"), "m": pos("prix-m")}, open(os.environ.get("TOURS") or os.path.join(ICI, "tours.json"), "w"), indent=1)
