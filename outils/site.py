@@ -18,6 +18,9 @@ sys.path.insert(0, ICI)
 import argumentaire as A
 RACINE = os.path.dirname(ICI)
 SITE = "https://studioatlasrimouski.ca"
+# Preuve de propriété pour Google Search Console, sur l'accueil seulement (publique par nature : elle est lue dans la page).
+# L'enlever fait perdre la validation du site dans Search Console.
+GOOGLE = "zvE5QcclJ90yfhDCoFcSDqBj74o7hRbaM73qEz5h8Ro"
 COURRIEL = "studioatlasrimouski@gmail.com"
 JOUR = datetime.date.today().isoformat()
 e = html.escape
@@ -111,6 +114,7 @@ def page(chemin, titre, description, corps, courant="", index=True, schema=None,
     adresse = SITE + propre(chemin)
     tete = ['<!DOCTYPE html>', '<html lang="fr-CA">', '<head>', '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
             '<title>%s</title>' % e(titre), '<meta name="description" content="%s">' % e(description)]
+    if chemin == "index.html": tete.append('<meta name="google-site-verification" content="%s">' % GOOGLE)
     tete += ['<link rel="canonical" href="%s">' % adresse] if index else ['<meta name="robots" content="noindex">']
     tete += ['<meta property="og:type" content="website">', '<meta property="og:site_name" content="Studio Atlas Rimouski">', '<meta property="og:locale" content="fr_CA">',
              '<meta property="og:title" content="%s">' % e(titre), '<meta property="og:description" content="%s">' % e(description), '<meta property="og:url" content="%s">' % adresse,
@@ -328,7 +332,7 @@ def accueil():
 
 <section class="coin" aria-labelledby="t-ici">
  <div class="w entete-deux"><h2 id="t-ici">Un studio d’ici, pour les commerces d’ici.</h2>
-  <p class="chapo">Studio Atlas est à Rimouski. On sert les commerces de Rimouski, du Bic, de Pointe-au-Père, de Sainte-Luce, de Mont-Joli et des environs. <a href="/a-propos">À propos du studio</a></p></div>
+  <p class="chapo">Studio Atlas est un studio de création de sites web, à Rimouski. On sert les commerces de Rimouski, du Bic, de Pointe-au-Père, de Sainte-Luce, de Saint-Anaclet, de Mont-Joli et des environs. <a href="/a-propos">À propos du studio</a></p></div>
  {ici}
 </section>
 
@@ -354,8 +358,8 @@ def accueil():
          "priceRange": "À partir de %d $ par mois" % PREMIER["mois"], "address": {"@type": "PostalAddress", "addressLocality": "Rimouski", "addressRegion": "QC", "addressCountry": "CA"},
          "areaServed": [{"@type": "City", "name": v} for v in ["Rimouski", "Le Bic", "Pointe-au-Père", "Sainte-Luce", "Saint-Anaclet-de-Lessard", "Mont-Joli"]]},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", "", r)}} for q, r in QUESTIONS]}]}
-    page("index.html", "Site web pour commerce à Rimouski, créé et entretenu, dès %d $ par mois | Studio Atlas" % PREMIER["mois"],
-         "Studio Atlas crée, héberge et tient à jour le site web de votre commerce à Rimouski, à partir de %d $ par mois. Demandez l'aperçu gratuit de votre site : vous ne payez rien avant de l'avoir vu." % PREMIER["mois"],
+    page("index.html", "Création de site web à Rimouski, dès %d $ par mois | Studio Atlas" % PREMIER["mois"],
+         "Création de site web à Rimouski : Studio Atlas conçoit, héberge et tient à jour le site de votre commerce, à partir de %d $ par mois. Demandez l'aperçu gratuit : vous ne payez rien avant de l'avoir vu." % PREMIER["mois"],
          corps, courant="/", schema=schema)
 
 
@@ -887,7 +891,7 @@ def metiers():
 
 # ───────────────────────────── Pages de texte (outils/textes) ─────────────────────────────
 TEXTES = [
-    ("a-propos", "À propos du studio | Studio Atlas Rimouski", "Studio web de Rimouski qui conçoit, héberge et entretient les sites des commerces du Bas-Saint-Laurent, avec un responsable attitré par client.", "/a-propos"),
+    ("a-propos", "Studio de création de sites web à Rimouski | À propos de Studio Atlas", "Studio Atlas, à Rimouski : conception, hébergement et entretien de sites web pour les commerces du Bas-Saint-Laurent, avec un responsable attitré par client.", "/a-propos"),
     ("cybersecurite", "Sécurité : comment on protège votre site | Studio Atlas Rimouski", "HTTPS partout, protection contre les attaques, sauvegardes et mises à jour faites pour vous : ce qui protège votre site, dès le forfait à %d $ par mois." % PREMIER["mois"], ""),
     ("conditions", "Conditions d'utilisation | Studio Atlas Rimouski", "Les règles du service de Studio Atlas Rimouski : la garantie 48 heures, ce qu'elle couvre, votre contenu, votre portail et nos limites de responsabilité.", ""),
     ("confidentialite", "Politique de confidentialité | Studio Atlas Rimouski", "Ce que Studio Atlas Rimouski recueille sur son site, pourquoi, combien de temps et comment demander la suppression de vos renseignements.", ""),
