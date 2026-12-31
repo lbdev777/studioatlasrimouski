@@ -3,7 +3,7 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 30 décembre 2026, en fin de soirée (heure de Rimouski). **Le nouveau site est en production** depuis 21 h 59 ; les photos de Rimouski attendent en préproduction.
+Dernière mise à jour : 30 décembre 2026, en fin de soirée (heure de Rimouski). **Le nouveau site est en production** depuis 21 h 59, et les photos de Rimouski y partent par la demande de fusion nº 92.
 
 **En production depuis le 30 décembre 2026, 21 h 59 (31 décembre, 02 h 59 UTC).** Le propriétaire a répondu « Oui, mets en ligne » à la question
 posée en clair (nouveau site, nouvelle console, prix de 30 $, 49 $ et 79 $). La demande de fusion nº 91 est fusionnée dans `main` (commit `3694741`),
@@ -16,7 +16,8 @@ l'accueil et de vraies photos s'ajoutent dans les pages ; ses huit photos vienne
 pas dans le dépôt. À leur place, quatre photos du même genre prises sur Wikimedia Commons, sous licence libre vérifiée sur la page de chacune,
 recadrées, créditées sous l'image (auteur, licence, lien) : le centre-ville vu des airs à l'accueil, la promenade, le phare de Pointe-au-Père et un
 coucher de soleil sur le fleuve dans « À propos ». Détail : `vues/CREDITS.txt`, liste `PHOTOS` dans `outils/site.py`. Un essai refuse une photo sans
-crédit. **En préproduction seulement** : la mise en production attend son accord. Ses propres photos, prises au cellulaire, pourront les remplacer.
+crédit. Il a vu le résultat et a répondu « publish everything » à 22 h 27 : **les photos partent en production** par la demande de fusion nº 92
+(rien d'autre ne change : ni le Worker, ni la base, ni les prix). Ses propres photos, prises au cellulaire, pourront les remplacer.
 Vérifié ce soir-là sur ce code : `essais/lancer.sh` (portail 55, bureau 10, équipe 23, site public 10, phase 3 23), `essais/vitrine-ecran.py` (235
 vérifications à 390, 768 et 1440 points), `essais/phase3-film.py` (59), puis l'accueil et « À propos » ouverts en préproduction dans Chrome (photos
 servies, aucune image cassée). Pas vérifié : un vrai iPhone, Safari, Firefox.
@@ -669,7 +670,7 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 12. **Le dépôt GitHub public**, dont l'historique contient une page préparée pour un vrai prospect (Maison Clara) et les objectifs
     internes : le rendre privé, ou retirer ce qui ne doit pas être lu. Compte GitHub verrouillé : à régler.
 13. **Notifications au commerçant** (courriel ou texto à chaque réponse) : il faut choisir un service d'envoi, possiblement payant.
-14. **Mettre les photos de Rimouski en production** (elles sont en préproduction), et plus tard les remplacer par les siennes s'il en prend.
+14. **Remplacer les photos de Rimouski par les siennes**, s'il en prend (celles de Wikimedia Commons sont en production, avec leur crédit).
     Le sort de la banque d'images générées des aperçus privés reste à décider.
 
 Réglé le 30 décembre 2026 : la **mise en production des phases 1 à 3** (ancien point 15), faite à 21 h 59 sur son « Oui, mets en ligne ». En
