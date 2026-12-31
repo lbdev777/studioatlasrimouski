@@ -3,7 +3,7 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 30 décembre 2026, en soirée (heure de Rimouski), avec la maquette de Rimouski et la mise en production.
+Dernière mise à jour : 30 décembre 2026, en soirée (heure de Rimouski), avec la maquette de Rimouski ; mise en production préparée (demande de fusion nº 91).
 
 **Réponse du propriétaire aux quatre designs, 30 décembre 2026, 20 h 21** : « la rue est beau mais look beaucoup trop AI generated, la
 carte est belle aussi mais on est dans le futur pas dans le passé, le facturier est moyen, une journée est beau mais same thing […] sinon
@@ -653,8 +653,8 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
     internes : le rendre privé, ou retirer ce qui ne doit pas être lu. Compte GitHub verrouillé : à régler.
 13. **Notifications au commerçant** (courriel ou texto à chaque réponse) : il faut choisir un service d'envoi, possiblement payant.
 14. **De vraies photographies autorisées** pour le site public, et le sort de la banque d'images générées des aperçus privés.
-15. ~~Mise en production des phases 1 à 3~~ : faite le 30 décembre 2026 en soirée, sur sa phrase « tu peux tout poster ». Pour revenir en
-    arrière : annuler la fusion dans `main` (la version d'avant est `ef3afefe-3655-4edd-91b7-e6f319c05402`) ; les schémas ajoutés
+15. **Mise en production des phases 1 à 3** : demande de fusion nº 91, préparée le 30 décembre 2026 en soirée sur sa phrase « tu peux tout
+    poster ». La base est prête ; le site change dès que la demande est fusionnée dans `main`. Pour revenir en arrière ensuite : annuler la fusion dans `main` (la version d'avant est `ef3afefe-3655-4edd-91b7-e6f319c05402`) ; les schémas ajoutés
     ne gênent pas l'ancien code. En production, Atlas Monitor reste éteint (aucun déclencheur planifié) et aucun employé n'existe.
 
 **Toujours en attente depuis les phases précédentes** : valider les phases 1 et 2 en préproduction, y compris sur un iPhone
