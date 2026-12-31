@@ -586,7 +586,7 @@ retirée en production (demande de fusion 88).
 | | Identifiant | État |
 | --- | --- | --- |
 | Worker de production | `studioatlasrimouski` | en ligne ; dernier déploiement le 22 décembre 2026 à 01 h 13 UTC (commit `b38aaf5`), inchangé par les phases 1 à 3 |
-| Base de production | D1 `atlas-admin` | schémas `0001` à `0004` appliqués ; `0005_equipe.sql` et `0006_phase3.sql` **pas appliqués** ; 11 aperçus de vrais commerces, **archivés le 30 décembre 2026** à la demande du propriétaire (copie gardée hors du dépôt ; signet D1 d'avant : `000000f8-00000000-00005151-250a36010bcc007d2ebcaa8baf4068e7`) ; aucun commerce inventé, aucun client, aucun message |
+| Base de production | D1 `atlas-admin` | schémas `0001` à `0006` appliqués (`0005` et `0006` le 30 décembre 2026 en soirée ; signet D1 d'avant : `00000101-00000000-00005152-b2a6c7fba75649ba2eca904160f4a636`) ; tables et colonnes identiques à la préproduction ; 11 aperçus de vrais commerces, **archivés le 30 décembre 2026** à la demande du propriétaire (copie gardée hors du dépôt ; signet D1 d'avant : `000000f8-00000000-00005151-250a36010bcc007d2ebcaa8baf4068e7`) ; aucun commerce inventé, aucun client, aucun message |
 | Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) ; **aucune liaison d'envoi de courriel** depuis la phase 3 |
 | Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql`. **Aucun commerce** depuis le 22 décembre 2026 (23 h 20 UTC) : ses 22 commerces inventés et tout ce qui s'y rattachait (dossiers, demandes, journal, compte d'essai) ont été retirés. Restent le compte d'essai du propriétaire et sa clé d'accès, sans commerce. Retour en arrière possible 7 jours par l'historique de D1, signet `0000020c-00000000-00005149-6b7c76dce6793b974b960ebe29d4b164` |
 | Photos de préproduction | KV `atlas-preprod-images` | 127 photos d'exemple copiées, aucune d'un vrai commerce |
@@ -653,8 +653,9 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
     internes : le rendre privé, ou retirer ce qui ne doit pas être lu. Compte GitHub verrouillé : à régler.
 13. **Notifications au commerçant** (courriel ou texto à chaque réponse) : il faut choisir un service d'envoi, possiblement payant.
 14. **De vraies photographies autorisées** pour le site public, et le sort de la banque d'images générées des aperçus privés.
-15. **Mise en production** des phases 1 à 3 : appliquer les schémas `0005` et `0006` à la base de production, puis fusionner.
-    Rien de cela n'est autorisé pour l'instant.
+15. ~~Mise en production des phases 1 à 3~~ : faite le 30 décembre 2026 en soirée, sur sa phrase « tu peux tout poster ». Pour revenir en
+    arrière : annuler la fusion dans `main` (la version d'avant est `ef3afefe-3655-4edd-91b7-e6f319c05402`) ; les schémas ajoutés
+    ne gênent pas l'ancien code. En production, Atlas Monitor reste éteint (aucun déclencheur planifié) et aucun employé n'existe.
 
 **Toujours en attente depuis les phases précédentes** : valider les phases 1 et 2 en préproduction, y compris sur un iPhone
 dans Safari ; une protection Cloudflare Access sur `/employee` et le cinquième déclencheur planifié pour la production ;
