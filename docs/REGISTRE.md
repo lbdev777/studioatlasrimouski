@@ -3,7 +3,7 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 30 décembre 2026, en fin de soirée (heure de Rimouski). **Le nouveau site est en production** depuis 21 h 59, et les photos de Rimouski depuis 22 h 30 (demande de fusion nº 92).
+Dernière mise à jour : 30 décembre 2026, en fin de soirée (heure de Rimouski). **Le nouveau site est en production** depuis 21 h 59, les photos de Rimouski depuis 22 h 30 (demande nº 92), les mots clés et la preuve de Search Console depuis 22 h 40 (demande nº 93).
 
 **En production depuis le 30 décembre 2026, 21 h 59 (31 décembre, 02 h 59 UTC).** Le propriétaire a répondu « Oui, mets en ligne » à la question
 posée en clair (nouveau site, nouvelle console, prix de 30 $, 49 $ et 79 $). La demande de fusion nº 91 est fusionnée dans `main` (commit `3694741`),
@@ -32,8 +32,26 @@ sont donc faites.
 - **Mots clés dans les pages** (ceux que les gens tapent n'y étaient pas, mot pour mot) : « Création de site web à Rimouski » dans le titre et la
   description de l'accueil, « studio de création de sites web » dans le texte de l'accueil, « conception de sites web » et « agence web » dans
   « À propos ». Pas de balise de mots clés (Google l'ignore), pas de texte caché, pas de répétition.
+- **Fait le 30 décembre 2026 entre 22 h 40 et 22 h 55** : fusion nº 93 (commit `d136fbf` de `main`, version du Worker
+  `6d4ad05e-1376-4157-84dc-d9687b34a341`) ; propriété **validée** par la balise ; `sitemap.xml` envoyé (« Opération effectuée », 16 pages
+  découvertes) ; indexation demandée pour dix pages : l'accueil, Forfaits, Demande d'aperçu, À propos, Notre service et les cinq pages par métier.
+- **Constat dans Search Console** : seul l'accueil était indexé. L'ancien site (en ligne jusqu'au 30 décembre) déclarait des adresses canoniques
+  en `.html` (`/forfaits.html`), alors que le serveur redirige ces adresses vers la forme courte : Google classait donc Forfaits, À propos et les
+  pages par métier comme « autre page avec balise canonique correcte », sans les indexer. Le nouveau site déclare la forme courte, comme le plan du
+  site : c'est corrigé à la source, et la réindexation est demandée. À revoir dans Search Console dans une à deux semaines.
 - **Aucune promesse de première position** : le site est neuf, Google met des jours ou des semaines à l'indexer, et le rang dépend aussi de ce
   que le studio n'a pas encore (fiche d'entreprise Google, liens d'autres sites d'ici, avis de clients).
+
+**Comparaison des prix corrigée, 30 décembre 2026, 23 h.** Le propriétaire a montré deux annonces payées qui sortent à Rimouski pour
+« création de site web » : une page autour de 500 $ (domaine et hébergement en sus) et des modèles à 790 $. L'accueil disait « Un site acheté :
+1 500 $ à 5 000 $ » : le bas de la fourchette était trop haut. Il devient **500 $ à 5 000 $** (`MARCHE` dans `outils/argumentaire.py`), la tour de
+l'image est refaite à cette hauteur (`outils/ville/vues.py`), et le texte dit ce qui s'ajoute (domaine, hébergement, changements). Le titre « Moins
+cher qu'un site acheté » reste vrai pour la première année (459 $ contre 500 $ et plus) ; au-delà, un site payé une fois peut revenir moins cher.
+Fait sur sa consigne du même soir : carte blanche, sans dépense, pendant qu'il dort.
+
+**Ce qui attend que son ordinateur soit ouvert** (Chrome n'était plus joignable à 23 h 08, et la production n'est pas joignable d'ici) : la demande
+d'aperçu d'essai sur le vrai site, la publication de lancement sur la page Facebook, la fiche d'entreprise Google. Les trois textes de la
+publication sont prêts dans la conversation.
 
 **Chemin d'une demande en production, regardé le 30 décembre 2026 sans rien envoyer.** La liaison d'envoi de courriel du Worker existe, le routage des
 courriels du domaine est actif et l'adresse du studio est vérifiée : une demande d'aperçu doit donc arriver dans la console et dans la boîte du studio.
@@ -623,7 +641,7 @@ retirée en production (demande de fusion 88).
 
 | | Identifiant | État |
 | --- | --- | --- |
-| Worker de production | `studioatlasrimouski` | en ligne ; version `16c54614-5d1a-48b0-9537-b66be7a513ca`, déployée le 31 décembre 2026 à 03 h 30 UTC par la fusion de la demande nº 92 (commit `003b15c` de `main`) : les photos de Rimouski. Avant : `f932ec01-b83b-4f64-8b8a-4979b94b2af4` (demande nº 91, 02 h 59 UTC : phases 1 à 3, maquette de Rimouski, nouvelle console), et `ef3afefe-3655-4edd-91b7-e6f319c05402` (22 décembre). Aucun déclencheur planifié |
+| Worker de production | `studioatlasrimouski` | en ligne ; version `6d4ad05e-1376-4157-84dc-d9687b34a341`, déployée le 31 décembre 2026 à 03 h 40 UTC par la fusion de la demande nº 93 (commit `d136fbf` de `main`) : mots clés et preuve de Search Console. Avant : `16c54614-5d1a-48b0-9537-b66be7a513ca` (demande nº 92, 03 h 30 UTC : les photos de Rimouski), `f932ec01-b83b-4f64-8b8a-4979b94b2af4` (demande nº 91, 02 h 59 UTC : phases 1 à 3, maquette de Rimouski, nouvelle console), et `ef3afefe-3655-4edd-91b7-e6f319c05402` (22 décembre). Aucun déclencheur planifié |
 | Base de production | D1 `atlas-admin` | schémas `0001` à `0006` appliqués (`0005` et `0006` le 30 décembre 2026 en soirée ; signet D1 d'avant : `00000101-00000000-00005152-b2a6c7fba75649ba2eca904160f4a636`) ; tables et colonnes identiques à la préproduction ; 11 aperçus de vrais commerces, **archivés le 30 décembre 2026** à la demande du propriétaire (copie gardée hors du dépôt ; signet D1 d'avant : `000000f8-00000000-00005151-250a36010bcc007d2ebcaa8baf4068e7`) ; aucun commerce inventé, aucun client, aucun message |
 | Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) ; **aucune liaison d'envoi de courriel** depuis la phase 3 |
 | Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql`. **Aucun commerce** depuis le 22 décembre 2026 (23 h 20 UTC) : ses 22 commerces inventés et tout ce qui s'y rattachait (dossiers, demandes, journal, compte d'essai) ont été retirés. Restent le compte d'essai du propriétaire et sa clé d'accès, sans commerce. Retour en arrière possible 7 jours par l'historique de D1, signet `0000020c-00000000-00005149-6b7c76dce6793b974b960ebe29d4b164` |
