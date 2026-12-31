@@ -48,6 +48,9 @@ await essai("Chaque page répond, a un seul titre principal, un titre et une des
     titres.add(t); descriptions.add(d);
     assert.ok(/<html lang="fr-CA">/.test(r.texte) && /og:title/.test(r.texte) && /og:image/.test(r.texte), "langue et métadonnées sociales : " + p);
     for (const [, alt] of r.texte.matchAll(/<img\b(?![^>]*\balt=)[^>]*>/g)) assert.fail("image sans texte de remplacement : " + p + alt);
+    // Une vraie photo ne paraît jamais sans son auteur et sa licence.
+    const sansFigures = r.texte.replace(/<figure class="photo[^"]*">(.*?)<\/figure>/gs, (m, f) => { assert.match(f, /Photo : <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+"[^>]*>[^<]+<\/a>, <a href="https:\/\/creativecommons\.org\/licenses\/[^"]+"/, "photo sans crédit : " + p); return ""; });
+    assert.ok(!sansFigures.includes("/vues/photo-"), "photo hors d'une figure créditée : " + p);
   }
   assert.equal((await appel("/une-page-qui-n-existe-pas")).status, 404);
 });
@@ -64,7 +67,7 @@ await essai("Navigation : Notre service, Forfaits, Engagements, À propos, Conta
 await essai("Chaque lien interne mène à une page qui existe, et chaque ancre à un endroit qui existe", async () => {
   const vus = new Map(), page = async (c) => { if (!vus.has(c)) { let r = await appel(c); if (r.status === 307 || r.status === 308) r = await appel(r.headers.location); vus.set(c, r); } return vus.get(c); };
   let n = 0;
-  for (const p of PAGES) for (const [, lien] of html[p].matchAll(/href="(\/[^"]*)"/g)) {
+  for (const p of PAGES) for (const [, lien] of html[p].matchAll(/(?:href|src|srcset)="(\/[^"]*)"/g)) {   // les images et les scripts aussi
     const [chemin, ancre] = lien.split("#"), c = chemin.split("?")[0];
     if (c === "/client") continue;                                 // le portail : une autre application, essayée à part
     const r = await page(c); n++;

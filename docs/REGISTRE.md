@@ -3,7 +3,24 @@
 Ce registre dit où en est chaque partie de la plateforme, avec la preuve. Il est mis à jour à la fin
 de chaque phase. Une chose n'est « vérifiée » que si un essai ou une commande le montre.
 
-Dernière mise à jour : 30 décembre 2026, en soirée (heure de Rimouski), avec la maquette de Rimouski ; mise en production préparée (demande de fusion nº 91).
+Dernière mise à jour : 30 décembre 2026, en fin de soirée (heure de Rimouski). **Le nouveau site est en production** depuis 21 h 59, et les photos de Rimouski y partent par la demande de fusion nº 92.
+
+**En production depuis le 30 décembre 2026, 21 h 59 (31 décembre, 02 h 59 UTC).** Le propriétaire a répondu « Oui, mets en ligne » à la question
+posée en clair (nouveau site, nouvelle console, prix de 30 $, 49 $ et 79 $). La demande de fusion nº 91 est fusionnée dans `main` (commit `3694741`),
+version du Worker `f932ec01-b83b-4f64-8b8a-4979b94b2af4`. Vérifié ensuite dans Chrome sur studioatlasrimouski.ca : les pages publiques, la console et
+l'entrée du portail répondent, les fichiers du dépôt ne sont pas servis, les anciens aperçus ne répondent plus. Aucun formulaire n'a été envoyé en
+production. Pour revenir en arrière : annuler cette fusion dans `main` (la version d'avant est `ef3afefe-3655-4edd-91b7-e6f319c05402`).
+
+**Photos de Rimouski, 30 décembre 2026, 21 h 51.** Le propriétaire a envoyé huit photos de la ville. Ses réponses : la maquette reste en haut de
+l'accueil et de vraies photos s'ajoutent dans les pages ; ses huit photos viennent d'Internet, donc **elles ne sont pas mises en ligne** et ne sont
+pas dans le dépôt. À leur place, quatre photos du même genre prises sur Wikimedia Commons, sous licence libre vérifiée sur la page de chacune,
+recadrées, créditées sous l'image (auteur, licence, lien) : le centre-ville vu des airs à l'accueil, la promenade, le phare de Pointe-au-Père et un
+coucher de soleil sur le fleuve dans « À propos ». Détail : `vues/CREDITS.txt`, liste `PHOTOS` dans `outils/site.py`. Un essai refuse une photo sans
+crédit. Il a vu le résultat et a répondu « publish everything » à 22 h 27 : **les photos partent en production** par la demande de fusion nº 92
+(rien d'autre ne change : ni le Worker, ni la base, ni les prix). Ses propres photos, prises au cellulaire, pourront les remplacer.
+Vérifié ce soir-là sur ce code : `essais/lancer.sh` (portail 55, bureau 10, équipe 23, site public 10, phase 3 23), `essais/vitrine-ecran.py` (235
+vérifications à 390, 768 et 1440 points), `essais/phase3-film.py` (59), puis l'accueil et « À propos » ouverts en préproduction dans Chrome (photos
+servies, aucune image cassée). Pas vérifié : un vrai iPhone, Safari, Firefox.
 
 **Réponse du propriétaire aux quatre designs, 30 décembre 2026, 20 h 21** : « la rue est beau mais look beaucoup trop AI generated, la
 carte est belle aussi mais on est dans le futur pas dans le passé, le facturier est moyen, une journée est beau mais same thing […] sinon
@@ -585,7 +602,7 @@ retirée en production (demande de fusion 88).
 
 | | Identifiant | État |
 | --- | --- | --- |
-| Worker de production | `studioatlasrimouski` | en ligne ; dernier déploiement le 22 décembre 2026 à 01 h 13 UTC (commit `b38aaf5`), inchangé par les phases 1 à 3 |
+| Worker de production | `studioatlasrimouski` | en ligne ; version `f932ec01-b83b-4f64-8b8a-4979b94b2af4`, déployée le 31 décembre 2026 à 02 h 59 UTC par la fusion de la demande nº 91 (commit `3694741` de `main`) : phases 1 à 3, maquette de Rimouski, nouvelle console. Version d'avant : `ef3afefe-3655-4edd-91b7-e6f319c05402` (22 décembre). Aucun déclencheur planifié |
 | Base de production | D1 `atlas-admin` | schémas `0001` à `0006` appliqués (`0005` et `0006` le 30 décembre 2026 en soirée ; signet D1 d'avant : `00000101-00000000-00005152-b2a6c7fba75649ba2eca904160f4a636`) ; tables et colonnes identiques à la préproduction ; 11 aperçus de vrais commerces, **archivés le 30 décembre 2026** à la demande du propriétaire (copie gardée hors du dépôt ; signet D1 d'avant : `000000f8-00000000-00005151-250a36010bcc007d2ebcaa8baf4068e7`) ; aucun commerce inventé, aucun client, aucun message |
 | Worker de préproduction | `studioatlasrimouski-preprod` | déployé par la branche `preprod` ; déclencheur planifié `*/2 * * * *` (ronde d'Atlas Monitor) ; **aucune liaison d'envoi de courriel** depuis la phase 3 |
 | Base de préproduction | D1 `atlas-preprod` | schémas jusqu'à `0006_phase3.sql`. **Aucun commerce** depuis le 22 décembre 2026 (23 h 20 UTC) : ses 22 commerces inventés et tout ce qui s'y rattachait (dossiers, demandes, journal, compte d'essai) ont été retirés. Restent le compte d'essai du propriétaire et sa clé d'accès, sans commerce. Retour en arrière possible 7 jours par l'historique de D1, signet `0000020c-00000000-00005149-6b7c76dce6793b974b960ebe29d4b164` |
@@ -632,10 +649,11 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
 
 **Phase 3, à valider ou à trancher** (rien de tout cela n'a été décidé à votre place) :
 
-1. **La direction artistique du site public** : la maquette de Rimouski (30 décembre 2026) est faite d'après sa réponse, mais il ne
-   l'a pas encore vue. À confirmer.
+1. **La direction artistique du site public** : la maquette de Rimouski est en ligne depuis le 30 décembre 2026. Il a choisi de la
+   garder en haut de l'accueil (« Photos et maquette ») ; il n'a pas encore dit ce qu'il en pense dans ses mots.
 2. **Les nouveaux forfaits et leurs prix** : Essentiel 30 $ et 99 $, Professionnel 49 $ et 149 $, Signature 79 $ et 199 $, Sur mesure
-   sur soumission ; inclusions et nombre de modifications par mois (2, 3, 4).
+   sur soumission ; inclusions et nombre de modifications par mois (2, 3, 4). Les prix par mois (30 $, 49 $, 79 $) sont en ligne
+   avec son accord du 30 décembre 2026 ; les frais de création et les inclusions n'ont pas été nommés dans la question.
 3. **Le tarif hors forfait** : 15 $ par tranche de 30 minutes. C'est une proposition, affichée au commerçant dans son portail.
 4. **Les objectifs internes** : 10 minutes par modification (Essentiel, Professionnel), 15 (Signature). Jamais publics.
 5. **« Création offerte si vous gardez l'aperçu qu'on a préparé »** : reprise des règles existantes, pour l'Essentiel seulement.
@@ -646,21 +664,17 @@ remplace. Pour les remettre : `previews_enabled: true` dans la configuration de 
    telle quelle, ou l'écrire dans les conditions.
 8. **« On répond en un jour ouvrable »**, écrit sur le site public (demande d'aperçu, soutien) : c'est un engagement à tenir.
 9. **Les anciens aperçus au forfait « Professionnel » de l'ancienne grille** afficheraient 49 $ au lieu de 60 $ le jour d'une mise
-   en production. Aucun contrat existant n'a été modifié.
+   en production. Aucun contrat existant n'a été modifié. Sans effet aujourd'hui : les 11 aperçus sont archivés.
 10. **Les trois secrets** `CLE_SESSIONS`, `CLE_CODES`, `CLE_TOTP` : à poser dans Cloudflare (préproduction, puis production).
 11. **Une première sauvegarde indépendante de la production** avec `outils/sauvegarde.sh`.
 12. **Le dépôt GitHub public**, dont l'historique contient une page préparée pour un vrai prospect (Maison Clara) et les objectifs
     internes : le rendre privé, ou retirer ce qui ne doit pas être lu. Compte GitHub verrouillé : à régler.
 13. **Notifications au commerçant** (courriel ou texto à chaque réponse) : il faut choisir un service d'envoi, possiblement payant.
-14. **De vraies photographies autorisées** pour le site public, et le sort de la banque d'images générées des aperçus privés.
-15. **Mise en production des phases 1 à 3** : demande de fusion nº 91, préparée le 30 décembre 2026 en soirée sur sa phrase « tu peux tout
-    poster ». La base est prête ; le site change dès que la demande est fusionnée dans `main`. Pour revenir en arrière ensuite : annuler la fusion dans `main` (la version d'avant est `ef3afefe-3655-4edd-91b7-e6f319c05402`) ; les schémas ajoutés
-    ne gênent pas l'ancien code. En production, Atlas Monitor reste éteint (aucun déclencheur planifié) et aucun employé n'existe.
+14. **Remplacer les photos de Rimouski par les siennes**, s'il en prend (celles de Wikimedia Commons sont en production, avec leur crédit).
+    Le sort de la banque d'images générées des aperçus privés reste à décider.
 
-**Toujours en attente depuis les phases précédentes** : valider les phases 1 et 2 en préproduction, y compris sur un iPhone
-dans Safari ; une protection Cloudflare Access sur `/employee` et le cinquième déclencheur planifié pour la production ;
-l'immatriculation au Registraire des entreprises ; l'annexe au contrat sur les renseignements personnels, à faire relire par un
-juriste ; le consentement avant toute prospection par courriel ou par texto ; un test d'intrusion par une firme.
+Réglé le 30 décembre 2026 : la **mise en production des phases 1 à 3** (ancien point 15), faite à 21 h 59 sur son « Oui, mets en ligne ». En
+production, Atlas Monitor reste éteint (aucun déclencheur planifié) et aucun employé n'existe.
 
 ## Dépenses
 

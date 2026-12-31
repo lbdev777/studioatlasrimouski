@@ -427,6 +427,19 @@ h2.h3{margin-top:clamp(28px,4vw,48px)}
 .texte li p+p{font-size:.9375rem;color:var(--gris)}
 .texte li>b:first-child{display:block;color:var(--encre)}
 
+/* De vraies photos de Rimouski, sous licence libre. Chacune porte son crédit (vues/CREDITS.txt). */
+.photo{position:relative}
+.photo img{width:100%;height:auto;border-radius:5px}
+.photo figcaption{margin-top:8px;font-size:.9375rem;line-height:1.4;color:var(--gris)}
+.coin{padding-top:clamp(64px,8.6vw,136px)}
+.photo-large img{border-radius:0}
+.photo-large figcaption{position:absolute;left:0;bottom:0;margin:0;max-width:100%;padding:9px 16px 10px max(var(--g),calc((100vw - var(--w))/2));background:rgb(7 23 58/.82);color:#fff;border-top-right-radius:5px}
+.photo-large figcaption a:hover{color:#fff;text-decoration-thickness:3px}
+.cote{display:grid;grid-template-columns:minmax(0,44em) minmax(0,1fr);gap:clamp(32px,5vw,88px);align-items:start}
+.photos{display:grid;gap:clamp(22px,2.4vw,34px)}
+@media (max-width:1099px){.cote{grid-template-columns:minmax(0,1fr)}.photos{max-width:44em}}
+@media (max-width:799px){.photo-large figcaption{position:static;padding:10px var(--g) 0;background:none;color:var(--gris)}.photo-large figcaption a:hover{color:var(--signal-f)}.coin{padding-bottom:28px}}
+
 /* Pied : Rimouski, la nuit */
 .pied{position:relative;background:var(--nuit);color:#fff;font-size:1.0625rem;padding-bottom:28px}
 .pied-ville{width:100%;height:clamp(190px,24vw,420px);object-fit:cover;object-position:50% 40%;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
