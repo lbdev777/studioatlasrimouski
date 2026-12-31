@@ -17,6 +17,9 @@ pas dans le dépôt. À leur place, quatre photos du même genre prises sur Wiki
 recadrées, créditées sous l'image (auteur, licence, lien) : le centre-ville vu des airs à l'accueil, la promenade, le phare de Pointe-au-Père et un
 coucher de soleil sur le fleuve dans « À propos ». Détail : `vues/CREDITS.txt`, liste `PHOTOS` dans `outils/site.py`. Un essai refuse une photo sans
 crédit. **En préproduction seulement** : la mise en production attend son accord. Ses propres photos, prises au cellulaire, pourront les remplacer.
+Vérifié ce soir-là sur ce code : `essais/lancer.sh` (portail 55, bureau 10, équipe 23, site public 10, phase 3 23), `essais/vitrine-ecran.py` (235
+vérifications à 390, 768 et 1440 points), `essais/phase3-film.py` (59), puis l'accueil et « À propos » ouverts en préproduction dans Chrome (photos
+servies, aucune image cassée). Pas vérifié : un vrai iPhone, Safari, Firefox.
 
 **Réponse du propriétaire aux quatre designs, 30 décembre 2026, 20 h 21** : « la rue est beau mais look beaucoup trop AI generated, la
 carte est belle aussi mais on est dans le futur pas dans le passé, le facturier est moyen, une journée est beau mais same thing […] sinon
