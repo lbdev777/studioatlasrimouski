@@ -5,11 +5,12 @@
 
 Tout le site sort d'ici : un seul en-tête, un seul pied, et les forfaits lus dans worker/forfaits.json, la source que
 le portail et la console lisent aussi. Changer un prix là-bas le change partout ; aucun prix n'est écrit ici en dur.
-Aucun commerce inventé, aucune photo générée : le site montre le service, le portail (captures/) et nos engagements.
+Aucun commerce inventé, aucune photo générée : le site montre le service, le portail (captures/), nos engagements, la maquette
+de Rimouski (vues/) et de vraies photos de la ville, sous licence libre et créditées une à une (PHOTOS, vues/CREDITS.txt).
 Les textes légaux viennent de outils/textes/. Aucun script n'est écrit dans les pages : seulement /atlas.js et /stats.js.
 """
 import datetime, html, json, os, re, sys
-from urllib.parse import quote_plus
+from urllib.parse import quote, quote_plus
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -154,6 +155,28 @@ def capture(nom, charge="lazy"):
     return '<span class="tel"><img src="/captures/portail-%s.jpg" width="780" height="1688" alt="%s" loading="%s" decoding="async"></span>' % (nom, e(CAPTURES[nom][0]), charge)
 
 
+# De vraies photos de Rimouski, de Wikimedia Commons : texte de remplacement, légende, auteur, page d'origine, licence.
+# Une photo n'entre ici qu'avec une licence libre vérifiée sur sa page. Le détail est dans vues/CREDITS.txt.
+PHOTOS = {
+    "centre-ville": ("Le centre-ville de Rimouski vu des airs : la promenade qui longe le fleuve, la cathédrale et les collines derrière",
+                     "Le centre-ville de Rimouski, vu du fleuve.", "Quintin Soloviev", "File:Rimouski,_Quebec.jpg", "CC BY 4.0", "by/4.0"),
+    "promenade": ("Un belvédère blanc et le trottoir de bois de la promenade de la mer, devant le fleuve à marée basse",
+                  "Un belvédère de la promenade de la mer.", "Jeangagnon", "File:Estran_de_Rimouski_004.jpg", "CC BY-SA 3.0", "by-sa/3.0"),
+    "phare": ("Le phare blanc et rouge de Pointe-au-Père, entouré de maisons blanches, vu de l'eau",
+              "Le phare de Pointe-au-Père.", "Jiaqian AirplaneFan", "File:Lighthouse_in_Pointe-au-Père,_Rimouski_-_panoramio.jpg", "CC BY 3.0", "by/3.0"),
+    "coucher": ("Un coucher de soleil orangé sur le fleuve à marée basse, vu de Rimouski",
+                "Le fleuve à marée basse, au coucher du soleil.", "Simon Villeneuve", "File:Coucher_de_soleil_à_Rimouski_11.JPG", "CC BY-SA 3.0", "by-sa/3.0"),
+}
+
+
+def photo(cle, classe="", image=None):
+    alt, legende, auteur, fichier, licence, cc = PHOTOS[cle]
+    image = image or '<img src="/vues/photo-%s.webp" width="1100" height="733" alt="%s" loading="lazy" decoding="async">' % (cle, e(alt))
+    return ('<figure class="photo%s">%s<figcaption>%s Photo : <a href="https://commons.wikimedia.org/wiki/%s" rel="noopener">%s</a>, '
+            '<a href="https://creativecommons.org/licenses/%s/deed.fr" rel="noopener">%s</a>, recadrée.</figcaption></figure>') % (
+        classe and " " + classe, image, legende, quote(fichier, safe=":,_-"), auteur, cc, licence)
+
+
 def prix_mois(f):
     return '<span class="prix">%s <small>par mois</small></span>' % argent(f["mois"]) if f["mois"] is not None else '<span class="prix prix-mots">Sur soumission</span>'
 
@@ -236,6 +259,8 @@ def accueil():
             "Jusqu'à %d sections" % f["sections"] if f["sections"] else "On vous dit ce qui se fait, et comment",
             "%d modifications simples par mois, faites par nous" % f["modifs"] if f["modifs"] else "Le prix est écrit avant de commencer") for f in FORFAITS)
     tours, details = comparaison()
+    ici = photo("centre-ville", "photo-large", '<picture><source media="(max-width:799px)" srcset="/vues/photo-centre-ville-m.webp" width="1100" height="880">'
+                '<img src="/vues/photo-centre-ville.webp" width="2205" height="980" alt="%s" loading="lazy" decoding="async"></picture>' % e(PHOTOS["centre-ville"][0]))
     corps = f'''
 <section class="scene" id="scene" aria-labelledby="t-scene">
  <div class="scene-cadre"><picture><source media="(max-aspect-ratio:1/1)" srcset="/vues/rimouski-m.webp" width="1200" height="1900"><img class="scene-jour" src="/vues/rimouski-l.webp" width="2560" height="1440" alt="Le centre-ville de Rimouski vu du ciel, en maquette blanche : le fleuve, la cathédrale et la rue Saint-Germain" fetchpriority="high"></picture></div>
@@ -300,6 +325,12 @@ def accueil():
   <p class="chapo">Ce qu’on promet est écrit noir sur blanc, et ce qu’on ne promet pas aussi. <a href="/engagements">Lire nos engagements</a></p></div>
  {faq(QUESTIONS)}
 </div></section>
+
+<section class="coin" aria-labelledby="t-ici">
+ <div class="w entete-deux"><h2 id="t-ici">Un studio d’ici, pour les commerces d’ici.</h2>
+  <p class="chapo">Studio Atlas est à Rimouski. On sert les commerces de Rimouski, du Bic, de Pointe-au-Père, de Sainte-Luce, de Mont-Joli et des environs. <a href="/a-propos">À propos du studio</a></p></div>
+ {ici}
+</section>
 
 <section class="bande bande-rouge" id="projet" aria-labelledby="t-fin"><div class="w rail">
  <div><h2 id="t-fin">Racontez-nous votre projet.</h2>
@@ -876,7 +907,9 @@ def prose(nom):
 
 def textes():
     for nom, titre, description, courant in TEXTES:
-        page(nom + ".html", titre, description, '<section class="bande bande-texte"><div class="w"><article class="texte">%s</article></div></section>' % prose(nom), courant=courant)
+        # À propos : le texte à gauche, de vraies photos du coin à droite (dessous sur un cellulaire).
+        cote = '<aside class="photos" aria-label="Rimouski en photos">%s</aside>' % "".join(photo(k) for k in ("promenade", "phare", "coucher")) if nom == "a-propos" else ""
+        page(nom + ".html", titre, description, '<section class="bande bande-texte"><div class="w%s"><article class="texte">%s</article>%s</div></section>' % (cote and " cote", prose(nom), cote), courant=courant)
 
 
 def introuvable():

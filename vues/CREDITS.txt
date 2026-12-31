@@ -1,0 +1,27 @@
+Photos de Rimouski utilisées sur le site de Studio Atlas Rimouski
+
+Toutes viennent de Wikimedia Commons, sous licence libre. Chacune a été recadrée et réduite ; aucune autre retouche.
+Les versions recadrées des photos CC BY-SA restent sous la même licence que l'originale.
+
+photo-centre-ville.webp, photo-centre-ville-m.webp
+  « Rimouski, Quebec.jpg », par Quintin Soloviev, 16 août 2026. Licence CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Rimouski,_Quebec.jpg
+  https://creativecommons.org/licenses/by/4.0/deed.fr
+
+photo-promenade.webp
+  « Estran de Rimouski 004.jpg », par Jeangagnon, 10 juillet 2015. Licence CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Estran_de_Rimouski_004.jpg
+  https://creativecommons.org/licenses/by-sa/3.0/deed.fr
+
+photo-phare.webp
+  « Lighthouse in Pointe-au-Père, Rimouski - panoramio.jpg », par Jiaqian AirplaneFan. Licence CC BY 3.0.
+  https://commons.wikimedia.org/wiki/File:Lighthouse_in_Pointe-au-P%C3%A8re,_Rimouski_-_panoramio.jpg
+  https://creativecommons.org/licenses/by/3.0/deed.fr
+
+photo-coucher.webp
+  « Coucher de soleil à Rimouski 11.JPG », par Simon Villeneuve, 31 mai 2015. Licence CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Coucher_de_soleil_%C3%A0_Rimouski_11.JPG
+  https://creativecommons.org/licenses/by-sa/3.0/deed.fr
+
+Les autres images du dossier (rimouski-*, nuit-*, prix-*, les forfaits, plan.svg, ville-*.json) sont la maquette 3D du studio,
+bâtie à partir des données d'OpenStreetMap (© les contributeurs d'OpenStreetMap, licence ODbL). Voir outils/ville/LISEZMOI.md.
