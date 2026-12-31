@@ -62,6 +62,8 @@ await essai("Navigation : Notre service, Forfaits, Engagements, À propos, Conta
     assert.match(html[p], /<a class="btn btn-rouge tete-btn" href="\/demande-apercu">/, p);
   }
   assert.match(html["/"], /href="\/partenaires"/, "les partenaires restent accessibles, hors du menu principal");
+  // La preuve de propriété de Google Search Console reste sur l'accueil : sans elle, le site sort de Search Console.
+  assert.match(html["/"], /<meta name="google-site-verification" content="[\w-]{40,}">/, "balise de Google Search Console");
 });
 
 await essai("Chaque lien interne mène à une page qui existe, et chaque ancre à un endroit qui existe", async () => {

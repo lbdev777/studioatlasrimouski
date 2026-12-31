@@ -21,6 +21,20 @@ crédit. Il a vu le résultat et a répondu « publish everything » à 22 h 27 
 **Fait à 22 h 30** (31 décembre, 03 h 30 UTC) : commit `003b15c` de `main`, version du Worker `16c54614-5d1a-48b0-9537-b66be7a513ca`. Vérifié dans Chrome
 sur studioatlasrimouski.ca : les pages publiques répondent, les cinq photos sont servies avec leur crédit, les fichiers du dépôt ne le sont pas.
 
+**Google Search Console et mots clés, 30 décembre 2026, 22 h 31.** Demande du propriétaire : « make sure de publier sur google search console
+tous les mots clés […] pour que notre site sorte premier ». Search Console ne reçoit pas de mots clés : Google les lit dans les pages. Deux choses
+sont donc faites.
+
+- **Search Console** : la propriété `https://studioatlasrimouski.ca/` est ajoutée dans le compte Google déjà ouvert dans son Chrome (celui qui
+  contient underhyped.net). La preuve de propriété est la balise `google-site-verification` de l'accueil (`GOOGLE` dans `outils/site.py`, gardée par
+  un essai) : l'enlever fait sortir le site de Search Console. Ensuite : validation, envoi de `sitemap.xml`, demande d'indexation de l'accueil.
+  La validation par le DNS n'a pas été utilisée (la lecture des enregistrements DNS a été refusée par le mode automatique ; rien n'a été contourné).
+- **Mots clés dans les pages** (ceux que les gens tapent n'y étaient pas, mot pour mot) : « Création de site web à Rimouski » dans le titre et la
+  description de l'accueil, « studio de création de sites web » dans le texte de l'accueil, « conception de sites web » et « agence web » dans
+  « À propos ». Pas de balise de mots clés (Google l'ignore), pas de texte caché, pas de répétition.
+- **Aucune promesse de première position** : le site est neuf, Google met des jours ou des semaines à l'indexer, et le rang dépend aussi de ce
+  que le studio n'a pas encore (fiche d'entreprise Google, liens d'autres sites d'ici, avis de clients).
+
 **Chemin d'une demande en production, regardé le 30 décembre 2026 sans rien envoyer.** La liaison d'envoi de courriel du Worker existe, le routage des
 courriels du domaine est actif et l'adresse du studio est vérifiée : une demande d'aperçu doit donc arriver dans la console et dans la boîte du studio.
 **Aucune vraie demande n'a encore été envoyée en production** (la table des messages était vide avant la mise en ligne) : le propriétaire doit en faire
