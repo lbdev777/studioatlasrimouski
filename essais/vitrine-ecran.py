@@ -17,7 +17,7 @@ W = os.environ.get("WRANGLER", "npx wrangler").split()
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else None
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["/", "/notre-service", "/forfaits", "/demande-apercu", "/engagements", "/a-propos", "/contact", "/partenaires", "/cybersecurite", "/conditions", "/confidentialite",
-         "/site-web-restaurant-rimouski", "/site-web-boutique-rimouski", "/page-introuvable"]
+         "/site-web-restaurant-rimouski", "/site-web-boutique-rimouski", "/site-web-clinique-rimouski", "/creation-site-web-matane", "/page-introuvable"]
 LARGEURS = [(390, 844, True), (768, 1024, True), (1440, 900, False)]
 ok, rates = 0, []
 

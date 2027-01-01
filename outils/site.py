@@ -23,6 +23,8 @@ SITE = "https://studioatlasrimouski.ca"
 GOOGLE = "zvE5QcclJ90yfhDCoFcSDqBj74o7hRbaM73qEz5h8Ro"
 COURRIEL = "studioatlasrimouski@gmail.com"
 JOUR = datetime.date.today().isoformat()
+_j = datetime.date.today()
+REVISE = "%s %s %d" % ("1er" if _j.day == 1 else _j.day, "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()[_j.month - 1], _j.year)
 e = html.escape
 
 
@@ -90,14 +92,15 @@ def bas():
     return ('<footer class="pied"><img class="pied-ville" src="/vues/nuit-pied.webp" width="2400" height="560" alt="" loading="lazy" decoding="async"><div class="w">\n <div class="pied-g">\n'
             '  <div class="pied-nous"><a class="logo" href="/">%s<span>Studio Atlas <small>Rimouski</small></span></a>'
             '<p>Le site web de votre commerce, créé et entretenu pour vous. Rimouski et le Bas-Saint-Laurent.</p>'
-            '<p><a href="mailto:%s">%s</a></p></div>\n  %s\n  %s\n  %s\n  %s\n </div>\n'
-            ' <p class="pied-bas"><span>© %s Studio Atlas Rimouski</span><span>Prix en dollars canadiens, avant taxes.</span><span>Plan de Rimouski : © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Hauteurs estimées.</span></p>\n'
+            '<p><a href="mailto:%s">%s</a></p></div>\n  %s\n  %s\n  %s\n  %s\n  %s\n </div>\n'
+            ' <p class="pied-bas"><span>© %s Studio Atlas Rimouski. Page révisée le <time datetime="' + JOUR + '">' + REVISE + '</time>.</span><span>Prix en dollars canadiens, avant taxes.</span><span>Plan de Rimouski : © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Hauteurs estimées.</span></p>\n'
             '</div></footer>') % (
         LOGO, COURRIEL, COURRIEL,
         col("Le service", [("/notre-service", "Notre service"), ("/forfaits", "Forfaits et prix"), ("/forfaits#calculer", "Calculer mon prix"), (APERCU, "Demander mon aperçu"), ("/client", "Accès client")]),
         col("La confiance", [("/engagements", "Nos engagements"), ("/cybersecurite", "Sécurité"), ("/conditions", "Conditions"), ("/confidentialite", "Confidentialité")]),
         col("Le studio", [("/a-propos", "À propos"), ("/partenaires", "Partenaires"), ("/contact", "Nous écrire")]),
         col("Par métier", [("/" + m["fichier"], m["court"]) for m in METIERS]),
+        col("Par ville", [("/", "Rimouski")] + [("/" + v["fichier"], v["court"]) for v in VILLES]),
         JOUR[:4])
 
 
@@ -332,7 +335,7 @@ def accueil():
 
 <section class="coin" aria-labelledby="t-ici">
  <div class="w entete-deux"><h2 id="t-ici">Un studio d’ici, pour les commerces d’ici.</h2>
-  <p class="chapo">Studio Atlas est un studio de création de sites web, à Rimouski. On sert les commerces de Rimouski, du Bic, de Pointe-au-Père, de Sainte-Luce, de Saint-Anaclet, de Mont-Joli et des environs. <a href="/a-propos">À propos du studio</a></p></div>
+  <p class="chapo">Studio Atlas est un studio de création de sites web, à Rimouski. Notre spécialité, c’est le Bas-Saint-Laurent : Rimouski, Le Bic, Pointe-au-Père, Sainte-Luce, Mont-Joli, Matane, Rivière-du-Loup, Amqui. On sert aussi les commerces de partout au Québec, à distance. <a href="/a-propos">À propos du studio</a></p></div>
  {ici}
 </section>
 
@@ -356,7 +359,8 @@ def accueil():
         {"@type": "ProfessionalService", "@id": SITE + "/#studio", "name": "Studio Atlas Rimouski", "url": SITE + "/", "image": SITE + "/og.png", "email": COURRIEL,
          "description": "Studio web de Rimouski : la création, l'hébergement et l'entretien du site web des commerces du Bas-Saint-Laurent, par abonnement mensuel.",
          "priceRange": "À partir de %d $ par mois" % PREMIER["mois"], "address": {"@type": "PostalAddress", "addressLocality": "Rimouski", "addressRegion": "QC", "addressCountry": "CA"},
-         "areaServed": [{"@type": "City", "name": v} for v in ["Rimouski", "Le Bic", "Pointe-au-Père", "Sainte-Luce", "Saint-Anaclet-de-Lessard", "Mont-Joli"]]},
+         "areaServed": [{"@type": "City", "name": v} for v in ["Rimouski", "Le Bic", "Pointe-au-Père", "Sainte-Luce", "Saint-Anaclet-de-Lessard", "Mont-Joli", "Matane", "Rivière-du-Loup", "Amqui"]]
+                       + [{"@type": "AdministrativeArea", "name": "Bas-Saint-Laurent"}, {"@type": "AdministrativeArea", "name": "Québec"}]},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", "", r)}} for q, r in QUESTIONS]}]}
     page("index.html", "Création de site web à Rimouski, dès %d $ par mois | Studio Atlas" % PREMIER["mois"],
          "Création de site web à Rimouski : Studio Atlas conçoit, héberge et tient à jour le site de votre commerce, à partir de %d $ par mois. Demandez l'aperçu gratuit : vous ne payez rien avant de l'avoir vu." % PREMIER["mois"],
@@ -848,6 +852,60 @@ METIERS = [
          pourquoi="Une galerie de vos produits, vos prix et un formulaire pour vous écrire.",
          questions=[("Puis-je vendre en ligne ?", "Une boutique en ligne, avec un panier et un paiement, est un projet sur mesure : on évalue d'abord la faisabilité, le coût et le délai, puis on vous remet une soumission. Ce n'est pas compris dans les trois forfaits."),
                     ("Je vends surtout sur Marketplace.", "Gardez-le. Votre site vous donne une adresse à votre nom, avec tous vos produits au même endroit.")]),
+    dict(fichier="site-web-plombier-rimouski", court="Plombiers", secteur=SECTEURS[4], forfait="essentiel",
+         h1="Un site web pour votre entreprise de plomberie, à Rimouski.", titre="Site web pour plombier à Rimouski | Studio Atlas",
+         description="Un bouton Appeler pour l'urgence, vos services et votre licence RBQ bien en vue. Un site pour plombier à Rimouski, créé et entretenu pour vous.",
+         chapo="Quand un tuyau coule, le client cherche un plombier sur son cellulaire et appelle le premier qui a l'air sérieux. Votre site dit tout de suite ce que vous faites, où vous allez et comment vous joindre.",
+         cherche=[("Vous appeler, vite", "Un bouton Appeler en haut de la page, en un toucher."), ("Ce que vous faites", "Urgences, chauffe-eau, débouchage, rénovation de salle de bain : vos services, dans vos mots."),
+                  ("Votre licence RBQ", "Affichée clairement, avec vos spécialités."), ("Votre territoire", "Les villes et les secteurs où vous vous déplacez.")],
+         pourquoi="Une page qui dit l'essentiel : vos services, votre territoire, votre licence et votre téléphone. Vous voulez recevoir des demandes de soumission par écrit ? C'est le Professionnel.",
+         questions=[("Je fais des urgences le soir et la fin de semaine. Ça se dit comment ?", "Dans vos heures et dans une annonce en haut de votre site, que vous posez et retirez vous-même dans votre portail, ou qu'on pose pour vous."),
+                    ("Puis-je recevoir des demandes de soumission ?", "Oui, avec le forfait Professionnel : le client décrit son projet dans un formulaire, vous le lisez dans votre portail et vous le rappelez.")]),
+    dict(fichier="site-web-electricien-rimouski", court="Électriciens", secteur=SECTEURS[4], forfait="essentiel",
+         h1="Un site web pour votre entreprise d'électricité, à Rimouski.", titre="Site web pour électricien à Rimouski | Studio Atlas",
+         description="Vos services, votre licence et la façon de vous demander un prix. Un site pour maître électricien à Rimouski, créé et entretenu pour vous.",
+         chapo="Un panneau à changer, une borne de recharge à installer : le client veut savoir si vous le faites, si vous êtes en règle et comment vous demander un prix. Votre site répond aux trois.",
+         cherche=[("Ce que vous faites", "Panneaux, chauffage, bornes de recharge, éclairage, travaux commerciaux : vos services, dans vos mots."), ("Votre licence", "Affichée clairement, avec vos spécialités."),
+                  ("Vous joindre", "Un bouton Appeler bien visible sur un cellulaire."), ("Votre territoire", "Les villes et les secteurs où vous travaillez.")],
+         pourquoi="Une page qui dit l'essentiel : vos services, votre licence, votre territoire et votre téléphone. Pour recevoir des demandes de soumission par écrit et montrer vos réalisations, prenez le Professionnel.",
+         questions=[("Je suis toujours sur la route. Qui met le site à jour ?", "Nous. Vous nous écrivez ce qui change, et c'est en ligne en %d heures, ou votre mois est remboursé." % GARANTIE["heures"]),
+                    ("Puis-je montrer mes réalisations ?", "Oui. Une galerie de vos propres photos de travaux fait partie du forfait Professionnel.")]),
+    dict(fichier="site-web-salon-esthetique-rimouski", court="Esthétique et soins", secteur=SECTEURS[1], forfait="professionnel",
+         h1="Un site web pour votre salon d'esthétique, à Rimouski.", titre="Site web pour salon d'esthétique à Rimouski | Studio Atlas",
+         description="Vos soins avec leurs prix, vos photos et les demandes de rendez-vous reçues à toute heure. Un site pour esthéticienne à Rimouski, créé et entretenu pour vous.",
+         chapo="Vos clientes comparent les soins et les prix le soir, sur leur cellulaire. Votre site leur montre les vôtres et reçoit leur demande de rendez-vous pendant que vous travaillez.",
+         cherche=[("Vos soins et vos prix", "Une liste claire, par catégorie, que vous changez en une minute."), ("Vos photos", "Votre salon et vos résultats, avec vos propres images."),
+                  ("Une demande de rendez-vous", "Le formulaire reçoit les demandes à toute heure. Vous les lisez dans votre portail et vous confirmez."), ("Vos heures", "Avec vos congés et vos journées spéciales.")],
+         pourquoi="Vos soins avec leurs prix, une galerie et un formulaire de demande de rendez-vous.",
+         questions=[("J'ai déjà une page Facebook. Pourquoi un site ?", "Gardez-la. Votre site met tous vos soins et vos prix au même endroit, à une adresse à votre nom, même pour les gens qui n'ont pas Facebook."),
+                    ("Puis-je annoncer une promotion ?", "Oui : une annonce en haut de votre site, que vous posez et retirez vous-même dans votre portail, ou qu'on pose pour vous.")]),
+    dict(fichier="site-web-clinique-rimouski", court="Cliniques et soins de santé", secteur=SECTEURS[5], forfait="professionnel",
+         h1="Un site web pour votre clinique, à Rimouski.", titre="Site web pour clinique à Rimouski | Studio Atlas",
+         description="Vos services, votre équipe, vos heures et une demande de rendez-vous simple. Un site pour clinique dentaire, de physiothérapie ou de massothérapie à Rimouski.",
+         chapo="Un nouveau patient veut savoir ce que vous traitez, qui va le recevoir et comment prendre rendez-vous. Votre site le rassure avant son premier appel.",
+         cherche=[("Vos services", "Ce que vous traitez et ce que vous offrez, expliqué simplement."), ("Votre équipe", "Les noms, les titres et les ordres professionnels, si vous voulez les afficher."),
+                  ("Prendre rendez-vous", "Un bouton Appeler et un formulaire de demande de rendez-vous."), ("Vos heures et l'accès", "L'horaire, l'adresse, le stationnement et l'accès.")],
+         pourquoi="Vos services, votre équipe et un formulaire de demande de rendez-vous.",
+         questions=[("Le formulaire reçoit-il des renseignements de santé ?", "Non. Il demande un nom, une façon de joindre la personne et le moment souhaité, rien de médical. Un dossier patient en ligne est un projet sur mesure, avec ses propres exigences."),
+                    ("Avez-vous un agenda en ligne ?", "Le patient propose un moment et vous confirmez avec lui. Brancher votre logiciel de rendez-vous est un projet sur mesure.")]),
+    dict(fichier="site-web-gite-auberge-rimouski", court="Gîtes, auberges et chalets", secteur=SECTEURS[7], forfait="professionnel",
+         h1="Un site web pour votre gîte, votre auberge ou vos chalets.", titre="Site web pour gîte, auberge ou chalet à Rimouski | Studio Atlas",
+         description="Vos chambres en photos, vos prix et les demandes de réservation reçues directement. Un site pour gîte, auberge ou chalet à Rimouski et dans le Bas-Saint-Laurent.",
+         chapo="Un voyageur veut voir les chambres, connaître le prix et réserver sans chercher. Avec un site à vous, la demande vous arrive directement, à votre nom.",
+         cherche=[("Vos chambres ou vos chalets", "Vos propres photos, ce qui est compris et vos prix par saison."), ("Une demande de réservation", "Le voyageur donne ses dates dans un formulaire. Vous lui confirmez."),
+                  ("Le coin", "Ce qu'il y a à faire autour, dans vos mots."), ("Votre numéro d'enregistrement", "Votre numéro d'établissement d'hébergement touristique, bien en vue.")],
+         pourquoi="Une galerie de vos chambres, vos prix et un formulaire de demande de réservation.",
+         questions=[("Mes clients peuvent-ils réserver et payer en ligne ?", "Ils vous envoient une demande avec leurs dates, et vous confirmez avec eux. Un calendrier de disponibilités avec paiement est un projet sur mesure."),
+                    ("Je suis fermé une partie de l'année.", "Une annonce en haut de votre site le dit, avec votre date de réouverture. Vous la posez vous-même dans votre portail, ou on la pose pour vous.")]),
+    dict(fichier="site-web-deneigement-paysagement-rimouski", court="Déneigement et paysagement", secteur=SECTEURS[7], forfait="essentiel",
+         h1="Un site web pour votre entreprise de déneigement ou de paysagement.", titre="Site web pour déneigement et paysagement à Rimouski | Studio Atlas",
+         description="Vos services par saison, votre territoire et la façon de demander un prix. Un site pour entreprise de déneigement ou de paysagement à Rimouski, entretenu pour vous.",
+         chapo="En octobre, tout le monde cherche son déneigeur. En avril, son paysagiste. Votre site dit ce que vous offrez cette saison, dans quels secteurs, et comment vous demander un prix.",
+         cherche=[("Vos services, par saison", "Déneigement résidentiel et commercial l'hiver, tonte, aménagement et entretien l'été."), ("Votre territoire", "Les secteurs et les rues que vous servez."),
+                  ("Demander un prix", "Un bouton Appeler, et un formulaire avec le forfait Professionnel."), ("S'il reste de la place", "Une annonce en haut de la page : « Il reste des places pour cet hiver », ou « Complet ».")],
+         pourquoi="Une page qui dit l'essentiel : vos services, votre territoire et votre téléphone. Pour recevoir les demandes de prix par écrit, prenez le Professionnel.",
+         questions=[("Mon site change avec les saisons ?", "Oui. Vous nous écrivez quoi mettre de l'avant, ou vous le changez vous-même dans votre portail."),
+                    ("Je suis complet pour l'hiver. Je fais quoi ?", "Vous l'affichez en haut de votre site, et vous arrêtez de recevoir des appels pour rien.")]),
 ]
 
 
@@ -887,6 +945,62 @@ def metiers():
 </div></section>
 '''
         page(m["fichier"] + ".html", m["titre"], m["description"], corps)
+
+
+# ───────────────────────────── Pages par ville ─────────────────────────────
+# Décision du propriétaire (1er janvier 2027) : la spécialité est le Bas-Saint-Laurent, et on sert tout le Québec, à distance.
+# Peu de pages, chacune avec ce qui est vrai pour la ville : pas une page par village (Google y verrait des pages satellites).
+VILLES = [
+    dict(fichier="creation-site-web-bas-saint-laurent", nom="Bas-Saint-Laurent", lieu="dans le Bas-Saint-Laurent", court="Bas-Saint-Laurent",
+         mot="De La Pocatière à Matane, en passant par le Témiscouata et la Matapédia : le Bas-Saint-Laurent, c'est chez nous."),
+    dict(fichier="creation-site-web-mont-joli", nom="Mont-Joli", lieu="à Mont-Joli", court="Mont-Joli", mot="Mont-Joli est à une demi-heure de Rimouski : on est voisins."),
+    dict(fichier="creation-site-web-matane", nom="Matane", lieu="à Matane", court="Matane", mot="Matane est à environ une heure de Rimouski, le long du fleuve."),
+    dict(fichier="creation-site-web-riviere-du-loup", nom="Rivière-du-Loup", lieu="à Rivière-du-Loup", court="Rivière-du-Loup", mot="Rivière-du-Loup est à environ une heure de Rimouski, de l'autre côté du Bic."),
+    dict(fichier="creation-site-web-amqui", nom="Amqui", lieu="à Amqui", court="Amqui", mot="Amqui et la Matapédia sont à un peu plus d'une heure de Rimouski."),
+]
+
+
+def villes():
+    prix = "".join("<p><b>%s</b> : %s par mois. Création : %s, une seule fois.</p>" % (f["nom"], argent(f["mois"]), argent(f["creation"])) for f in PAYANTS)
+    for v in VILLES:
+        autres = ", ".join('<a href="/%s">%s</a>' % (x["fichier"], x["court"]) for x in VILLES if x is not v)
+        metiers_ = ", ".join('<a href="/%s">%s</a>' % (x["fichier"], x["court"].lower()) for x in METIERS)
+        questions = faq([("Faut-il se rencontrer ?", "Non. Tout se fait par écrit, à votre rythme : la demande d'aperçu, vos textes, vos photos et vos changements."),
+                         ("Servez-vous d'autres endroits ?", 'Oui. Notre spécialité, c\'est le Bas-Saint-Laurent, et on sert les commerces de partout au Québec, à distance. Voir aussi : <a href="/">Rimouski</a>, %s.' % autres)])
+        corps = f'''
+<section class="entete-page"><div class="w">
+ <h1>Création de site web {v["lieu"]}.</h1>
+ <p class="chapo">{v["mot"]} Studio Atlas crée le site web de votre commerce, l'héberge et le tient à jour pour vous, à partir de {argent(PREMIER["mois"])} par mois. Vous voyez votre site avant de payer.</p>
+ <p class="suite"><a class="btn btn-rouge" href="{APERCU}">Demander mon aperçu</a><a href="/notre-service">Voir comment fonctionne le service</a></p>
+</div></section>
+<section class="bande bande-brume" aria-labelledby="t-distance"><div class="w rail">
+ <div><h2 id="t-distance">Tout se fait à distance.</h2><p>Vous n'avez pas à vous déplacer, ni à nous recevoir.</p></div>
+ <dl class="paroles paroles-clair">
+  <div><dt>Vous demandez votre aperçu</dt><dd>Le nom de votre commerce, ce que vous faites et ce que vous voulez montrer. On vous répond en un jour ouvrable.</dd></div>
+  <div><dt>On le prépare à la main</dt><dd>Avec le nom de votre commerce, votre horaire et vos services. C'est gratuit et sans engagement.</dd></div>
+  <div><dt>Vous décidez</dt><dd>Si l'aperçu vous plaît, on le met en ligne à votre adresse. Sinon, vous ne devez rien.</dd></div>
+  <div><dt>On s'en occupe ensuite</dt><dd>Un changement compris dans votre forfait est en ligne en {GARANTIE["heures"]} heures, ou votre mois est remboursé.</dd></div>
+ </dl>
+</div></section>
+<section class="bande" aria-labelledby="t-prix"><div class="w rail">
+ <div><h2 id="t-prix">Les prix sont affichés.</h2><p class="petit">En dollars canadiens, avant taxes. Le nom de domaine n'est pas compris.</p></div>
+ <div class="prose-large">{prix}
+  <p>L'hébergement, l'entretien, la sécurité et votre portail sont compris dans chaque forfait. Un projet plus gros (boutique en ligne, système de gestion, inventaire) se fait sur mesure, sur soumission.</p>
+  <p class="suite"><a class="btn" href="/forfaits">Comparer les forfaits</a></p>
+ </div>
+</div></section>
+<section class="bande bande-brume" aria-labelledby="t-q"><div class="w rail">
+ <div><h2 id="t-q">Vos questions.</h2><p>Par métier : {metiers_}.</p></div>
+ {questions}
+</div></section>
+<section class="bande bande-rouge" aria-labelledby="t-fin"><div class="w rail">
+ <div><h2 id="t-fin">Voyez ce que ça donnerait pour vous.</h2>
+  <p class="chapo">Un aperçu préparé pour votre commerce, gratuit et sans engagement.</p></div>
+ {depart("commerce-bas")}
+</div></section>
+'''
+        titre = "Création de site web %s, dès %d $ par mois | Studio Atlas" % (v["lieu"], PREMIER["mois"])
+        page(v["fichier"] + ".html", titre, "Création de site web %s : Studio Atlas conçoit, héberge et tient à jour le site de votre commerce, à distance, dès %d $ par mois. Aperçu gratuit avant de payer." % (v["lieu"], PREMIER["mois"]), corps)
 
 
 # ───────────────────────────── Pages de texte (outils/textes) ─────────────────────────────
@@ -930,7 +1044,7 @@ def plan_du_site():
 
 
 if __name__ == "__main__":
-    accueil(); service(); forfaits(); demande(); engagements(); contact(); partenaires(); metiers(); textes(); introuvable(); plan_du_site()
+    accueil(); service(); forfaits(); demande(); engagements(); contact(); partenaires(); metiers(); villes(); textes(); introuvable(); plan_du_site()
     # Vérifications : les calculs publiés, une seule structure par page, aucun script écrit dans une page, aucun lien interne brisé,
     # aucun objectif interne (minutes) ni commerce inventé en public.
     assert cout("essentiel") == (99, 30, 459) and cout("professionnel", ["domaine"]) == (149, 53, 785) and cout("signature", ["mention"], annuel=True) == (790, 5, 850) and cout("essentiel", ["domaine"], apercu=True) == (0, 34, 408), "calculs de référence"

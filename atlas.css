@@ -445,7 +445,7 @@ h2.h3{margin-top:clamp(28px,4vw,48px)}
 .pied-ville{width:100%;height:clamp(190px,24vw,420px);object-fit:cover;object-position:50% 40%;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .pied>.w{padding-top:clamp(20px,3vw,44px)}
 .pied .logo-f{fill:#fff}.pied .logo-a{fill:var(--nuit)}
-.pied-g{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:36px clamp(20px,3vw,48px)}
+.pied-g{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(5,minmax(0,1fr));gap:36px clamp(20px,3vw,48px)}
 .pied-nous p{margin-top:14px;max-width:22em}
 .pied h2{color:#fff;font-size:1.125rem;font-weight:650;letter-spacing:0;margin-bottom:10px}
 .pied li a{display:block;padding:6px 0;text-decoration:none}

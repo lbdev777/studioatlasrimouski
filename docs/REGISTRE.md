@@ -53,6 +53,13 @@ Fait sur sa consigne du même soir : carte blanche, sans dépense, pendant qu'il
 d'aperçu d'essai sur le vrai site, la publication de lancement sur la page Facebook, la fiche d'entreprise Google. Les trois textes de la
 publication sont prêts dans la conversation.
 
+**Territoire et pages pour les recherches, 1er janvier 2027.** Décision du propriétaire : la spécialité est le Bas-Saint-Laurent, et le studio
+sert tout le Québec, à distance ; tous les métiers sont possibles, y compris les systèmes de gestion faits en site web (sur mesure). Le nom reste
+« Studio Atlas Rimouski » pour l'instant. Ajouté : six pages par métier (plombier, électricien, esthétique, clinique, gîte et auberge, déneigement et
+paysagement) et cinq pages par lieu (Bas-Saint-Laurent, Mont-Joli, Matane, Rivière-du-Loup, Amqui), une colonne « Par ville » au bas de page, et la
+date de révision visible sur chaque page. Volontairement peu de pages par ville : une page par village serait vue par Google comme des pages
+satellites. Search Console, lu ce jour-là : une seule journée de données (4 affichages, position moyenne 30), accueil indexé, plan du site lu.
+
 **Chemin d'une demande en production, regardé le 30 décembre 2026 sans rien envoyer.** La liaison d'envoi de courriel du Worker existe, le routage des
 courriels du domaine est actif et l'adresse du studio est vérifiée : une demande d'aperçu doit donc arriver dans la console et dans la boîte du studio.
 **Aucune vraie demande n'a encore été envoyée en production** (la table des messages était vide avant la mise en ligne) : le propriétaire doit en faire
