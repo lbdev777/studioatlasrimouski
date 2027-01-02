@@ -200,7 +200,7 @@ dans la page de l'aperçu. En production, les polices et les photos sont publiqu
 
 | Pièce | Rôle |
 | --- | --- |
-| `outils/site.py` | Écrit les 28 pages publiques (dont 11 par métier et 5 par ville), `sitemap.xml` et `robots.txt`. Lit les prix et les règles dans `worker/forfaits.json` ; une seule fonction de calcul (`cout`), la même que le calculateur de la page. Refuse de produire un lien brisé, un calcul faux, un commerce inventé ou un objectif interne |
+| `outils/site.py` | Écrit les 29 pages publiques (dont 11 par métier, 5 par ville et celle des systèmes de gestion), `sitemap.xml` et `robots.txt`. Lit les prix et les règles dans `worker/forfaits.json` ; une seule fonction de calcul (`cout`), la même que le calculateur de la page. Refuse de produire un lien brisé, un calcul faux, un commerce inventé ou un objectif interne |
 | `outils/textes/*.html` | Textes approuvés des pages légales et des pages par métier, en prose simple |
 | `atlas.css`, `atlas.js` | Feuille de style et interactions (menu, comparateur, calculateur, formulaire par étapes). Aucun script n'est écrit dans une page |
 | `captures/portail-*.jpg` | Quatre vraies captures du portail, données neutres (« Votre commerce », votrecommerce.ca), refaites par `essais/portail-captures.py` |
