@@ -440,6 +440,7 @@ h2.h3{margin-top:clamp(28px,4vw,48px)}
 @media (max-width:1099px){.cote{grid-template-columns:minmax(0,1fr)}.photos{max-width:44em}}
 @media (max-width:799px){.photo-large figcaption{position:static;padding:10px var(--g) 0;background:none;color:var(--gris)}.photo-large figcaption a:hover{color:var(--signal-f)}.coin{padding-bottom:28px}}
 
+.prose-large ul+h3{margin-top:32px}
 /* Pied : Rimouski, la nuit */
 .pied{position:relative;background:var(--nuit);color:#fff;font-size:1.0625rem;padding-bottom:28px}
 .pied-ville{width:100%;height:clamp(190px,24vw,420px);object-fit:cover;object-position:50% 40%;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}

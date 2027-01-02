@@ -96,7 +96,7 @@ def bas():
             ' <p class="pied-bas"><span>© %s Studio Atlas Rimouski. Page révisée le <time datetime="' + JOUR + '">' + REVISE + '</time>.</span><span>Prix en dollars canadiens, avant taxes.</span><span>Plan de Rimouski : © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Hauteurs estimées.</span></p>\n'
             '</div></footer>') % (
         LOGO, COURRIEL, COURRIEL,
-        col("Le service", [("/notre-service", "Notre service"), ("/forfaits", "Forfaits et prix"), ("/forfaits#calculer", "Calculer mon prix"), (APERCU, "Demander mon aperçu"), ("/client", "Accès client")]),
+        col("Le service", [("/notre-service", "Notre service"), ("/forfaits", "Forfaits et prix"), ("/forfaits#calculer", "Calculer mon prix"), ("/systeme-gestion-sur-mesure", "Systèmes de gestion"), (APERCU, "Demander mon aperçu"), ("/client", "Accès client")]),
         col("La confiance", [("/engagements", "Nos engagements"), ("/cybersecurite", "Sécurité"), ("/conditions", "Conditions"), ("/confidentialite", "Confidentialité")]),
         col("Le studio", [("/a-propos", "À propos"), ("/partenaires", "Partenaires"), ("/contact", "Nous écrire")]),
         col("Par métier", [("/" + m["fichier"], m["court"]) for m in METIERS]),
@@ -985,7 +985,7 @@ def villes():
 <section class="bande" aria-labelledby="t-prix"><div class="w rail">
  <div><h2 id="t-prix">Les prix sont affichés.</h2><p class="petit">En dollars canadiens, avant taxes. Le nom de domaine n'est pas compris.</p></div>
  <div class="prose-large">{prix}
-  <p>L'hébergement, l'entretien, la sécurité et votre portail sont compris dans chaque forfait. Un projet plus gros (boutique en ligne, système de gestion, inventaire) se fait sur mesure, sur soumission.</p>
+  <p>L'hébergement, l'entretien, la sécurité et votre portail sont compris dans chaque forfait. Un projet plus gros (boutique en ligne, <a href="/systeme-gestion-sur-mesure">système de gestion</a>, inventaire) se fait sur mesure, sur soumission.</p>
   <p class="suite"><a class="btn" href="/forfaits">Comparer les forfaits</a></p>
  </div>
 </div></section>
@@ -1001,6 +1001,49 @@ def villes():
 '''
         titre = "Création de site web %s, dès %d $ par mois | Studio Atlas" % (v["lieu"], PREMIER["mois"])
         page(v["fichier"] + ".html", titre, "Création de site web %s : Studio Atlas conçoit, héberge et tient à jour le site de votre commerce, à distance, dès %d $ par mois. Aperçu gratuit avant de payer." % (v["lieu"], PREMIER["mois"]), corps)
+
+
+# ───────────────────────────── Systèmes de gestion (sur mesure) ─────────────────────────────
+# Demande du propriétaire (1er janvier 2027) : on fait aussi des systèmes de gestion, tant qu'ils se font en site web.
+# La page dit ce que c'est et ce que ce n'est pas (ni logiciel Windows, ni application à télécharger). Les listes viennent d'argumentaire.py.
+def gestion():
+    listes = {nom: "".join("<li>%s</li>" % a for a, _ in L) for nom, _, L in A.CAPACITES}
+    questions = faq([("Est-ce que ça marche sur un cellulaire ?", "Oui. Le système s'ouvre dans le navigateur d'un cellulaire, d'une tablette ou d'un ordinateur. Il n'y a rien à installer."),
+                     ("Pouvez-vous le relier à ma caisse ou à mon calendrier ?", "Si votre caisse ou votre calendrier le permet. On le vérifie avant de promettre quoi que ce soit."),
+                     ("Par où on commence ?", "Par deux phrases sur ce que vous voulez régler. On vous répond en un jour ouvrable, par écrit : ce qui se fait, comment, et ce que ça coûterait.")])
+    corps = f'''
+<section class="entete-page"><div class="w">
+ <h1>Un système de gestion fait pour votre entreprise.</h1>
+ <p class="chapo">Un inventaire qui se tient à jour, le suivi des commandes, l'horaire des employés : on le bâtit comme un site web privé, à votre nom. Il s'ouvre sur un cellulaire, une tablette ou un ordinateur, sans rien installer.</p>
+ <p class="suite"><a class="btn btn-rouge" href="/#projet">Raconter mon projet</a><a href="/forfaits">Voir les forfaits pour un site public</a></p>
+</div></section>
+<section class="bande bande-brume" aria-labelledby="t-batir"><div class="w rail">
+ <div><h2 id="t-batir">Ce qu'on peut bâtir.</h2><p>Chaque système est fait pour une entreprise : on part de votre façon de travailler.</p></div>
+ <div class="prose-large">
+  <h3>Gérer votre commerce, de votre cellulaire</h3><ul class="liste">{listes["Gérer"]}</ul>
+  <h3>Relier ce que vous avez déjà</h3><ul class="liste">{listes["Relier"]}</ul>
+ </div>
+</div></section>
+<section class="bande" aria-labelledby="t-cest"><div class="w rail">
+ <div><h2 id="t-cest">Ce que c'est, et ce que ce n'est pas.</h2></div>
+ <div class="prose-large">
+  <p>C'est un site web privé. On y entre par Face ID, par empreinte ou par mot de passe, et chaque employé a son propre accès.</p>
+  <p>Ce n'est pas un logiciel Windows, ni une application à télécharger : tout passe par le navigateur.</p>
+  <p>Le prix est sur soumission. On évalue d'abord la faisabilité, le coût et le délai, puis on vous remet une soumission. Ce n'est pas compris dans les trois forfaits.</p>
+ </div>
+</div></section>
+<section class="bande bande-brume" aria-labelledby="t-q"><div class="w rail">
+ <div><h2 id="t-q">Vos questions.</h2></div>
+ {questions}
+</div></section>
+<section class="bande bande-rouge" aria-labelledby="t-fin"><div class="w rail">
+ <div><h2 id="t-fin">Racontez-nous ce que vous voulez régler.</h2>
+  <p class="chapo">Deux phrases suffisent. Si ça ne se fait pas, ou si on n'est pas les bonnes personnes, on vous le dit aussi.</p></div>
+ <p class="suite"><a class="btn" href="/#projet">Raconter mon projet</a></p>
+</div></section>
+'''
+    page("systeme-gestion-sur-mesure.html", "Système de gestion sur mesure pour PME, au Québec | Studio Atlas",
+         "Inventaire, suivi des commandes, horaire des employés : un système de gestion fait pour votre entreprise, qui s'ouvre dans un navigateur, sur cellulaire et ordinateur. Sur soumission.", corps)
 
 
 # ───────────────────────────── Pages de texte (outils/textes) ─────────────────────────────
@@ -1044,7 +1087,7 @@ def plan_du_site():
 
 
 if __name__ == "__main__":
-    accueil(); service(); forfaits(); demande(); engagements(); contact(); partenaires(); metiers(); villes(); textes(); introuvable(); plan_du_site()
+    accueil(); service(); forfaits(); demande(); engagements(); contact(); partenaires(); metiers(); villes(); gestion(); textes(); introuvable(); plan_du_site()
     # Vérifications : les calculs publiés, une seule structure par page, aucun script écrit dans une page, aucun lien interne brisé,
     # aucun objectif interne (minutes) ni commerce inventé en public.
     assert cout("essentiel") == (99, 30, 459) and cout("professionnel", ["domaine"]) == (149, 53, 785) and cout("signature", ["mention"], annuel=True) == (790, 5, 850) and cout("essentiel", ["domaine"], apercu=True) == (0, 34, 408), "calculs de référence"

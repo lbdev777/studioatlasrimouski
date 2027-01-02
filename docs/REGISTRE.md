@@ -60,6 +60,18 @@ paysagement) et cinq pages par lieu (Bas-Saint-Laurent, Mont-Joli, Matane, Rivi�
 date de révision visible sur chaque page. Volontairement peu de pages par ville : une page par village serait vue par Google comme des pages
 satellites. Search Console, lu ce jour-là : une seule journée de données (4 affichages, position moyenne 30), accueil indexé, plan du site lu.
 
+**Protection du code, 2 janvier 2027.** Le propriétaire ne veut pas que des concurrents copient son code. Constat : le dépôt GitHub est
+public (aucune copie ni étoile à ce jour). Il a dit oui pour le rendre privé ; l'accès de cette session à GitHub ne permet pas de changer ce
+réglage, donc **c'est à lui de le faire** dans les réglages du dépôt. À vérifier ensuite : que les mises en ligne automatiques de Cloudflare
+marchent encore. Ce qui ne peut pas être caché : les pages publiques elles-mêmes (HTML, styles, script), que tout navigateur reçoit. Ce qui
+reste privé une fois le dépôt fermé : le Worker, le portail, la console, le générateur, les essais et ce registre. Les robots des assistants
+IA ne sont pas bloqués : le propriétaire veut que le site soit trouvé.
+
+**Page « Systèmes de gestion », 2 janvier 2027.** `/systeme-gestion-sur-mesure` : ce qu'on peut bâtir (listes d'`argumentaire.py`), ce que
+c'est (un site web privé, avec connexion) et ce que ce n'est pas (ni logiciel Windows, ni application à télécharger), prix sur soumission.
+Search Console, 1er janvier : indexation demandée pour cinq des onze nouvelles pages (Bas-Saint-Laurent, Matane, Rivière-du-Loup, Mont-Joli,
+Plombiers) ; Amqui et Électriciens non confirmées.
+
 **Chemin d'une demande en production, regardé le 30 décembre 2026 sans rien envoyer.** La liaison d'envoi de courriel du Worker existe, le routage des
 courriels du domaine est actif et l'adresse du studio est vérifiée : une demande d'aperçu doit donc arriver dans la console et dans la boîte du studio.
 **Aucune vraie demande n'a encore été envoyée en production** (la table des messages était vide avant la mise en ligne) : le propriétaire doit en faire

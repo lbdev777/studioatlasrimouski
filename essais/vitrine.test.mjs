@@ -33,7 +33,7 @@ const nu = (h) => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g
 const PAGES = ["/", "/notre-service", "/forfaits", "/demande-apercu", "/engagements", "/a-propos", "/contact", "/partenaires", "/cybersecurite", "/conditions", "/confidentialite",
   "/site-web-restaurant-rimouski", "/site-web-salon-coiffure-rimouski", "/site-web-garage-rimouski", "/site-web-entrepreneur-construction-rimouski", "/site-web-boutique-rimouski",
   "/site-web-plombier-rimouski", "/site-web-electricien-rimouski", "/site-web-salon-esthetique-rimouski", "/site-web-clinique-rimouski", "/site-web-gite-auberge-rimouski", "/site-web-deneigement-paysagement-rimouski",
-  "/creation-site-web-bas-saint-laurent", "/creation-site-web-mont-joli", "/creation-site-web-matane", "/creation-site-web-riviere-du-loup", "/creation-site-web-amqui"];
+  "/creation-site-web-bas-saint-laurent", "/creation-site-web-mont-joli", "/creation-site-web-matane", "/creation-site-web-riviere-du-loup", "/creation-site-web-amqui", "/systeme-gestion-sur-mesure"];
 const html = {};
 const console_ = (await appel("/admin/login", { form: { password: MDP } })).temoins.map((c) => c.split(";")[0]).join("; ");
 
